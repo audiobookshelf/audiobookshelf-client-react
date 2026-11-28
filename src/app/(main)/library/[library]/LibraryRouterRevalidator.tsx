@@ -4,10 +4,11 @@ import { revalidateLibraryLayoutAction } from '@/app/actions/libraryActions'
 import { useLibrary } from '@/contexts/LibraryContext'
 import { useSocketEvent } from '@/contexts/SocketContext'
 import { isHistoryTrapActive, subscribeHistoryTrapChange } from '@/lib/historyTrap'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef } from 'react'
 
-/** Coalesce a burst of library socket events into one immediate revalidate plus at most one trailing call. */
-const REVALIDATE_WINDOW_MS = 300
+/** One revalidate after library socket events have been quiet this long. */
+const REVALIDATE_QUIET_MS = 300
 
 function libraryIdsIn(data: unknown): string[] {
   if (!data || typeof data !== 'object') return []
@@ -36,11 +37,13 @@ function isForOpenLibrary(libraryId: string, data: unknown): boolean {
 export default function LibraryRouterRevalidator() {
   const { library } = useLibrary()
   const libraryId = library.id
+  const pathname = usePathname()
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingLibraryIdRef = useRef<string | null>(null)
   /** Revalidate requested while a dialog dummy is the current history entry. */
   const deferredLibraryIdRef = useRef<string | null>(null)
+  const pathnameRef = useRef(pathname)
 
   // Next's action response replaceStates the current history entry and drops
   // the dialog dummy marker, so Back no longer closes the dialog and an extra
@@ -54,6 +57,16 @@ export default function LibraryRouterRevalidator() {
     void revalidateLibraryLayoutAction(nextLibraryId)
   }, [])
 
+  const flushPending = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    const pendingLibraryId = pendingLibraryIdRef.current
+    pendingLibraryIdRef.current = null
+    if (pendingLibraryId) requestRevalidate(pendingLibraryId)
+  }, [requestRevalidate])
+
   useEffect(() => {
     return subscribeHistoryTrapChange(() => {
       if (isHistoryTrapActive()) return
@@ -66,23 +79,21 @@ export default function LibraryRouterRevalidator() {
 
   const scheduleRevalidate = useCallback(
     (nextLibraryId: string) => {
-      if (timerRef.current) {
-        pendingLibraryIdRef.current = nextLibraryId
-        return
-      }
-
-      requestRevalidate(nextLibraryId)
+      pendingLibraryIdRef.current = nextLibraryId
+      if (timerRef.current) clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => {
         timerRef.current = null
-        const pendingLibraryId = pendingLibraryIdRef.current
-        pendingLibraryIdRef.current = null
-        if (pendingLibraryId) {
-          requestRevalidate(pendingLibraryId)
-        }
-      }, REVALIDATE_WINDOW_MS)
+        flushPending()
+      }, REVALIDATE_QUIET_MS)
     },
-    [requestRevalidate]
+    [flushPending]
   )
+
+  useEffect(() => {
+    if (pathnameRef.current === pathname) return
+    pathnameRef.current = pathname
+    flushPending()
+  }, [pathname, flushPending])
 
   useEffect(() => {
     return () => {
