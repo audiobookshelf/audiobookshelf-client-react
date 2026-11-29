@@ -1,21 +1,25 @@
 /**
- * Bumps `package.json` to the given semver version (or bump keyword), commits,
- * creates an annotated `v<version>` tag, and pushes both `master` and the tag
- * to `origin` so `.github/workflows/release-runtime.yml` builds and publishes
- * the GitHub Release.
+ * Bumps `package.json` to the given semver version (or bump keyword), drafts
+ * release notes from commits and PRs since the previous `v*` tag, commits,
+ * creates an annotated `v<version>` tag containing the release notes, and
+ * pushes both `master` and the tag to `origin` so
+ * `.github/workflows/release-runtime.yml` builds and publishes the GitHub Release.
  *
- * Usage: pnpm release <tag|major|minor|patch|...> [--dry-run]
+ * Usage: pnpm release <tag|major|minor|patch|...> [--dry-run] [--notes <text>] [--notes-file <path>] [--yes]
  */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import readline from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 
 const TARGET_BRANCH = 'master'
 const REMOTE = 'origin'
 const BUMP_TYPES = ['major', 'minor', 'patch', 'premajor', 'preminor', 'prepatch', 'prerelease']
-const USAGE = 'Usage: pnpm release <tag|major|minor|patch|...> [--dry-run]\nExample: pnpm release v0.3.0 | pnpm release patch'
+const USAGE =
+  'Usage: pnpm release <tag|major|minor|patch|...> [--dry-run] [--notes <text>] [--notes-file <path>] [--yes]\nExample: pnpm release v0.4.0 | pnpm release patch'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const packageJsonPath = path.join(root, 'package.json')
@@ -25,12 +29,13 @@ function fail(message) {
   process.exit(1)
 }
 
-function git(args, { inherit = false } = {}) {
+function git(args, { inherit = false, input } = {}) {
   try {
     const out = execFileSync('git', args, {
       cwd: root,
       encoding: 'utf8',
-      stdio: inherit ? 'inherit' : ['ignore', 'pipe', 'pipe']
+      input,
+      stdio: inherit ? 'inherit' : [input !== undefined ? 'pipe' : 'ignore', 'pipe', 'pipe']
     })
     return typeof out === 'string' ? out.trim() : ''
   } catch (err) {
@@ -48,11 +53,128 @@ function refExists(ref) {
   }
 }
 
+function findPreviousTag() {
+  try {
+    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+function getRepoWebUrl() {
+  const url = git(['remote', 'get-url', REMOTE])
+  const ssh = url.match(/^git@([^:]+):(.+?)(?:\.git)?$/)
+  if (ssh) return `https://${ssh[1]}/${ssh[2]}`
+  return url.replace(/\.git$/, '')
+}
+
+function buildDraftNotes(prevTag, newTag) {
+  const range = prevTag ? `${prevTag}..HEAD` : 'HEAD'
+  const raw = git(['log', range, '--format=%H%x1f%h%x1f%P%x1f%s%x1f%b%x1e'])
+  const commits = raw
+    .split('\x1e')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [hash, shortHash, parentLine, subject, body = ''] = entry.split('\x1f')
+      return {
+        hash,
+        shortHash,
+        parents: parentLine ? parentLine.split(' ') : [],
+        subject: subject.trim(),
+        body: body.trim()
+      }
+    })
+
+  // Collect commits that belong to merged PR branches so we list the PR once instead of every inner commit.
+  const prChildCommits = new Set()
+  for (const commit of commits) {
+    if (commit.parents.length >= 2 && /^Merge pull request #\d+ from /.test(commit.subject)) {
+      const children = git(['rev-list', `${commit.parents[0]}..${commit.parents[1]}`])
+      for (const childHash of children.split(/\r?\n/).filter(Boolean)) {
+        prChildCommits.add(childHash)
+      }
+    }
+  }
+
+  const bullets = []
+  for (const commit of commits) {
+    if (prChildCommits.has(commit.hash)) continue
+
+    if (commit.parents.length >= 2) {
+      const prMatch = commit.subject.match(/^Merge pull request #(\d+) from /)
+      if (prMatch) {
+        const title =
+          commit.body
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .find(Boolean) || commit.subject
+        bullets.push(`- ${title} (#${prMatch[1]})`)
+      }
+      continue
+    }
+
+    if (/^Release v\d+\.\d+\.\d+/.test(commit.subject)) continue
+
+    if (/\(#\d+\)$/.test(commit.subject)) {
+      bullets.push(`- ${commit.subject}`)
+    } else {
+      bullets.push(`- ${commit.subject} (${commit.shortHash})`)
+    }
+  }
+
+  const sections = []
+  if (bullets.length > 0) {
+    sections.push(`## What's Changed\n\n${bullets.join('\n')}`)
+  }
+  if (prevTag) {
+    const repoUrl = getRepoWebUrl()
+    if (repoUrl) {
+      sections.push(`**Full Changelog**: ${repoUrl}/compare/${prevTag}...${newTag}`)
+    }
+  }
+  return sections.join('\n\n')
+}
+
+function editReleaseNotes(draft, tag) {
+  const editor = git(['var', 'GIT_EDITOR'])
+  if (!editor || editor === 'false') {
+    fail('No git editor configured. Set git core.editor / EDITOR, or pass --notes, --notes-file, or --yes.')
+  }
+
+  const tmpPath = path.join(os.tmpdir(), `release-notes-${tag}-${process.pid}.md`)
+  const header = `<!--\nRelease notes for ${tag}. Save and close this file to continue.\nDelete all content (or leave only comments) to abort the release.\n-->\n\n`
+  fs.writeFileSync(tmpPath, `${header}${draft}\n`, 'utf8')
+
+  try {
+    const result = spawnSync(`${editor} "${tmpPath}"`, { cwd: root, stdio: 'inherit', shell: true })
+    if (result.error) fail(`Failed to launch editor (${editor}): ${result.error.message}`)
+    if (result.status !== 0) fail(`Editor exited with status ${result.status}. Aborting release.`)
+
+    const edited = fs
+      .readFileSync(tmpPath, 'utf8')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .trim()
+    if (!edited) fail('Release notes are empty. Aborting release.')
+    return edited
+  } finally {
+    fs.rmSync(tmpPath, { force: true })
+  }
+}
+
 function parseArgs(argv) {
   let rawTag = null
   let dryRun = false
+  let yes = false
+  let notes = null
+  let notesFile = null
 
-  for (const arg of argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
     if (arg === '--') continue
     if (arg === '-h' || arg === '--help') {
       console.log(USAGE)
@@ -62,14 +184,37 @@ function parseArgs(argv) {
       dryRun = true
       continue
     }
+    if (arg === '--yes' || arg === '-y') {
+      yes = true
+      continue
+    }
+    if (arg === '--notes') {
+      if (i + 1 >= argv.length) fail(`Missing value for --notes.\n${USAGE}`)
+      notes = argv[++i]
+      continue
+    }
+    if (arg.startsWith('--notes=')) {
+      notes = arg.slice('--notes='.length)
+      continue
+    }
+    if (arg === '--notes-file') {
+      if (i + 1 >= argv.length) fail(`Missing value for --notes-file.\n${USAGE}`)
+      notesFile = argv[++i]
+      continue
+    }
+    if (arg.startsWith('--notes-file=')) {
+      notesFile = arg.slice('--notes-file='.length)
+      continue
+    }
     if (arg.startsWith('-')) fail(`Unknown option: ${arg}\n${USAGE}`)
     if (rawTag !== null) fail(`Unexpected argument: ${arg}\n${USAGE}`)
     rawTag = arg
   }
 
   if (!rawTag) fail(`Missing version or bump argument.\n${USAGE}`)
+  if (notes !== null && notesFile !== null) fail('Cannot use both --notes and --notes-file.')
 
-  return { rawTag, dryRun }
+  return { rawTag, dryRun, yes, notes, notesFile }
 }
 
 function resolveVersion(input, currentVersion) {
@@ -89,7 +234,48 @@ function resolveVersion(input, currentVersion) {
   return version
 }
 
-const { rawTag, dryRun } = parseArgs(process.argv.slice(2))
+function resolveReleaseNotes({ notes, notesFile, yes, dryRun, prevTag, tag }) {
+  if (notes !== null) {
+    const trimmed = notes.trim()
+    if (!trimmed) fail('Release notes passed to --notes cannot be empty.')
+    return trimmed
+  }
+  if (notesFile !== null) {
+    const resolvedPath = path.resolve(notesFile)
+    if (!fs.existsSync(resolvedPath)) fail(`Release notes file not found: ${notesFile}`)
+    const trimmed = fs.readFileSync(resolvedPath, 'utf8').trim()
+    if (!trimmed) fail(`Release notes file is empty: ${notesFile}`)
+    return trimmed
+  }
+
+  const draft = buildDraftNotes(prevTag, tag)
+  if (dryRun || yes) return draft
+  return editReleaseNotes(draft, tag)
+}
+
+async function confirmRelease({ currentVersion, version, tag, releaseNotes }) {
+  if (!process.stdin.isTTY) {
+    fail('Interactive confirmation required. Pass --yes to skip confirmation.')
+  }
+
+  console.log(`\nReady to release ${tag} (${currentVersion} -> ${version}) on ${TARGET_BRANCH}:`)
+  console.log('---')
+  console.log(releaseNotes || '(empty)')
+  console.log('---')
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    const answer = (await rl.question(`Commit, tag, and push ${tag} to ${REMOTE}? [y/N] `)).trim().toLowerCase()
+    if (answer !== 'y' && answer !== 'yes') {
+      console.log('Release aborted.')
+      process.exit(0)
+    }
+  } finally {
+    rl.close()
+  }
+}
+
+const { rawTag, dryRun, yes, notes, notesFile } = parseArgs(process.argv.slice(2))
 
 const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'))
 const version = resolveVersion(rawTag, pkg.version)
@@ -108,7 +294,11 @@ if (refExists(`refs/tags/${tag}`)) {
   fail(`Tag "${tag}" already exists locally.`)
 }
 
-git(['fetch', REMOTE, TARGET_BRANCH, '--quiet'], { inherit: true })
+if (git(['ls-remote', '--tags', REMOTE, `refs/tags/${tag}`])) {
+  fail(`Tag "${tag}" already exists on ${REMOTE}.`)
+}
+
+git(['fetch', REMOTE, TARGET_BRANCH, '--tags', '--quiet'], { inherit: true })
 
 const [behind, ahead] = git(['rev-list', '--left-right', '--count', `${REMOTE}/${TARGET_BRANCH}...HEAD`])
   .split('\t')
@@ -121,20 +311,26 @@ if (ahead > 0) {
   fail(`Local ${TARGET_BRANCH} has ${ahead} unpushed commit(s). Push ${TARGET_BRANCH} first so CI runs on them.`)
 }
 
-if (git(['ls-remote', '--tags', REMOTE, `refs/tags/${tag}`])) {
-  fail(`Tag "${tag}" already exists on ${REMOTE}.`)
-}
-
+const prevTag = findPreviousTag()
+const releaseNotes = resolveReleaseNotes({ notes, notesFile, yes, dryRun, prevTag, tag })
 const commitMessage = `Release ${tag}`
-const tagMessage = `Release ${tag}`
+const tagMessage = releaseNotes ? `${commitMessage}\n\n${releaseNotes}` : commitMessage
 
 if (dryRun) {
   console.log('[dry-run] All checks passed. Planned actions:')
   console.log(`  1. Update package.json version: ${pkg.version} -> ${version}`)
   console.log(`  2. Commit package.json: "${commitMessage}"`)
-  console.log(`  3. Create annotated tag: ${tag} ("${tagMessage}")`)
+  console.log(`  3. Create annotated tag: ${tag}`)
   console.log(`  4. Push ${TARGET_BRANCH} and ${tag} to ${REMOTE}`)
+  console.log('\n[dry-run] Release notes:')
+  console.log('---')
+  console.log(releaseNotes || '(empty)')
+  console.log('---')
   process.exit(0)
+}
+
+if (!yes) {
+  await confirmRelease({ currentVersion: pkg.version, version, tag, releaseNotes })
 }
 
 pkg.version = version
@@ -142,7 +338,7 @@ fs.writeFileSync(packageJsonPath, `${JSON.stringify(pkg, null, 2)}\n`)
 
 git(['add', 'package.json'])
 git(['commit', '-m', commitMessage], { inherit: true })
-git(['tag', '-a', tag, '-m', tagMessage])
+git(['tag', '-a', tag, '--cleanup=verbatim', '-F', '-'], { input: tagMessage })
 git(['push', '--atomic', REMOTE, TARGET_BRANCH, tag], { inherit: true })
 
 console.log(`Pushed ${tag} (package.json updated to ${version}). GitHub Actions will publish the release.`)

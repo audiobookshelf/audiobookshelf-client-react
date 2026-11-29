@@ -52,5 +52,14 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$asset" --clobber
           else
-            gh release create "$tag" "$asset" --title "$tag" --notes "Client runtime directory for server releases."
+            notes_file="$(mktemp)"
+            if [ "$(git for-each-ref --format='%(objecttype)' "refs/tags/$tag")" = "tag" ]; then
+              git for-each-ref --format='%(contents:body)' "refs/tags/$tag" > "$notes_file"
+            fi
+            if grep -q '[^[:space:]]' "$notes_file"; then
+              gh release create "$tag" "$asset" --title "$tag" --notes-file "$notes_file"
+            else
+              gh release create "$tag" "$asset" --title "$tag" --generate-notes
+            fi
+            rm -f "$notes_file"
           fi
