@@ -41,6 +41,7 @@ const ButtonBase = ({
   const buttonClass = mergeClasses(
     // Base styles
     'relative shadow-md border border-border rounded-md bg-primary flex items-center justify-center overflow-hidden',
+    !disabled && 'cursor-pointer',
 
     // Focus styles
     'focus-visible:outline-1 focus-visible:outline-foreground-muted focus-visible:outline-offset-0',
