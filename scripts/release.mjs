@@ -1,8 +1,8 @@
 /**
- * Bumps `package.json` to the given semver version (or bump keyword), commits
- * with `[skip ci]`, creates an annotated `v<version>` tag, and pushes both
- * `master` and the tag to `origin` so `.github/workflows/release-runtime.yml`
- * publishes the release.
+ * Bumps `package.json` to the given semver version (or bump keyword), commits,
+ * creates an annotated `v<version>` tag, and pushes both `master` and the tag
+ * to `origin` so `.github/workflows/release-runtime.yml` builds and publishes
+ * the GitHub Release.
  *
  * Usage: pnpm release <tag|major|minor|patch|...> [--dry-run]
  */
@@ -125,7 +125,7 @@ if (git(['ls-remote', '--tags', REMOTE, `refs/tags/${tag}`])) {
   fail(`Tag "${tag}" already exists on ${REMOTE}.`)
 }
 
-const commitMessage = `Release ${tag} [skip ci]`
+const commitMessage = `Release ${tag}`
 const tagMessage = `Release ${tag}`
 
 if (dryRun) {
@@ -145,4 +145,4 @@ git(['commit', '-m', commitMessage], { inherit: true })
 git(['tag', '-a', tag, '-m', tagMessage])
 git(['push', '--atomic', REMOTE, TARGET_BRANCH, tag], { inherit: true })
 
-console.log(`Released ${tag} (package.json updated to ${version}).`)
+console.log(`Pushed ${tag} (package.json updated to ${version}). GitHub Actions will publish the release.`)
