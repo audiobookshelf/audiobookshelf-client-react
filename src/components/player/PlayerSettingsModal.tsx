@@ -39,6 +39,10 @@ export default function PlayerSettingsModal({ isOpen, settings, hasChapters, zIn
     onUpdateSettings({ useChapterTrack: value })
   }
 
+  const handleAutoLevelChange = (value: boolean) => {
+    onUpdateSettings({ autoLevel: value })
+  }
+
   const handleJumpForwardChange = (value: string | number) => {
     onUpdateSettings({ jumpForwardAmount: value as number })
   }
@@ -59,6 +63,9 @@ export default function PlayerSettingsModal({ isOpen, settings, hasChapters, zIn
         <div className="flex flex-col gap-5">
           {/* Use chapter track toggle — hidden when the current item has no chapters */}
           {hasChapters && <ToggleSwitch value={settings.useChapterTrack} label={t('LabelUseChapterTrack')} onChange={handleUseChapterTrackChange} />}
+
+          {/* Auto level: lifts quiet speech and turns loud passages down */}
+          <ToggleSwitch value={settings.autoLevel} label={t('LabelAutoLevel')} onChange={handleAutoLevelChange} />
 
           {/* Jump forward amount dropdown */}
           <Dropdown label={t('LabelJumpForwardAmount')} value={settings.jumpForwardAmount} items={JUMP_VALUES} onChange={handleJumpForwardChange} usePortal />
