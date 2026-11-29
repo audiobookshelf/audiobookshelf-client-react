@@ -15,6 +15,7 @@
     "dev": "next dev",
     "build": "node scripts/sync-pdfjs-vendor.mjs && node scripts/sync-unrar-wasm.mjs && next build",
     "assemble-runtime": "node scripts/assemble-standalone-runtime.mjs",
+    "release": "node scripts/release.mjs",
     "start": "next start",
     "lint": "eslint .",
     "cy:open": "cypress open",
@@ -69,6 +70,7 @@
     "prettier": "^3.9.4",
     "prettier-plugin-sort-json": "^4.1.1",
     "prettier-plugin-tailwindcss": "^0.6.14",
+    "semver": "^7.8.6",
     "tailwindcss": "^4.3.3",
     "typescript": "^5"
   },
