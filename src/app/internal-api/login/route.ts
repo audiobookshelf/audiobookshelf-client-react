@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { getServerBaseUrl, setLanguageCookie, setTokenCookies } from '../../../lib/api'
+import { getServerBaseUrl, serverFetch, setLanguageCookie, setTokenCookies } from '../../../lib/api'
 import { COOKIE_NAMES } from '../../../lib/cookies'
 import { getTypeSafeTranslations } from '../../../lib/getTypeSafeTranslations'
 import { isSupportedLanguageCode } from '../../../lib/languages'
@@ -23,7 +23,7 @@ async function syncServerLanguageFromCookie(
     return serverLanguage
   }
 
-  const patchResponse = await fetch(`${audiobookshelfServerUrl}/api/settings`, {
+  const patchResponse = await serverFetch(`${audiobookshelfServerUrl}/api/settings`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const userAgent = request.headers.get('user-agent')
 
     // Make login request to the Audiobookshelf server
-    const loginResponse = await fetch(`${audiobookshelfServerUrl}/login`, {
+    const loginResponse = await serverFetch(`${audiobookshelfServerUrl}/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

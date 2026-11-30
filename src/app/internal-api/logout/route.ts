@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { getServerBaseUrl } from '../../../lib/api'
+import { getServerBaseUrl, serverFetch } from '../../../lib/api'
 import { COOKIE_NAMES } from '../../../lib/cookies'
 
 export async function POST(request: Request) {
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     ].filter(Boolean)
 
     // Make logout request to the Audiobookshelf server
-    const logoutResponse = await fetch(`${audiobookshelfServerUrl}${logoutPath}`, {
+    const logoutResponse = await serverFetch(`${audiobookshelfServerUrl}${logoutPath}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

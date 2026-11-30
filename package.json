@@ -49,7 +49,8 @@
     "slate-history": "^0.113.1",
     "slate-react": "^0.117.4",
     "socket.io-client": "^4.8.4",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "undici": "^8.14.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",

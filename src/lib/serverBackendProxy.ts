@@ -1,4 +1,4 @@
-import { redirectToLogin, refreshSessionWithToken, SessionRefreshResult, SessionRefreshTokens, setTokenCookies } from '@/lib/api'
+import { redirectToLogin, refreshSessionWithToken, serverFetch, SessionRefreshResult, SessionRefreshTokens, setTokenCookies } from '@/lib/api'
 import { isTokenExpired, shouldRefreshAccessToken } from '@/lib/jwt'
 import { getProxiedFileSecurityHeaders } from '@/lib/proxyFileSecurity'
 import { cookies } from 'next/headers'
@@ -151,13 +151,13 @@ function upstreamFetchWithAuth(accessToken: string, backendUrl: string, init?: R
   headers.set('Authorization', `Bearer ${accessToken}`)
   const streaming = isReadableStreamBody(init?.body)
   if (streaming) {
-    return fetch(backendUrl, {
+    return serverFetch(backendUrl, {
       ...init,
       headers,
       duplex: 'half'
-    } as RequestInit & { duplex: 'half' })
+    })
   }
-  return fetch(backendUrl, { ...init, headers })
+  return serverFetch(backendUrl, { ...init, headers })
 }
 
 async function toBackendProxyFetchResult(upstream: Response, refreshedTokens: SessionRefreshTokens | null): Promise<BackendProxyFetchResult> {

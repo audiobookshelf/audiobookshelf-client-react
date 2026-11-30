@@ -105,28 +105,14 @@ import {
 import { ApiError, NetworkError, UnauthorizedError } from './apiErrors'
 import { getBasePath, getSafeRedirectPath, withBasePath } from './basePath'
 import { isNextRedirectError } from './nextErrors'
+import { getServerBaseUrl, serverFetch } from './serverFetch'
 import { getUserDefaultUrlPath } from './userPermissions'
+
+export { getServerBaseUrl, serverFetch }
 
 const PUBLIC_ENDPOINTS = ['/status']
 const refreshTokenExpiry = parseInt(process.env.REFRESH_TOKEN_EXPIRY || '') || 7 * 24 * 60 * 60 // 7 days
 const accessTokenExpiry = parseInt(process.env.ACCESS_TOKEN_EXPIRY || '') || 12 * 60 * 60 // 12 hours
-
-export function getServerBaseUrl() {
-  const port = process.env.PORT?.trim()
-  if (!port) {
-    throw new Error('PORT environment variable is required')
-  }
-  let host = (process.env.HOST || 'localhost').trim() || 'localhost'
-  if (host === '0.0.0.0') {
-    // Bind-all IPv4 only listens on IPv4; use 127.0.0.1 instead of localhost to avoid IPv6 mismatch
-    host = '127.0.0.1'
-  } else if (host === '::' || host === '[::]') {
-    host = '[::1]'
-  } else if (host.includes(':') && !host.startsWith('[')) {
-    host = `[${host}]`
-  }
-  return `http://${host}:${port}`
-}
 
 /**
  * Client-facing origin from request headers (protocol + host, no ROUTER_BASE_PATH).
@@ -248,7 +234,7 @@ export async function refreshSessionWithToken(refreshToken: string): Promise<Ses
   const baseUrl = getServerBaseUrl()
   let refreshResponse: Response
   try {
-    refreshResponse = await fetch(`${baseUrl}/auth/refresh`, {
+    refreshResponse = await serverFetch(`${baseUrl}/auth/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -419,7 +405,7 @@ export async function apiRequest<T = unknown>(endpoint: string, options: ApiRequ
       fetchHeaders.set('Authorization', `Bearer ${accessToken}`)
     }
 
-    let response = await fetch(url, {
+    let response = await serverFetch(url, {
       ...requestInit,
       headers: fetchHeaders
     })
@@ -430,7 +416,7 @@ export async function apiRequest<T = unknown>(endpoint: string, options: ApiRequ
       if (forwardRefreshToken && session.refreshToken) {
         fetchHeaders.set('x-refresh-token', session.refreshToken)
       }
-      response = await fetch(url, {
+      response = await serverFetch(url, {
         ...requestInit,
         headers: fetchHeaders
       })

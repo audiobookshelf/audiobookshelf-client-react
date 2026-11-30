@@ -277,6 +277,7 @@ function assertRuntimeResolves(directory) {
   assertInside(directory, requireFromNext.resolve('next/dist/compiled/@babel/runtime/package.json'), 'next babel runtime hook')
   const requireFromRuntime = createRequire(path.join(directory, 'package.json'))
   assertInside(directory, requireFromRuntime.resolve('next/constants.js'), 'next/constants.js')
+  assertInside(directory, requireFromRuntime.resolve('undici/package.json'), 'undici')
   assertInside(directory, requireFromRuntime.resolve('./scripts/rewriteBuildBasePath.mjs'), 'rewriteBuildBasePath.mjs')
 }
 

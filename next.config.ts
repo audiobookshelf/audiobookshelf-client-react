@@ -86,6 +86,7 @@ function localImagePatterns(basePath: string) {
 const nextConfig: NextConfig = {
   devIndicators: false,
   allowedDevOrigins: allowedDevOriginsFromEnv(),
+  serverExternalPackages: ['undici'],
   transpilePackages: ['foliate-js', 'node-unrar-js'],
   experimental: {
     serverActions: {
