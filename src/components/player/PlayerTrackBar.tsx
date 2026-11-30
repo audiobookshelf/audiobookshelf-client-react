@@ -33,7 +33,7 @@ export default function PlayerTrackBar({
   dual = false
 }: PlayerTrackBarProps) {
   const t = useTypeSafeTranslations()
-  const { isLandscapeCompact } = usePlayerShellLayout()
+  const { isPlayerFullscreen, isLandscapeCompact } = usePlayerShellLayout()
   const { duration, settings, chapters, playerState, transcodePercentReady, isHlsTranscode } = playerHandler.state
   const { seek } = playerHandler.controls
   const { playbackRate, useChapterTrack } = settings
@@ -61,7 +61,8 @@ export default function PlayerTrackBar({
           <PlayerMarqueeText text={display.currentChapter.title} />
         </div>
         {chapters.length > 0 && display.currentChapterNumber !== null && (
-          <span className="text-foreground-subdued shrink-0 tabular-nums">
+          <span className="text-foreground-subdued shrink-0 whitespace-nowrap tabular-nums">
+            {!isPlayerFullscreen && <span aria-hidden="true">{'· '}</span>}
             {t('LabelPlayerChapterNumberMarker', { 0: display.currentChapterNumber, 1: chapters.length })}
           </span>
         )}
