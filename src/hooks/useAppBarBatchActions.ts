@@ -255,7 +255,10 @@ export function useAppBarBatchActions({
       switch (action) {
         case 'batch-edit':
           if (!libraryId) return
-          writeBatchEditSession({ libraryId, selectionKind, items: [...selectedItems], returnPath: pathname })
+          if (!writeBatchEditSession({ libraryId, selectionKind, items: [...selectedItems], returnPath: pathname })) {
+            showToast(t('ToastFailedToLoadData'), { type: 'error' })
+            return
+          }
           router.push(`/library/${libraryId}/batch`)
           break
         case 'play':
@@ -301,7 +304,9 @@ export function useAppBarBatchActions({
       pathname,
       router,
       selectedItems,
-      selectionKind
+      selectionKind,
+      showToast,
+      t
     ]
   )
 

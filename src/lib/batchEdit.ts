@@ -11,16 +11,22 @@ export interface BatchEditSession {
   returnPath: string
 }
 
-export function writeBatchEditSession(session: BatchEditSession): void {
-  if (typeof window === 'undefined') return
-  sessionStorage.setItem(BATCH_EDIT_SESSION_KEY, JSON.stringify(session))
+export function writeBatchEditSession(session: BatchEditSession): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    sessionStorage.setItem(BATCH_EDIT_SESSION_KEY, JSON.stringify(session))
+    return true
+  } catch (error) {
+    console.error('Failed to persist batch edit session', error)
+    return false
+  }
 }
 
 export function readBatchEditSession(): BatchEditSession | null {
   if (typeof window === 'undefined') return null
-  const raw = sessionStorage.getItem(BATCH_EDIT_SESSION_KEY)
-  if (!raw) return null
   try {
+    const raw = sessionStorage.getItem(BATCH_EDIT_SESSION_KEY)
+    if (!raw) return null
     const parsed = JSON.parse(raw) as BatchEditSession
     if (!parsed.libraryId || !parsed.selectionKind || !Array.isArray(parsed.items) || parsed.items.length === 0) {
       return null
@@ -33,7 +39,11 @@ export function readBatchEditSession(): BatchEditSession | null {
 
 export function clearBatchEditSession(): void {
   if (typeof window === 'undefined') return
-  sessionStorage.removeItem(BATCH_EDIT_SESSION_KEY)
+  try {
+    sessionStorage.removeItem(BATCH_EDIT_SESSION_KEY)
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 /** Deep-clone a library item so batch edit forms are isolated from fetched data. */
