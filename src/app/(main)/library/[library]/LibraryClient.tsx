@@ -13,6 +13,7 @@ import { useUser } from '@/contexts/UserContext'
 import { useLibraryItemUpdated } from '@/hooks/useLibraryItemUpdated'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { applyLibraryItemUpdateToShelves } from '@/lib/libraryItemUpdatedUtils'
+import type { UserMediaProgress } from '@/lib/mediaProgress'
 import {
   applyAuthorAddedToNewestAuthorsShelf,
   applyAuthorRemovalToShelves,
@@ -32,7 +33,6 @@ import {
   LibraryItem,
   LibraryItemRemovedPayload,
   MediaItemShare,
-  MediaProgress,
   PersonalizedShelf,
   PersonalizedShelfType,
   RssFeed,
@@ -48,12 +48,14 @@ interface LibraryClientProps {
   libraryItemCount: number
 }
 
+const CONTINUE_SHELF_IDS = ['continue-listening', 'continue-reading']
+
 /**
  * On user updated socket event, update shelves for continue listening and continue series
  */
 function applyUserUpdatedToShelves(
   shelves: PersonalizedShelf[],
-  mediaProgress: MediaProgress[],
+  userMediaProgress: UserMediaProgress,
   seriesHideFromContinueListening: string[]
 ): PersonalizedShelf[] {
   let changed = false
@@ -77,33 +79,28 @@ function applyUserUpdatedToShelves(
     })
   }
 
-  const mediaProgressToHide = mediaProgress.filter((mp) => mp.hideFromContinueListening)
-  if (mediaProgressToHide.length) {
-    for (const shelfId of ['continue-listening', 'continue-reading'] as const) {
-      nextShelves = nextShelves.map((shelf) => {
-        if (shelf.id !== shelfId) return shelf
+  nextShelves = nextShelves.map((shelf) => {
+    if (!CONTINUE_SHELF_IDS.includes(shelf.id)) return shelf
 
-        if (shelf.type === 'book' || shelf.type === 'podcast') {
-          const nextEntities = (shelf.entities as LibraryItem[]).filter((entity) => !mediaProgressToHide.some((mp) => mp.libraryItemId === entity.id))
-          if (nextEntities.length === shelf.entities.length) return shelf
-          changed = true
-          return { ...shelf, entities: nextEntities }
-        }
-
-        if (shelf.type === 'episode') {
-          const nextEntities = (shelf.entities as LibraryItem[]).filter((entity) => {
-            if (!entity.recentEpisode) return true
-            return !mediaProgressToHide.some((mp) => mp.libraryItemId === entity.id && mp.episodeId === entity.recentEpisode?.id)
-          })
-          if (nextEntities.length === shelf.entities.length) return shelf
-          changed = true
-          return { ...shelf, entities: nextEntities }
-        }
-
-        return shelf
-      })
+    if (shelf.type === 'book' || shelf.type === 'podcast') {
+      const nextEntities = (shelf.entities as LibraryItem[]).filter((entity) => !userMediaProgress.getForLibraryItem(entity.id)?.hideFromContinueListening)
+      if (nextEntities.length === shelf.entities.length) return shelf
+      changed = true
+      return { ...shelf, entities: nextEntities }
     }
-  }
+
+    if (shelf.type === 'episode') {
+      const nextEntities = (shelf.entities as LibraryItem[]).filter((entity) => {
+        if (!entity.recentEpisode) return true
+        return !userMediaProgress.getForLibraryItem(entity.id, entity.recentEpisode.id)?.hideFromContinueListening
+      })
+      if (nextEntities.length === shelf.entities.length) return shelf
+      changed = true
+      return { ...shelf, entities: nextEntities }
+    }
+
+    return shelf
+  })
 
   return changed ? prunePersonalizedShelves(nextShelves) : shelves
 }
@@ -333,8 +330,8 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
   useSocketEvent<RssFeed>('rss_feed_closed', handleRssFeedClosed)
 
   useEffect(() => {
-    setShelves((prev) => applyUserUpdatedToShelves(prev, user.mediaProgress, user.seriesHideFromContinueListening))
-  }, [user.mediaProgress, user.seriesHideFromContinueListening])
+    setShelves((prev) => applyUserUpdatedToShelves(prev, userMediaProgress, user.seriesHideFromContinueListening))
+  }, [userMediaProgress, user.seriesHideFromContinueListening])
 
   const handleToolbarMenuAction = useCallback(
     (action: string) => {
