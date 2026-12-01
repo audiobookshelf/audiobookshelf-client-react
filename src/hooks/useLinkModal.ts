@@ -68,9 +68,13 @@ export const useLinkModal = (editor: Editor) => {
 
   const isValidUrl = useMemo(() => validateUrl(url), [url, validateUrl])
 
+  const wasOpenRef = useRef(false)
+
   // Focus management - refocus editor when modal closes
   useEffect(() => {
-    if (!isOpen) {
+    const wasOpen = wasOpenRef.current
+    wasOpenRef.current = isOpen
+    if (wasOpen && !isOpen) {
       // Focus on the next frame so it's after the DOM updates/unmount
       requestAnimationFrame(() => {
         try {
