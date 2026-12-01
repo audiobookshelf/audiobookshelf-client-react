@@ -1,10 +1,10 @@
 import { getBookDuration } from '@/lib/book'
 import { getEpisodeDuration } from '@/lib/episode'
-import type { PlaylistItem } from '@/types/api'
+import type { PlaylistItem, PlaylistItemPayload } from '@/types/api'
 import { isBookMedia } from '@/types/api'
 import type { SortableBookshelfEntry } from '@/types/compilation'
 
-export function getPlaylistItemKey(item: Pick<PlaylistItem, 'libraryItemId' | 'episodeId'>): string {
+export function getPlaylistItemKey(item: PlaylistItemPayload): string {
   return `${item.libraryItemId}:${item.episodeId ?? ''}`
 }
 

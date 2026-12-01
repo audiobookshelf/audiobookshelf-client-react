@@ -13,10 +13,11 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { ApiError } from '@/lib/apiErrors'
 import { skipNextReleasePop } from '@/lib/historyTrap'
+import { getPlaylistItemKey } from '@/lib/playlistItems'
 import { getSelectionCountMessageKey, type SelectionKind } from '@/lib/selectedMediaItem'
 import type { Playlist, PlaylistItemPayload } from '@/types/api'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 type PlaylistRow = Playlist & { allItemsIncluded: boolean }
 
@@ -31,18 +32,16 @@ interface AddToPlaylistModalProps {
   selectionKind?: SelectionKind
 }
 
-function playlistIncludesAllItems(playlist: Playlist, items: readonly PlaylistItemPayload[]) {
-  const playlistItems = playlist.items ?? []
-  return items.every((item) =>
-    playlistItems.some((playlistItem) => playlistItem.libraryItemId === item.libraryItemId && (playlistItem.episodeId ?? null) === (item.episodeId ?? null))
-  )
+function playlistIncludesAllItems(playlist: Playlist, itemKeys: readonly string[]) {
+  const playlistItemKeys = new Set((playlist.items ?? []).map(getPlaylistItemKey))
+  return itemKeys.every((key) => playlistItemKeys.has(key))
 }
 
 export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, headerTitle, selectionKind }: AddToPlaylistModalProps) {
   const t = useTypeSafeTranslations()
   const { showToast } = useGlobalToast()
   const [loadingInitial, setLoadingInitial] = useState(true)
-  const [isMutating, setIsMutating] = useState(false)
+  const [isMutating, startMutation] = useTransition()
   const [playlists, setPlaylists] = useState<Playlist[]>([])
   const [newPlaylistName, setNewPlaylistName] = useState('')
   const loadedLibraryIdRef = useRef<string | null>(null)
@@ -57,10 +56,11 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
   const itemCount = items.length
 
   const sortedPlaylists = useMemo((): PlaylistRow[] => {
-    return [...playlists]
+    const itemKeys = items.map(getPlaylistItemKey)
+    return playlists
       .map((playlist): PlaylistRow => ({
         ...playlist,
-        allItemsIncluded: playlistIncludesAllItems(playlist, items)
+        allItemsIncluded: playlistIncludesAllItems(playlist, itemKeys)
       }))
       .sort((a, b) => {
         if (a.allItemsIncluded !== b.allItemsIncluded) {
@@ -111,8 +111,7 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
 
   const handleAdd = useCallback(
     (playlist: Playlist) => {
-      setIsMutating(true)
-      void (async () => {
+      startMutation(async () => {
         try {
           const updated = await batchAddToPlaylistAction(playlist.id, [...items])
           mergeUpdatedPlaylist(updated)
@@ -120,18 +119,15 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
         } catch (error) {
           console.error('Failed to add to playlist', error)
           showToast(t('ToastFailedToUpdate'), { type: 'error' })
-        } finally {
-          setIsMutating(false)
         }
-      })()
+      })
     },
     [isBatch, items, mergeUpdatedPlaylist, showToast, t]
   )
 
   const handleRemove = useCallback(
     (playlist: Playlist) => {
-      setIsMutating(true)
-      void (async () => {
+      startMutation(async () => {
         try {
           const updated = await batchRemoveFromPlaylistAction(playlist.id, [...items])
           mergeUpdatedPlaylist(updated)
@@ -139,10 +135,8 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
         } catch (error) {
           console.error('Failed to remove from playlist', error)
           showToast(t('ToastFailedToUpdate'), { type: 'error' })
-        } finally {
-          setIsMutating(false)
         }
-      })()
+      })
     },
     [isBatch, items, mergeUpdatedPlaylist, showToast, t]
   )
@@ -153,8 +147,7 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
       const name = newPlaylistName.trim()
       if (!name) return
 
-      setIsMutating(true)
-      void (async () => {
+      startMutation(async () => {
         try {
           const created = await createPlaylistAction({
             libraryId,
@@ -173,10 +166,8 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
           console.error('Failed to create playlist', error)
           const message = error instanceof ApiError ? error.message : t('ToastPlaylistCreateFailed')
           showToast(message, { type: 'error' })
-        } finally {
-          setIsMutating(false)
         }
-      })()
+      })
     },
     [isBatch, items, libraryId, newPlaylistName, showToast, t]
   )
