@@ -171,14 +171,14 @@ export default function BatchLibraryItemMapDetailsPanel({
             itemsToMap.forEach((li) => li.media.tags?.forEach((tag) => merged.add(tag)))
             next.tags = Array.from(merged).map((tag) => ({ value: tag, content: tag }))
           } else if (key === 'authors') {
-            const merged: Author[] = []
+            const merged = new Map<string, string>()
             itemsToMap.forEach((li) => {
               const authors = (li.media.metadata as BookMetadata).authors || []
               authors.forEach((au) => {
-                if (!merged.some((m) => m.id === au.id)) merged.push({ ...au })
+                if (!merged.has(au.id)) merged.set(au.id, au.name)
               })
             })
-            next.authors = merged.map((au) => ({ value: au.id, content: au.name }))
+            next.authors = Array.from(merged, ([value, content]) => ({ value, content }))
           } else if (key === 'series') {
             const merged = new Set<string>()
             itemsToMap.forEach((li) => {
