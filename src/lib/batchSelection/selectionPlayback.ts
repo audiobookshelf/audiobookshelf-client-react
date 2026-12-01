@@ -2,7 +2,7 @@ import { batchGetLibraryItemsAction, getExpandedLibraryItemAction, getPodcastEpi
 import type { PlayerQueueItem } from '@/contexts/MediaContext'
 import { buildBookQueueItem, buildEpisodeQueueItem } from '@/lib/playerQueue'
 import type { SelectedMediaItem } from '@/lib/selectedMediaItem'
-import type { LibraryItem } from '@/types/api'
+import type { LibraryItem, PodcastEpisode } from '@/types/api'
 import { isPodcastMedia } from '@/types/api'
 
 export interface SelectionPlayPayload {
@@ -43,43 +43,44 @@ export async function buildSelectedBooksPlayPayload(
 }
 
 export async function buildSelectedEpisodesPlayPayload(selectedItems: readonly SelectedMediaItem[]): Promise<SelectionPlayPayload> {
-  const libraryItemCache = new Map<string, LibraryItem>()
+  const podcastCache = new Map<string, { libraryItem: LibraryItem; episodesById: Map<string, PodcastEpisode> }>()
   const queueItems: PlayerQueueItem[] = []
 
   for (const selected of selectedItems) {
     if (!selected.episodeId) continue
 
-    let libraryItem = libraryItemCache.get(selected.libraryItemId)
-    if (!libraryItem) {
-      libraryItem = await getExpandedLibraryItemAction(selected.libraryItemId)
-      libraryItemCache.set(selected.libraryItemId, libraryItem)
+    let cached = podcastCache.get(selected.libraryItemId)
+    if (!cached) {
+      const libraryItem = await getExpandedLibraryItemAction(selected.libraryItemId)
+      const episodes = isPodcastMedia(libraryItem.media) ? (libraryItem.media.episodes ?? []) : []
+      cached = {
+        libraryItem,
+        episodesById: new Map(episodes.map((ep) => [ep.id, ep]))
+      }
+      podcastCache.set(selected.libraryItemId, cached)
     }
 
-    const episode = await getPodcastEpisodeAction(selected.libraryItemId, selected.episodeId)
-    const podcastTitle = isPodcastMedia(libraryItem.media) ? (libraryItem.media.metadata?.title ?? '') : ''
+    const { libraryItem, episodesById } = cached
+    const episode = episodesById.get(selected.episodeId) ?? (await getPodcastEpisodeAction(selected.libraryItemId, selected.episodeId))
+    const podcastMedia = isPodcastMedia(libraryItem.media) ? libraryItem.media : null
     const queueItem = buildEpisodeQueueItem({
       libraryItem,
       episode,
-      podcastTitle,
-      coverPath: isPodcastMedia(libraryItem.media) ? (libraryItem.media.coverPath ?? null) : null
+      podcastTitle: podcastMedia?.metadata?.title ?? '',
+      coverPath: podcastMedia?.coverPath ?? null
     })
     if (queueItem) queueItems.push(queueItem)
   }
 
-  if (!queueItems.length) {
+  const firstQueueItem = queueItems[0]
+  const firstCached = firstQueueItem ? podcastCache.get(firstQueueItem.libraryItemId) : undefined
+  if (!firstQueueItem?.episodeId || !firstCached) {
     throw new Error('No playable episodes in selection')
   }
-
-  const firstSelected = selectedItems.find((item) => item.episodeId)
-  if (!firstSelected?.episodeId) {
-    throw new Error('No playable episodes in selection')
-  }
-
-  const firstLibraryItem = libraryItemCache.get(firstSelected.libraryItemId) ?? (await getExpandedLibraryItemAction(firstSelected.libraryItemId))
 
   return {
-    libraryItem: firstLibraryItem,
-    episodeId: firstSelected.episodeId,
+    libraryItem: firstCached.libraryItem,
+    episodeId: firstQueueItem.episodeId,
     queueItems
   }
 }
