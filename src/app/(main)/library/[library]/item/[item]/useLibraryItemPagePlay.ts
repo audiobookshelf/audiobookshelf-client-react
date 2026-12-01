@@ -16,7 +16,7 @@ interface UseLibraryItemPagePlayOptions {
 }
 
 export function useLibraryItemPagePlay({ libraryItem, podcastEpisodesInOrder = [] }: UseLibraryItemPagePlayOptions) {
-  const { user, serverSettings } = useUser()
+  const { userMediaProgress, serverSettings } = useUser()
   const { playItem, isStreaming: isStreamingFn, isPlaying: isPlayingFn, playerControls, streamLibraryItem } = useMediaContext()
   const [pendingStartTime, setPendingStartTime] = useState<number | null>(null)
   const { showToast } = useGlobalToast()
@@ -47,7 +47,7 @@ export function useLibraryItemPagePlay({ libraryItem, podcastEpisodesInOrder = [
       }
 
       const dateFormat = serverSettings.dateFormat ?? 'MM/dd/yyyy'
-      const playback = getPodcastItemPagePlaybackParams(podcastEpisodesInOrder, libraryItem as PodcastLibraryItem, user.mediaProgress, (episode) =>
+      const playback = getPodcastItemPagePlaybackParams(podcastEpisodesInOrder, libraryItem as PodcastLibraryItem, userMediaProgress, (episode) =>
         episode.publishedAt ? t('LabelPublishedDate', { 0: formatJsDate(new Date(episode.publishedAt), dateFormat) }) : t('LabelUnknownPublishDate')
       )
       if (!playback) return
@@ -66,7 +66,7 @@ export function useLibraryItemPagePlay({ libraryItem, podcastEpisodesInOrder = [
       episodeId: null,
       queueItems: queueItem ? [queueItem] : []
     })
-  }, [isPodcast, isStreaming, libraryItem, playItem, playerControls, podcastEpisodesInOrder, serverSettings.dateFormat, showToast, t, user.mediaProgress])
+  }, [isPodcast, isStreaming, libraryItem, userMediaProgress, playItem, playerControls, podcastEpisodesInOrder, serverSettings.dateFormat, showToast, t])
 
   const handleGoToTimestamp = useCallback(
     (time: number) => {

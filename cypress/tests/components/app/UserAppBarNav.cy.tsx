@@ -1,5 +1,6 @@
 import UserAppBarNav from '@/app/(main)/UserAppBarNav'
 import { UserContext, type UserContextType } from '@/contexts/UserContext'
+import { UserMediaProgress } from '@/lib/mediaProgress'
 import { User } from '@/types/api'
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
@@ -50,7 +51,7 @@ function createMockUserContextValue(user: User): UserContextType {
     ereaderDevices: [],
     setEreaderDevices: () => {},
     Source: 'test',
-    getMediaItemProgress: () => undefined,
+    userMediaProgress: new UserMediaProgress(user.mediaProgress),
     getBookmarksForLibraryItem: () => [],
     mergeServerSettings: () => {}
   }

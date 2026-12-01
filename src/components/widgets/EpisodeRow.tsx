@@ -58,7 +58,7 @@ export default function EpisodeRow({
 }: EpisodeRowProps) {
   const t = useTypeSafeTranslations()
   const { setBoundModal } = useLibrary()
-  const { user, userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
+  const { userMediaProgress, userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
   const [isHovering, setIsHovering] = useState(false)
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
 
@@ -73,8 +73,8 @@ export default function EpisodeRow({
   )
 
   const getQueueItems = useCallback(
-    () => buildPodcastEpisodesQueueFromIndex(episodesInOrder, libraryItem, user.mediaProgress, episodeIndex, captionForEpisode),
-    [captionForEpisode, episodeIndex, episodesInOrder, libraryItem, user.mediaProgress]
+    () => buildPodcastEpisodesQueueFromIndex(episodesInOrder, libraryItem, userMediaProgress, episodeIndex, captionForEpisode),
+    [captionForEpisode, episodeIndex, episodesInOrder, libraryItem, userMediaProgress]
   )
 
   const buildQueueItem = useCallback(

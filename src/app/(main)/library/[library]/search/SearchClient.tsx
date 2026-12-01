@@ -15,7 +15,7 @@ import { useLibraryItemUpdated } from '@/hooks/useLibraryItemUpdated'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { applyLibraryItemUpdateToShelves } from '@/lib/libraryItemUpdatedUtils'
 import { searchResultsToShelves } from '@/lib/searchResultsToShelves'
-import { Author, BookshelfView, LibraryItem, MediaProgress, PersonalizedShelf, SearchLibraryResponse, Series } from '@/types/api'
+import { Author, BookshelfView, LibraryItem, PersonalizedShelf, SearchLibraryResponse, Series } from '@/types/api'
 import type { GenreShelfEntity, NarratorShelfEntity, SearchShelf, TagShelfEntity } from '@/types/search'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
@@ -30,7 +30,7 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
   const searchParams = useSearchParams()
   const urlQuery = searchParams.get('q')?.trim() ?? ''
   const { sizeMultiplier } = useCardSize()
-  const { user, serverSettings, ereaderDevices, getMediaItemProgress } = useUser()
+  const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
   const { library, homeBookshelfView, showSubtitles } = useLibrary()
 
   const [query, setQuery] = useState(initialQuery)
@@ -87,9 +87,9 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
                   const libraryItem = entity as LibraryItem
                   const mediaProgress =
                     shelf.type === 'episode' && libraryItem.recentEpisode
-                      ? getMediaItemProgress(libraryItem.recentEpisode.id)
+                      ? userMediaProgress.getByMediaItemId(libraryItem.recentEpisode.id)
                       : libraryItem.media?.id
-                        ? getMediaItemProgress(libraryItem.media.id)
+                        ? userMediaProgress.getByMediaItemId(libraryItem.media.id)
                         : undefined
 
                   if (shelf.type === 'episode' && !libraryItem.recentEpisode) {
@@ -123,15 +123,6 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
 
                 if (shelf.type === 'series') {
                   const series = entity as Series
-                  const libraryItems = series.books || []
-                  const mediaItemProgressMap = new Map<string, MediaProgress>()
-                  libraryItems.forEach((libraryItem) => {
-                    const mediaProgress = libraryItem.media?.id ? getMediaItemProgress(libraryItem.media.id) : undefined
-                    if (mediaProgress) {
-                      const key = mediaProgress.mediaItemId ?? libraryItem.media?.id
-                      if (key) mediaItemProgressMap.set(key, mediaProgress)
-                    }
-                  })
 
                   return (
                     <div key={series.id + '-' + shelf.id} className="mx-2e shrink-0">
@@ -140,7 +131,6 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
                         libraryId={library.id}
                         bookshelfView={homeBookshelfView}
                         dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
-                        mediaItemProgressMap={mediaItemProgressMap}
                       />
                     </div>
                   )

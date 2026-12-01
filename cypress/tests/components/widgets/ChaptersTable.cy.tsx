@@ -1,5 +1,6 @@
 import ChaptersTable from '@/components/widgets/ChaptersTable'
 import { UserContext, type UserContextType } from '@/contexts/UserContext'
+import { UserMediaProgress } from '@/lib/mediaProgress'
 import { BookLibraryItem, User } from '@/types/api'
 
 // Inline mocks since fixtures are not found
@@ -41,7 +42,7 @@ const mockUserContextValue: UserContextType = {
   ereaderDevices: [],
   setEreaderDevices: () => {},
   Source: 'test',
-  getMediaItemProgress: () => undefined,
+  userMediaProgress: new UserMediaProgress(),
   getBookmarksForLibraryItem: () => [],
   mergeServerSettings: () => {}
 }

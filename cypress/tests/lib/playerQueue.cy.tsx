@@ -1,3 +1,4 @@
+import { UserMediaProgress } from '@/lib/mediaProgress'
 import { MAX_PLAYER_QUEUE_ITEMS, buildPodcastEpisodesQueueFromIndex, buildRecentEpisodesQueueFromIndex } from '@/lib/playerQueue'
 import type { PodcastEpisode, PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
 
@@ -29,10 +30,12 @@ const libraryItem = {
   media: { metadata: { title: 'Pod' }, coverPath: null }
 } as unknown as PodcastLibraryItem
 
+const emptyUserMediaProgress = new UserMediaProgress()
+
 describe('buildRecentEpisodesQueueFromIndex', () => {
   it('caps the queue at MAX_PLAYER_QUEUE_ITEMS', () => {
     const episodes = Array.from({ length: 150 }, (_, index) => makeRecentEpisode(index))
-    const queue = buildRecentEpisodesQueueFromIndex(episodes, [], 149)
+    const queue = buildRecentEpisodesQueueFromIndex(episodes, emptyUserMediaProgress, 149)
 
     expect(queue).to.have.length(MAX_PLAYER_QUEUE_ITEMS)
     expect(queue[0].episodeId).to.eq('episode-149')
@@ -43,7 +46,7 @@ describe('buildRecentEpisodesQueueFromIndex', () => {
 describe('buildPodcastEpisodesQueueFromIndex', () => {
   it('caps the queue at MAX_PLAYER_QUEUE_ITEMS', () => {
     const episodes = Array.from({ length: 150 }, (_, index) => makePodcastEpisode(index))
-    const queue = buildPodcastEpisodesQueueFromIndex(episodes, libraryItem, [], 0)
+    const queue = buildPodcastEpisodesQueueFromIndex(episodes, libraryItem, emptyUserMediaProgress, 0)
 
     expect(queue).to.have.length(MAX_PLAYER_QUEUE_ITEMS)
     expect(queue[0].episodeId).to.eq('episode-0')

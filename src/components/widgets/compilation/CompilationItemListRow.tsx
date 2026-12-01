@@ -29,7 +29,6 @@ import { DRAG_HANDLE_COARSE_POINTER_MIN_TOUCH, DRAG_HANDLE_GRAB_CURSOR } from '@
 import { EPISODE_ROW_ACTION_BTN_CLASS } from '@/lib/episode'
 import { getMediaCardEpisodeEditNavigationContext } from '@/lib/episodeEditNavigation'
 import { formatDuration } from '@/lib/formatDuration'
-import { buildMediaItemProgressMap, buildPodcastEpisodeProgressMap, getLibraryItemProgressFromMap } from '@/lib/mediaProgress'
 import { mergeClasses } from '@/lib/merge-classes'
 import { buildBookQueueItem, buildEpisodeQueueItem } from '@/lib/playerQueue'
 import { getPlaylistItemDuration } from '@/lib/playlistItems'
@@ -116,7 +115,7 @@ function CompilationItemListRowBody({
 }: CompilationItemListRowBodyProps) {
   const t = useTypeSafeTranslations()
   const { isMdUp, coverWidth } = useCompilationListRowLayout()
-  const { user, userCanUpdate } = useUser()
+  const { userMediaProgress, userCanUpdate } = useUser()
   const { setBoundModal } = useLibrary()
   const sortableCompilation = useSortableCompilation()
   const primaryInputCanHover = usePrimaryInputCanHover()
@@ -143,12 +142,7 @@ function CompilationItemListRowBody({
     ? formatDuration(getPlaylistItemDuration({ libraryItem, episode, libraryItemId: libraryItem.id, episodeId: episode.id }), t)
     : bookDuration
 
-  const mediaItemProgressMap = useMemo(() => buildMediaItemProgressMap(user.mediaProgress), [user.mediaProgress])
-  const episodeProgressMap = useMemo(
-    () => (episodeId ? buildPodcastEpisodeProgressMap(libraryItem.id, user.mediaProgress) : null),
-    [episodeId, libraryItem.id, user.mediaProgress]
-  )
-  const itemProgress = episodeId ? (episodeProgressMap?.get(episodeId) ?? null) : getLibraryItemProgressFromMap(mediaItemProgressMap, libraryItem)
+  const itemProgress = episodeId ? userMediaProgress.getForLibraryItem(libraryItem.id, episodeId) : userMediaProgress.getForBook(libraryItem)
   const bookUserIsFinished = !!itemProgress?.isFinished
 
   const userIsFinished = episodeListenActions?.userIsFinished ?? bookUserIsFinished

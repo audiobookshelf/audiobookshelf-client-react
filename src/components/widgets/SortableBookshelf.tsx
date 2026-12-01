@@ -7,7 +7,7 @@ import { getSortableBookshelfItemOrderBy } from '@/contexts/SortableBookshelfOve
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
-import type { BookshelfView, MediaProgress } from '@/types/api'
+import type { BookshelfView } from '@/types/api'
 import type { SortableBookshelfEntry } from '@/types/compilation'
 import {
   closestCenter,
@@ -48,7 +48,6 @@ export interface SortableBookshelfProps {
   bookshelfView: BookshelfView
   showSubtitles: boolean
   seriesSortBy: string
-  mediaItemProgressMap: Map<string, MediaProgress>
   isPodcastLibrary?: boolean
   bookshelfSelectionEnabled?: boolean
   selectionScopeId?: string
@@ -72,7 +71,6 @@ export default function SortableBookshelf({
   bookshelfView,
   showSubtitles,
   seriesSortBy,
-  mediaItemProgressMap,
   isPodcastLibrary = false,
   bookshelfSelectionEnabled = false,
   selectionScopeId,
@@ -176,7 +174,6 @@ export default function SortableBookshelf({
               bookshelfView={bookshelfView}
               showSubtitles={showSubtitles}
               seriesSortBy={seriesSortBy}
-              mediaItemProgressMap={mediaItemProgressMap}
               shelfEntities={shelfEntitiesDense}
               entityIndex={entityIndex}
               isPodcastLibrary={isPodcastLibrary}
@@ -199,7 +196,6 @@ export default function SortableBookshelf({
               showSubtitles={showSubtitles}
               orderBy={getSortableBookshelfItemOrderBy(activeEntry.libraryItem)}
               seriesSortBy={seriesSortBy}
-              mediaItemProgressMap={mediaItemProgressMap}
               shelfEntities={shelfEntitiesDense}
               entityIndex={activeIndex >= 0 ? activeIndex : 0}
               sortableBookshelfCardOptions={dragOverlayCardOptions}

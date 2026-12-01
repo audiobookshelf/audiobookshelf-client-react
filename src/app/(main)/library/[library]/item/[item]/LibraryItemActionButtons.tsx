@@ -44,7 +44,7 @@ export default function LibraryItemActionButtons({
   onPlay,
   onSelectBookmark
 }: LibraryItemActionButtonsProps) {
-  const { userCanUpdate, getMediaItemProgress, getBookmarksForLibraryItem, ereaderDevices } = useUser()
+  const { userCanUpdate, userMediaProgress, getBookmarksForLibraryItem, ereaderDevices } = useUser()
   const [bookmarksOpen, setBookmarksOpen] = useState(false)
   const {
     libraryItemIdStreaming,
@@ -59,7 +59,7 @@ export default function LibraryItemActionButtons({
   } = useMediaContext()
   const t = useTypeSafeTranslations()
 
-  const mediaProgress = libraryItem.media?.id ? getMediaItemProgress(libraryItem.media.id) : undefined
+  const mediaProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
   const isRead = mediaProgress?.isFinished ?? false
 
   const isPodcast = libraryItem.mediaType === 'podcast'

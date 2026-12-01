@@ -29,13 +29,13 @@ interface EreaderContextType {
 const EreaderContext = createContext<EreaderContextType | undefined>(undefined)
 
 export function EreaderProvider({ children }: { children: ReactNode }) {
-  const { user } = useUser()
+  const { userMediaProgress } = useUser()
   const [session, setSession] = useState<EreaderSession | null>(null)
 
   const openEreader = useCallback(
     (params: OpenEreaderParams) => {
       const keepProgress = params.keepProgress !== false
-      const progress = keepProgress ? user.mediaProgress.find((p) => p.libraryItemId === params.libraryItemId) : undefined
+      const progress = keepProgress ? userMediaProgress.getForLibraryItem(params.libraryItemId) : undefined
       setSession({
         ...params,
         keepProgress,
@@ -43,7 +43,7 @@ export function EreaderProvider({ children }: { children: ReactNode }) {
         savedEbookProgress: keepProgress ? progress?.ebookProgress : undefined
       })
     },
-    [user.mediaProgress]
+    [userMediaProgress]
   )
 
   const closeEreader = useCallback(() => {

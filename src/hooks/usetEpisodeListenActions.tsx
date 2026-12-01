@@ -11,7 +11,6 @@ import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getEpisodeDuration } from '@/lib/episode'
 import { formatDuration } from '@/lib/formatDuration'
-import { getMediaItemProgress } from '@/lib/mediaProgress'
 import { PlayerState, type PodcastEpisode } from '@/types/api'
 import { useCallback, useMemo, useState, useTransition } from 'react'
 
@@ -27,7 +26,7 @@ export function useEpisodeListenActions({ libraryItemId, episode, itemTitle, get
   const t = useTypeSafeTranslations()
   const { library, setBoundModal } = useLibrary()
   const libraryId = library.id
-  const { user } = useUser()
+  const { userMediaProgress } = useUser()
   const { showToast } = useGlobalToast()
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
   const {
@@ -47,7 +46,7 @@ export function useEpisodeListenActions({ libraryItemId, episode, itemTitle, get
   const [isProcessingFinished, setIsProcessingFinished] = useState(false)
   const [isStartingPlay, setIsStartingPlay] = useState(false)
 
-  const progress = useMemo(() => getMediaItemProgress(user.mediaProgress, libraryItemId, episode.id), [episode.id, libraryItemId, user.mediaProgress])
+  const progress = userMediaProgress.getForLibraryItem(libraryItemId, episode.id)
 
   const userIsFinished = !!progress?.isFinished
   const userProgressPercent = progress?.progress ?? 0

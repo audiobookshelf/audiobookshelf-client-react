@@ -6,7 +6,7 @@ import { useCardSize } from '@/contexts/CardSizeContext'
 import { useBookCoverAspectRatio, useLibrary } from '@/contexts/LibraryContext'
 import { useBookshelfVirtualizer } from '@/hooks/useBookshelfVirtualizer'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
-import { BookshelfView, MediaProgress } from '@/types/api'
+import { BookshelfView } from '@/types/api'
 import type { SortableBookshelfEntry } from '@/types/compilation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
@@ -23,7 +23,6 @@ interface CompilationBookshelfProps {
   emptyMessage: string
   isPodcastLibrary?: boolean
   renderCard: (entry: SortableBookshelfEntry, entityIndex: number, layoutCardWidth: number) => ReactNode
-  mediaItemProgressMap: Map<string, MediaProgress>
   bookshelfSelectionEnabled?: boolean
   selectionScopeId?: string
   shelfSelectionEntities?: readonly (ShelfNavigationEntity | null)[]
@@ -37,7 +36,6 @@ export default function CompilationBookshelf({
   emptyMessage,
   isPodcastLibrary = false,
   renderCard,
-  mediaItemProgressMap,
   bookshelfSelectionEnabled = false,
   selectionScopeId,
   shelfSelectionEntities
@@ -200,7 +198,6 @@ export default function CompilationBookshelf({
             bookshelfView={bookshelfView}
             showSubtitles={showSubtitles}
             seriesSortBy={seriesSortBy}
-            mediaItemProgressMap={mediaItemProgressMap}
             isPodcastLibrary={isPodcastLibrary}
             bookshelfSelectionEnabled={bookshelfSelectionEnabled}
             selectionScopeId={selectionScopeId}

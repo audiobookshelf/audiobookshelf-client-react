@@ -6,9 +6,7 @@ import CompilationBookshelf from '@/components/widgets/compilation/CompilationBo
 import { useBookshelfSelection } from '@/contexts/BookshelfSelectionContext'
 import { useLibrary } from '@/contexts/LibraryContext'
 import { getSortableBookshelfItemOrderBy } from '@/contexts/SortableBookshelfOverlayContext'
-import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { buildMediaItemProgressMap } from '@/lib/mediaProgress'
 import type { BookshelfEntity, Collection, LibraryItem } from '@/types/api'
 import { BookshelfView } from '@/types/api'
 import type { SortableBookshelfEntry } from '@/types/compilation'
@@ -30,13 +28,11 @@ interface CollectionBookshelfProps {
 
 export default function CollectionBookshelf({ collection, orderedBooks, setOrderedBooks, showReorder }: CollectionBookshelfProps) {
   const t = useTypeSafeTranslations()
-  const { user } = useUser()
   const { library, showSubtitles, seriesSortBy } = useLibrary()
   const { isSelectionMode } = useBookshelfSelection()
 
   const shelfEntries = useMemo(() => toSortableCollectionEntries(orderedBooks), [orderedBooks])
   const shelfEntitiesDense = useMemo(() => orderedBooks as unknown as (BookshelfEntity | null)[], [orderedBooks])
-  const mediaItemProgressMap = useMemo(() => buildMediaItemProgressMap(user.mediaProgress), [user.mediaProgress])
 
   const handlePersistOrder = useCallback(
     async (entries: SortableBookshelfEntry[]) => {
@@ -63,14 +59,13 @@ export default function CollectionBookshelf({ collection, orderedBooks, setOrder
         showSubtitles={showSubtitles}
         orderBy={getSortableBookshelfItemOrderBy(entry.libraryItem)}
         seriesSortBy={seriesSortBy}
-        mediaItemProgressMap={mediaItemProgressMap}
         shelfEntities={shelfEntitiesDense}
         entityIndex={entityIndex}
         bookshelfSelectionEnabled
         selectionScopeId={`collection:${collection.id}`}
       />
     ),
-    [collection.id, library.id, mediaItemProgressMap, seriesSortBy, shelfEntitiesDense, showSubtitles]
+    [collection.id, library.id, seriesSortBy, shelfEntitiesDense, showSubtitles]
   )
 
   return (
@@ -81,7 +76,6 @@ export default function CollectionBookshelf({ collection, orderedBooks, setOrder
       showReorder={showReorder && !isSelectionMode}
       emptyMessage={t('MessageNoBooksFound')}
       renderCard={renderCard}
-      mediaItemProgressMap={mediaItemProgressMap}
       bookshelfSelectionEnabled
       selectionScopeId={`collection:${collection.id}`}
       shelfSelectionEntities={shelfEntitiesDense}

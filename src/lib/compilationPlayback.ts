@@ -2,8 +2,8 @@ import type { PlayerQueueItem } from '@/contexts/MediaContext'
 import { isPlayableBook } from '@/lib/book'
 import { isPlayableEpisode } from '@/lib/episode'
 import { buildBookQueueItem, buildEpisodeQueueItem } from '@/lib/playerQueue'
-import { getMediaItemProgress } from '@/lib/mediaProgress'
-import type { LibraryItem, MediaProgress, PlaylistItem, PodcastEpisode } from '@/types/api'
+import type { UserMediaProgress } from '@/lib/mediaProgress'
+import type { LibraryItem, PlaylistItem, PodcastEpisode } from '@/types/api'
 import { isPodcastMedia } from '@/types/api'
 
 type CompilationPlaybackEntry = {
@@ -53,14 +53,14 @@ function buildQueueItemFromEntry(entry: CompilationPlaybackEntry): PlayerQueueIt
   return buildBookQueueItem(libraryItem)
 }
 
-function buildCompilationQueueItems(entries: CompilationPlaybackEntry[], mediaProgress: MediaProgress[]): PlayerQueueItem[] {
+function buildCompilationQueueItems(entries: CompilationPlaybackEntry[], userMediaProgress: UserMediaProgress): PlayerQueueItem[] {
   const playableEntries = entries.filter(isPlayableEntry)
   if (playableEntries.length === 0) return []
 
   const entriesWithProgress = playableEntries.map((entry) => {
     return {
       ...entry,
-      progress: getMediaItemProgress(mediaProgress, entry.libraryItemId, entry.episodeId ?? undefined)
+      progress: userMediaProgress.getForLibraryItem(entry.libraryItemId, entry.episodeId ?? undefined)
     }
   })
 
@@ -87,10 +87,10 @@ export function getPlayableCollectionBooks(books: LibraryItem[]): LibraryItem[] 
   return books.filter((book) => isPlayableEntry(toCollectionEntry(book)))
 }
 
-export function buildPlaylistQueueItems(items: PlaylistItem[], mediaProgress: MediaProgress[]): PlayerQueueItem[] {
-  return buildCompilationQueueItems(items.map(toPlaylistEntry), mediaProgress)
+export function buildPlaylistQueueItems(items: PlaylistItem[], userMediaProgress: UserMediaProgress): PlayerQueueItem[] {
+  return buildCompilationQueueItems(items.map(toPlaylistEntry), userMediaProgress)
 }
 
-export function buildCollectionQueueItems(books: LibraryItem[], mediaProgress: MediaProgress[]): PlayerQueueItem[] {
-  return buildCompilationQueueItems(books.map(toCollectionEntry), mediaProgress)
+export function buildCollectionQueueItems(books: LibraryItem[], userMediaProgress: UserMediaProgress): PlayerQueueItem[] {
+  return buildCompilationQueueItems(books.map(toCollectionEntry), userMediaProgress)
 }

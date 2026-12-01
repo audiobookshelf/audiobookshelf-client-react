@@ -26,7 +26,7 @@ interface AuthorClientProps {
 export default function AuthorClient({ author: authorProp }: AuthorClientProps) {
   const t = useTypeSafeTranslations()
   const { library, showSubtitles } = useLibrary()
-  const { user, serverSettings, ereaderDevices, getMediaItemProgress } = useUser()
+  const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
   const { sizeMultiplier } = useCardSize()
   const router = useRouter()
 
@@ -114,7 +114,7 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
             bleed={false}
           >
             {libraryItems.map((libraryItem, entityIndex) => {
-              const mediaProgress = libraryItem.media?.id ? getMediaItemProgress(libraryItem.media.id) : undefined
+              const mediaProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
               return (
                 <div key={libraryItem.id} className="mx-2e shrink-0">
                   <SelectableShelfMediaCard
@@ -151,7 +151,7 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
           <div key={bookSeries.id} className="-ms-2e shrink-0">
             <ItemSlider title={seriesTitle} bleed={false}>
               {bookSeries.items?.map((libraryItem, entityIndex) => {
-                const mediaProgress = libraryItem.media?.id ? getMediaItemProgress(libraryItem.media.id) : undefined
+                const mediaProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
                 const seriesItems = bookSeries.items ?? []
                 return (
                   <div key={libraryItem.id} className="mx-2e shrink-0">

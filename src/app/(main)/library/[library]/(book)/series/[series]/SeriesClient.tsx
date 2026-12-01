@@ -10,7 +10,6 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { filterEncode } from '@/lib/filterUtils'
-import { computeIsSeriesFinished } from '@/lib/mediaProgress'
 import { RssFeed, Series } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useTransition } from 'react'
@@ -24,7 +23,7 @@ export default function SeriesClient({ series: seriesProp }: SeriesClientProps) 
   const t = useTypeSafeTranslations()
   const { showToast } = useGlobalToast()
   const { library, collapseBookSeries, showSubtitles, updateSetting, setDetailToolbarTitle, setContextMenuItems, setContextMenuActionHandler } = useLibrary()
-  const { user, userIsAdminOrUp } = useUser()
+  const { user, userMediaProgress, userIsAdminOrUp } = useUser()
 
   const seriesBooksQuery = useMemo(() => {
     const params = new URLSearchParams()
@@ -48,7 +47,7 @@ export default function SeriesClient({ series: seriesProp }: SeriesClientProps) 
   const isSeriesRemovedFromContinueListening = user.seriesHideFromContinueListening.includes(series.id)
 
   const seriesLibraryItemIds = useMemo(() => series.progress?.libraryItemIds ?? [], [series.progress?.libraryItemIds])
-  const isSeriesFinished = useMemo(() => computeIsSeriesFinished(user.mediaProgress, seriesLibraryItemIds), [seriesLibraryItemIds, user.mediaProgress])
+  const isSeriesFinished = useMemo(() => userMediaProgress.isSeriesFinished(seriesLibraryItemIds), [userMediaProgress, seriesLibraryItemIds])
 
   const [rssFeed, setRssFeed] = useState<RssFeed | null>(series.rssFeed ?? null)
   const [rssFeedModalOpen, setRssFeedModalOpen] = useState(false)

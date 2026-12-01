@@ -30,7 +30,7 @@ interface CollectionClientProps {
 
 export default function CollectionClient({ collection }: CollectionClientProps) {
   const coverAspectRatio = useBookCoverAspectRatio()
-  const { user, userCanUpdate, userIsAdminOrUp } = useUser()
+  const { userMediaProgress, userCanUpdate, userIsAdminOrUp } = useUser()
   const { playItem, isPlaying } = useMediaContext()
   const primaryInputCanHover = usePrimaryInputCanHover()
   const t = useTypeSafeTranslations()
@@ -84,7 +84,7 @@ export default function CollectionClient({ collection }: CollectionClientProps) 
   }, [isPlaying, playableBooks])
 
   const handlePlayAll = useCallback(() => {
-    const queueItems = buildCollectionQueueItems(orderedBooks, user.mediaProgress)
+    const queueItems = buildCollectionQueueItems(orderedBooks, userMediaProgress)
     if (queueItems.length === 0) return
 
     // Queue is in collection order with finished items removed (unless all are finished).
@@ -95,10 +95,10 @@ export default function CollectionClient({ collection }: CollectionClientProps) 
 
     void playItem({
       libraryItem,
-      startTime: getQueueItemPlaybackStartTime(startItem, user.mediaProgress),
+      startTime: getQueueItemPlaybackStartTime(startItem, userMediaProgress),
       queueItems
     })
-  }, [playItem, playableBooks, orderedBooks, user.mediaProgress])
+  }, [playItem, playableBooks, orderedBooks, userMediaProgress])
 
   const showHeaderActions = userCanUpdate || moreMenuItems.length > 0
 

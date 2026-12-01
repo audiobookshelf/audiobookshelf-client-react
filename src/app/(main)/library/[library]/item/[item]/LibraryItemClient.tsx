@@ -36,7 +36,7 @@ interface LibraryItemClientProps {
 
 export default function LibraryItemClient({ libraryItem: initialLibraryItem }: LibraryItemClientProps) {
   const { library } = useLibrary()
-  const { serverSettings, getMediaItemProgress, userCanUpdate, userIsAdminOrUp } = useUser()
+  const { serverSettings, userMediaProgress, userCanUpdate, userIsAdminOrUp } = useUser()
   const { showToast } = useGlobalToast()
   const t = useTypeSafeTranslations()
 
@@ -75,7 +75,7 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
   const bookSeries = 'series' in metadata && Array.isArray(metadata.series) ? metadata.series : []
   const description = 'description' in metadata ? metadata.description : undefined
 
-  const userProgress = libraryItem.media?.id ? getMediaItemProgress(libraryItem.media.id) : undefined
+  const userProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
   const showProgressPanel = useMemo(() => {
     if (isPodcast || !userProgress) return false
     return computeProgress({ progress: userProgress, useSeriesProgress: false }).percent > 0

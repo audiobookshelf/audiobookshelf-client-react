@@ -1,8 +1,9 @@
 'use client'
 
+import { UserMediaProgress } from '@/lib/mediaProgress'
 import { getUserPermissionFlags } from '@/lib/userPermissions'
 import { AudioBookmark, EReaderDevice, MediaProgress, ServerSettings, User, UserLoginResponse } from '@/types/api'
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useSocketEvent } from './SocketContext'
 
 interface UserItemProgressUpdatedPayload {
@@ -24,8 +25,7 @@ export interface UserContextType {
   ereaderDevices: EReaderDevice[]
   setEreaderDevices: (ereaderDevices: EReaderDevice[]) => void
   Source: string
-  /** Book media id or podcast episode id matches `MediaProgress.mediaItemId` */
-  getMediaItemProgress: (mediaItemId: string) => MediaProgress | undefined
+  userMediaProgress: UserMediaProgress
   getBookmarksForLibraryItem: (libraryItemId: string) => AudioBookmark[]
   mergeServerSettings: (settings: ServerSettings | null | undefined) => void
 }
@@ -101,6 +101,8 @@ export function UserProvider({ children, initialUser }: { children: ReactNode; i
     }))
   }, [])
 
+  const userMediaProgress = useMemo(() => new UserMediaProgress(user.mediaProgress || []), [user.mediaProgress])
+
   const contextValue: UserContextType = {
     user,
     ...permissionFlags,
@@ -109,7 +111,7 @@ export function UserProvider({ children, initialUser }: { children: ReactNode; i
     ereaderDevices: currentUserData.ereaderDevices,
     setEreaderDevices,
     Source: currentUserData.Source,
-    getMediaItemProgress: (mediaItemId: string) => user.mediaProgress.find((p) => p.mediaItemId === mediaItemId),
+    userMediaProgress,
     getBookmarksForLibraryItem: (libraryItemId: string) => user.bookmarks?.filter((bm) => bm.libraryItemId === libraryItemId) ?? [],
     mergeServerSettings
   }

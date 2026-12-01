@@ -29,7 +29,7 @@ interface RecentEpisodeRowProps {
 export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: RecentEpisodeRowProps) {
   const t = useTypeSafeTranslations()
   const { setBoundModal } = useLibrary()
-  const { user } = useUser()
+  const { userMediaProgress } = useUser()
   const { showToast } = useGlobalToast()
   const bookCoverAspectRatio = useBookCoverAspectRatio()
   const [isPending, startTransition] = useTransition()
@@ -65,8 +65,8 @@ export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: Re
   const publishedDateLabel = episode.publishedAt ? formatDistanceToNow(new Date(episode.publishedAt), { addSuffix: true }) : t('LabelUnknownPublishDate')
 
   const getQueueItems = useCallback(
-    () => buildRecentEpisodesQueueFromIndex(episodes, user.mediaProgress, episodeIndex),
-    [episodeIndex, episodes, user.mediaProgress]
+    () => buildRecentEpisodesQueueFromIndex(episodes, userMediaProgress, episodeIndex),
+    [episodeIndex, episodes, userMediaProgress]
   )
 
   const {

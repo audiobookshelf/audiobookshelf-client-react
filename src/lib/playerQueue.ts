@@ -2,8 +2,8 @@ import type { PlayerQueueItem } from '@/contexts/MediaContext'
 import { formatBookAuthorNames, getBookDuration, isPlayableBook } from '@/lib/book'
 import { getEpisodeDuration, isPlayableEpisode } from '@/lib/episode'
 import type { EpisodeNavigationContext } from '@/lib/episodeEditNavigation'
-import { getMediaItemProgress } from '@/lib/mediaProgress'
-import type { LibraryItem, MediaProgress, PodcastEpisode, PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
+import type { UserMediaProgress } from '@/lib/mediaProgress'
+import type { LibraryItem, PodcastEpisode, PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
 import { isBookMedia, isBookMetadata } from '@/types/api'
 
 /** Max items put in the player queue when playing from a list. */
@@ -76,8 +76,8 @@ export function getPlayerQueueEpisodeNavigationContext(queueItems: PlayerQueueIt
   return { slots, initialIndex }
 }
 
-export function getQueueItemPlaybackStartTime(item: PlayerQueueItem, mediaProgress: MediaProgress[]): number | undefined {
-  const progress = getMediaItemProgress(mediaProgress, item.libraryItemId, item.episodeId ?? undefined)
+export function getQueueItemPlaybackStartTime(item: PlayerQueueItem, userMediaProgress: UserMediaProgress): number | undefined {
+  const progress = userMediaProgress.getForLibraryItem(item.libraryItemId, item.episodeId ?? undefined)
 
   if (!progress || progress.isFinished) return undefined
   return progress.currentTime
@@ -87,7 +87,7 @@ export function getQueueItemPlaybackStartTime(item: PlayerQueueItem, mediaProgre
 export function buildPodcastEpisodesQueueFromIndex(
   episodes: PodcastEpisode[],
   libraryItem: PodcastLibraryItem,
-  mediaProgress: MediaProgress[],
+  userMediaProgress: UserMediaProgress,
   startIndex: number,
   captionForEpisode?: (episode: PodcastEpisode) => string
 ): PlayerQueueItem[] {
@@ -98,7 +98,7 @@ export function buildPodcastEpisodesQueueFromIndex(
 
   for (let i = startIndex; i < episodes.length; i++) {
     const episode = episodes[i]
-    const progress = getMediaItemProgress(mediaProgress, libraryItem.id, episode.id)
+    const progress = userMediaProgress.getForLibraryItem(libraryItem.id, episode.id)
     if (progress?.isFinished && episode.id !== clickedEpisodeId) continue
 
     const queueItem = buildEpisodeQueueItem({
@@ -117,7 +117,7 @@ export function buildPodcastEpisodesQueueFromIndex(
 /** Queue from clicked episode through newer items (lower indices), skipping finished. */
 export function buildRecentEpisodesQueueFromIndex(
   episodes: RecentPodcastEpisode[],
-  mediaProgress: MediaProgress[],
+  userMediaProgress: UserMediaProgress,
   startIndex: number,
   captionForEpisode?: (episode: RecentPodcastEpisode) => string
 ): PlayerQueueItem[] {
@@ -125,7 +125,7 @@ export function buildRecentEpisodesQueueFromIndex(
 
   for (let i = startIndex; i >= 0; i--) {
     const episode = episodes[i]
-    const progress = getMediaItemProgress(mediaProgress, episode.libraryItemId, episode.id)
+    const progress = userMediaProgress.getForLibraryItem(episode.libraryItemId, episode.id)
     if (progress?.isFinished) continue
 
     const queueItem = buildEpisodeQueueItem({
@@ -150,13 +150,13 @@ export function buildRecentEpisodesQueueFromIndex(
 export function getPodcastItemPagePlaybackParams(
   episodesInOrder: PodcastEpisode[],
   libraryItem: PodcastLibraryItem,
-  mediaProgress: MediaProgress[],
+  userMediaProgress: UserMediaProgress,
   captionForEpisode?: (episode: PodcastEpisode) => string
 ): { episodeId: string; queueItems: PlayerQueueItem[] } | null {
   if (episodesInOrder.length === 0) return null
 
   let episodeIndex = episodesInOrder.findIndex((episode) => {
-    const progress = getMediaItemProgress(mediaProgress, libraryItem.id, episode.id)
+    const progress = userMediaProgress.getForLibraryItem(libraryItem.id, episode.id)
     return !progress || !progress.isFinished
   })
   if (episodeIndex < 0) episodeIndex = 0
@@ -164,7 +164,7 @@ export function getPodcastItemPagePlaybackParams(
   const episodeId = episodesInOrder[episodeIndex]?.id
   if (!episodeId) return null
 
-  const queueItems = buildPodcastEpisodesQueueFromIndex(episodesInOrder, libraryItem, mediaProgress, episodeIndex, captionForEpisode)
+  const queueItems = buildPodcastEpisodesQueueFromIndex(episodesInOrder, libraryItem, userMediaProgress, episodeIndex, captionForEpisode)
 
   return { episodeId, queueItems }
 }

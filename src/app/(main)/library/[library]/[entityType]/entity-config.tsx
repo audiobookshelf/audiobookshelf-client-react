@@ -18,23 +18,9 @@ import { UpdateSettingFn } from '@/contexts/LibraryContext'
 import { useUser } from '@/contexts/UserContext'
 import { useBookshelfCardSelection } from '@/hooks/useBookshelfCardSelection'
 import { downloadLibraryOpml } from '@/lib/download'
-import { computeCollapsedSeriesProgress } from '@/lib/mediaProgress'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
 import { userCanDownload, userCanUpdate } from '@/lib/userPermissions'
-import {
-  Author,
-  BookshelfEntity,
-  BookshelfView,
-  Collection,
-  EntityType,
-  Library,
-  LibraryItem,
-  MediaProgress,
-  Playlist,
-  PodcastEpisode,
-  Series,
-  User
-} from '@/types/api'
+import { Author, BookshelfEntity, BookshelfView, Collection, EntityType, Library, LibraryItem, Playlist, PodcastEpisode, Series, User } from '@/types/api'
 import { TranslationKey } from '@/types/translations'
 import React, { type ReactNode } from 'react'
 
@@ -54,7 +40,6 @@ export interface CardComponentProps {
   showSubtitles?: boolean
   orderBy?: string
   seriesSortBy?: string
-  mediaItemProgressMap: Map<string, MediaProgress>
   shelfEntities?: (ShelfNavigationEntity | null)[]
   entityIndex?: number
   /** Sortable collection bookshelf: options from `SortableBookshelfCard` (drag activator + overlay override). */
@@ -146,7 +131,6 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
       showSubtitles,
       orderBy,
       seriesSortBy,
-      mediaItemProgressMap,
       shelfEntities,
       entityIndex,
       sortableBookshelfCardOptions,
@@ -155,11 +139,11 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
       selectionScopeId = 'bookshelf:items'
     }) => {
       void seriesSortBy
-      const { user, serverSettings, ereaderDevices } = useUser()
+      const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
       const item = entity as LibraryItem
       const isCollapsedSeries = !!item.collapsedSeries
       const mediaItemId = episode?.id ?? item.media?.id ?? null
-      const entityProgress = mediaItemId ? mediaItemProgressMap.get(mediaItemId) : undefined
+      const entityProgress = mediaItemId ? userMediaProgress.getByMediaItemId(mediaItemId) : undefined
 
       const { isSelectionMode, selected, onSelect, selectionKey } = useBookshelfCardSelection(item, entityIndex, shelfEntities, episode, {
         enabled: bookshelfSelectionEnabled && !isCollapsedSeries,
@@ -170,8 +154,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
 
       if (isCollapsedSeries) {
         const libraryItemIds = item.collapsedSeries?.libraryItemIds
-        const seriesProgressPercent =
-          libraryItemIds && libraryItemIds.length > 0 ? computeCollapsedSeriesProgress(user.mediaProgress, libraryItemIds) : undefined
+        const seriesProgressPercent = libraryItemIds && libraryItemIds.length > 0 ? userMediaProgress.getCollapsedSeriesProgress(libraryItemIds) : undefined
 
         return (
           <div style={{ width: `${width}px`, flexShrink: 0 }}>
@@ -227,7 +210,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
     handleContextMenuAction: () => {},
     getEmptyMessageKey: (filterBy) => (filterBy === 'all' ? 'MessageBookshelfNoSeries' : 'MessageNoSeriesFound'),
     SkeletonComponent: ({ bookshelfView, seriesSortBy }) => <SeriesCardSkeleton bookshelfView={bookshelfView} orderBy={seriesSortBy} />,
-    CardComponent: ({ entity, bookshelfView, width, libraryId, seriesSortBy, mediaItemProgressMap }) => {
+    CardComponent: ({ entity, bookshelfView, width, libraryId, seriesSortBy }) => {
       const { serverSettings } = useUser()
       const series = entity as Series
       return (
@@ -238,7 +221,6 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
             bookshelfView={bookshelfView}
             dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
             orderBy={seriesSortBy}
-            mediaItemProgressMap={mediaItemProgressMap}
           />
         </div>
       )

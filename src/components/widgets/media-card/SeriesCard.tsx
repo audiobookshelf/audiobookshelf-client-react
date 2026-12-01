@@ -7,12 +7,13 @@ import MediaOverlayIconBtn from '@/components/widgets/media-card/MediaOverlayIco
 import SeriesGroupCover from '@/components/widgets/media-card/SeriesGroupCover'
 import { useCardSize } from '@/contexts/CardSizeContext'
 import { useBookCoverAspectRatio } from '@/contexts/LibraryContext'
+import { useUser } from '@/contexts/UserContext'
 import { usePrimaryInputCanHover } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { formatJsDate } from '@/lib/datefns'
 import { formatDuration } from '@/lib/formatDuration'
 import { mergeClasses } from '@/lib/merge-classes'
-import type { MediaProgress, Series } from '@/types/api'
+import type { Series } from '@/types/api'
 import { BookshelfView } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { memo, useId, useMemo, useState, type KeyboardEvent } from 'react'
@@ -31,11 +32,6 @@ export interface SeriesCardProps {
   sizeMultiplier?: number
   /** Date format from server settings */
   dateFormat: string
-  /**
-   * Map of progress keyed by book `mediaItemId`
-   * Used to calculate series progress.
-   */
-  mediaItemProgressMap?: Map<string, MediaProgress>
   /** Whether the card is in selection mode */
   isSelectionMode?: boolean
   /** Whether the card is currently selected */
@@ -55,7 +51,6 @@ function SeriesCard(props: SeriesCardProps) {
     sortingIgnorePrefix = false,
     sizeMultiplier,
     dateFormat,
-    mediaItemProgressMap,
     isSelectionMode = false,
     selected = false,
     onSelect,
@@ -65,6 +60,7 @@ function SeriesCard(props: SeriesCardProps) {
   const router = useRouter()
   const coverAspect = useBookCoverAspectRatio()
   const { sizeMultiplier: contextSizeMultiplier } = useCardSize()
+  const { userMediaProgress } = useUser()
   const cardId = useId()
   const t = useTypeSafeTranslations()
 
@@ -89,7 +85,7 @@ function SeriesCard(props: SeriesCardProps) {
   // Calculate series progress from book progress
   const { seriesProgressPercent, isSeriesFinished } = useMemo(() => {
     const books = series.books || []
-    if (!books.length || !mediaItemProgressMap) {
+    if (!books.length) {
       return { seriesProgressPercent: 0, isSeriesFinished: false }
     }
 
@@ -97,7 +93,7 @@ function SeriesCard(props: SeriesCardProps) {
     let finishedCount = 0
 
     books.forEach((book) => {
-      const progress = book.media?.id ? mediaItemProgressMap.get(book.media.id) : undefined
+      const progress = book.media?.id ? userMediaProgress.getByMediaItemId(book.media.id) : undefined
       if (progress) {
         if (progress.isFinished) {
           progressPercent += 1
@@ -115,7 +111,7 @@ function SeriesCard(props: SeriesCardProps) {
       seriesProgressPercent: progressPercent,
       isSeriesFinished: finishedCount === books.length
     }
-  }, [series.books, mediaItemProgressMap])
+  }, [series.books, userMediaProgress])
 
   // Check if any books have valid covers
   const hasValidCovers = useMemo(() => {

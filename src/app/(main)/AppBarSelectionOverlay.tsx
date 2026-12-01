@@ -13,31 +13,10 @@ import { type AppBarBatchActionId, useAppBarBatchActions } from '@/hooks/useAppB
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getSelectionCountMessageKey, type SelectedMediaItem, type SelectionKind } from '@/lib/selectedMediaItem'
-import type { MediaProgress } from '@/types/api'
 import { useMemo } from 'react'
 
 const countBadgeClasses = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 md:hidden'
 const EMPTY_SELECTED_ITEMS: readonly SelectedMediaItem[] = []
-
-function findProgressForSelectedItem(item: SelectedMediaItem, progressList: readonly MediaProgress[]): MediaProgress | undefined {
-  if (item.episodeId) {
-    return progressList.find((p) => (p.mediaItemId ?? p.episodeId) === item.episodeId)
-  }
-  return progressList.find((p) => p.libraryItemId === item.libraryItemId && !p.episodeId)
-}
-
-function useSelectionBatchState(selectedItems: readonly SelectedMediaItem[], mediaProgress: readonly MediaProgress[]) {
-  return useMemo(() => {
-    const allPlayable = selectedItems.length > 0 && selectedItems.every((item) => item.hasTracks)
-    const allFinished =
-      selectedItems.length > 0 &&
-      selectedItems.every((item) => {
-        const progress = findProgressForSelectedItem(item, mediaProgress)
-        return Boolean(progress?.isFinished)
-      })
-    return { allPlayable, allFinished }
-  }, [selectedItems, mediaProgress])
-}
 
 function useLibraryItemAdminMenuItems(
   selectionKind: SelectionKind,
@@ -80,13 +59,18 @@ function useEpisodeBatchMenuItems(userCanDownload: boolean): ContextMenuDropdown
 export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: string }) {
   const t = useTypeSafeTranslations()
   const selection = useBookshelfSelectionOptional()
-  const { user, userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
+  const { userMediaProgress, userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
   const selectedItems = selection?.selectedItems ?? EMPTY_SELECTED_ITEMS
   const selectionKind = selection?.selectionKind ?? null
   const clearSelection = selection?.clearSelection
   const isMobile = useMediaQuery('max-md')
 
-  const { allPlayable, allFinished } = useSelectionBatchState(selectedItems, user.mediaProgress)
+  const { allPlayable, allFinished } = useMemo(() => {
+    if (selectedItems.length === 0) return { allPlayable: false, allFinished: false }
+    const allPlayable = selectedItems.every((item) => item.hasTracks)
+    const allFinished = selectedItems.every((item) => Boolean(userMediaProgress.getForLibraryItem(item.libraryItemId, item.episodeId)?.isFinished))
+    return { allPlayable, allFinished }
+  }, [userMediaProgress, selectedItems])
 
   const { onBatchAction, processing, confirmState, closeConfirm, modalsProps } = useAppBarBatchActions({
     selectedItems,

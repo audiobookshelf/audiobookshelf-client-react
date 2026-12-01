@@ -23,7 +23,6 @@ import { useLibraryFileActions } from '@/hooks/useLibraryFileActions'
 import { useListVirtualizer } from '@/hooks/useListVirtualizer'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getPodcastEpisodeNavigationContext } from '@/lib/episodeEditNavigation'
-import { buildPodcastEpisodeProgressMap } from '@/lib/mediaProgress'
 import { mergeClasses } from '@/lib/merge-classes'
 import { applyShiftClickSelection } from '@/lib/shiftClickSelection'
 import { PodcastEpisode, PodcastEpisodeDownload, PodcastLibraryItem, RssPodcastEpisode } from '@/types/api'
@@ -51,7 +50,7 @@ export default function EpisodeTable({
 }: EpisodeTableProps) {
   const t = useTypeSafeTranslations()
   const { showToast } = useGlobalToast()
-  const { user, userIsAdminOrUp } = useUser()
+  const { userMediaProgress, userIsAdminOrUp } = useUser()
   const [, startTransition] = useTransition()
 
   const [isEpisodeFeedModalOpen, setIsEpisodeFeedModalOpen] = useState(false)
@@ -59,14 +58,12 @@ export default function EpisodeTable({
   const [podcastFeedEpisodes, setPodcastFeedEpisodes] = useState<RssPodcastEpisode[]>([])
   const [fetchingRSSFeed, startFetchingRSSTransition] = useTransition()
 
-  // Create a dictionary of progress entries for this library item for O(1) lookup (media item id keys)
-  const episodeProgressMap = useMemo(() => buildPodcastEpisodeProgressMap(libraryItem.id, user.mediaProgress), [user.mediaProgress, libraryItem.id])
-
+  // O(1) lookup for episode progress from UserMediaProgress
   const getMediaItemProgress = useCallback(
     (mediaItemId: string) => {
-      return episodeProgressMap.get(mediaItemId) || null
+      return userMediaProgress.getForLibraryItem(libraryItem.id, mediaItemId)
     },
-    [episodeProgressMap]
+    [userMediaProgress, libraryItem.id]
   )
 
   const [selectedEpisodes, setSelectedEpisodes] = useState<Set<string>>(new Set())

@@ -31,7 +31,7 @@ interface PlaylistClientProps {
 export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   const coverAspectRatio = useBookCoverAspectRatio()
   const { library } = useLibrary()
-  const { user, userCanUpdate } = useUser()
+  const { userMediaProgress, userCanUpdate } = useUser()
   const primaryInputCanHover = usePrimaryInputCanHover()
   const { playItem, isPlaying } = useMediaContext()
   const t = useTypeSafeTranslations()
@@ -90,7 +90,7 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   }, [isPlaying, playableItems])
 
   const handlePlayAll = useCallback(() => {
-    const queueItems = buildPlaylistQueueItems(orderedItems, user.mediaProgress)
+    const queueItems = buildPlaylistQueueItems(orderedItems, userMediaProgress)
     if (queueItems.length === 0) return
 
     // Queue is in playlist order with finished items removed (unless all are finished).
@@ -104,10 +104,10 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
     void playItem({
       libraryItem,
       episodeId: startItem.episodeId,
-      startTime: getQueueItemPlaybackStartTime(startItem, user.mediaProgress),
+      startTime: getQueueItemPlaybackStartTime(startItem, userMediaProgress),
       queueItems
     })
-  }, [playItem, playableItems, orderedItems, user.mediaProgress])
+  }, [playItem, playableItems, orderedItems, userMediaProgress])
 
   const showHeaderActions = userCanUpdate || moreMenuItems.length > 0
 

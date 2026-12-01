@@ -112,7 +112,7 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
   const t = useTypeSafeTranslations()
   const [, startScanTransition] = useTransition()
   const { sizeMultiplier } = useCardSize()
-  const { user, serverSettings, ereaderDevices, userIsAdminOrUp, getMediaItemProgress } = useUser()
+  const { user, userMediaProgress, serverSettings, ereaderDevices, userIsAdminOrUp } = useUser()
   const { library, showSubtitles, updateSetting, setContextMenuItems, setContextMenuActionHandler, homeBookshelfView } = useLibrary()
 
   const [shelves, setShelves] = useState(personalized)
@@ -410,9 +410,9 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
                 const libraryItem = entity as LibraryItem
                 const mediaProgress =
                   shelf.type === 'episode' && libraryItem.recentEpisode
-                    ? getMediaItemProgress(libraryItem.recentEpisode.id)
+                    ? userMediaProgress.getByMediaItemId(libraryItem.recentEpisode.id)
                     : libraryItem.media?.id
-                      ? getMediaItemProgress(libraryItem.media.id)
+                      ? userMediaProgress.getByMediaItemId(libraryItem.media.id)
                       : undefined
 
                 if (shelf.type === 'episode' && !libraryItem.recentEpisode) {
@@ -453,15 +453,6 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
                 )
               } else if (shelf.type === 'series') {
                 const series = entity as Series
-                const libraryItems = series.books || []
-                const mediaItemProgressMap = new Map<string, MediaProgress>()
-                libraryItems.forEach((libraryItem) => {
-                  const mediaProgress = libraryItem.media?.id ? getMediaItemProgress(libraryItem.media.id) : undefined
-                  if (mediaProgress) {
-                    const key = mediaProgress.mediaItemId ?? libraryItem.media?.id
-                    if (key) mediaItemProgressMap.set(key, mediaProgress)
-                  }
-                })
                 return (
                   <div key={entity.id + '-' + shelf.id} className="mx-2e shrink-0">
                     <SeriesCard
@@ -469,7 +460,6 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
                       libraryId={library.id}
                       bookshelfView={homeBookshelfView}
                       dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
-                      mediaItemProgressMap={mediaItemProgressMap}
                     />
                   </div>
                 )
