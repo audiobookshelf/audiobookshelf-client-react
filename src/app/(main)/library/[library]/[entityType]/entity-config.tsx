@@ -145,7 +145,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
       const mediaItemId = episode?.id ?? item.media?.id ?? null
       const entityProgress = mediaItemId ? userMediaProgress.getByMediaItemId(mediaItemId) : undefined
 
-      const { isSelectionMode, selected, onSelect, selectionKey } = useBookshelfCardSelection(item, entityIndex, shelfEntities, episode, {
+      const { isSelectionMode, selected, onSelect, selectionKey } = useBookshelfCardSelection(item, shelfEntities, episode, {
         enabled: bookshelfSelectionEnabled && !isCollapsedSeries,
         scopeId: selectionScopeId
       })

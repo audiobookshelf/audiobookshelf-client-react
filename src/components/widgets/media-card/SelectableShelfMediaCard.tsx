@@ -48,7 +48,7 @@ export default function SelectableShelfMediaCard({
   onDeleteSuccess
 }: SelectableShelfMediaCardProps) {
   const episode = cardType === 'episode' ? libraryItem.recentEpisode : undefined
-  const { isSelectionMode, selected, onSelect, selectionKey } = useBookshelfCardSelection(libraryItem, entityIndex, shelfEntities, episode, {
+  const { isSelectionMode, selected, onSelect, selectionKey } = useBookshelfCardSelection(libraryItem, shelfEntities, episode, {
     scopeId,
     enabled: selectionEnabled,
     selectEpisodes: cardType === 'episode'
