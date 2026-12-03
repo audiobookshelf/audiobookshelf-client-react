@@ -76,6 +76,15 @@ function readPlayerQueueAutoPlay(): boolean {
   return localStorage.getItem(LOCAL_STORAGE_AUTO_PLAY_KEY) !== '0'
 }
 
+function pruneQueueItems(prev: PlayerQueueItem[], shouldRemove: (item: PlayerQueueItem) => boolean): PlayerQueueItem[] {
+  return prev.some(shouldRemove) ? prev.filter((item) => !shouldRemove(item)) : prev
+}
+
+function matchesQueueItem(item: PlayerQueueItem, libraryItemId: string, episodeId?: string | null): boolean {
+  if (!episodeId) return item.libraryItemId === libraryItemId
+  return item.libraryItemId === libraryItemId && item.episodeId === episodeId
+}
+
 export function MediaProvider({ children }: { children: React.ReactNode }) {
   const { showToast, removeToast } = useGlobalToast()
   const t = useTypeSafeTranslations()
@@ -133,12 +142,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
   const currentPlayerQueueIndex = useMemo(() => {
     if (!streamLibraryItem) return -1
-    const libraryItemId = streamLibraryItem.id
-    const episodeId = streamEpisodeId
-    return playerQueueItems.findIndex((item) => {
-      if (episodeId) return item.libraryItemId === libraryItemId && item.episodeId === episodeId
-      return item.libraryItemId === libraryItemId
-    })
+    return playerQueueItems.findIndex((item) => matchesQueueItem(item, streamLibraryItem.id, streamEpisodeId))
   }, [playerQueueItems, streamEpisodeId, streamLibraryItem])
 
   const hasNextItemInQueue = useMemo(
@@ -195,10 +199,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
   const getIsMediaQueued = useCallback(
     (libraryItemId: string, episodeId?: string | null) => {
-      return playerQueueItems.some((item) => {
-        if (!episodeId) return item.libraryItemId === libraryItemId
-        return item.libraryItemId === libraryItemId && item.episodeId === episodeId
-      })
+      return playerQueueItems.some((item) => matchesQueueItem(item, libraryItemId, episodeId))
     },
     [playerQueueItems]
   )
@@ -209,52 +210,41 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
   const addItemToQueue = useCallback((item: PlayerQueueItem) => {
     setPlayerQueueItems((prev) => {
-      const exists = prev.some((i) => {
-        if (!i.episodeId) return i.libraryItemId === item.libraryItemId
-        return i.libraryItemId === item.libraryItemId && i.episodeId === item.episodeId
-      })
-      if (exists) return prev
+      if (prev.some((i) => matchesQueueItem(i, item.libraryItemId, item.episodeId))) return prev
       return [...prev, item]
     })
   }, [])
 
-  const pruneQueueForRemovedLibraryItem = useCallback((libraryItemId: string) => {
-    setPlayerQueueItems((prev) => prev.filter((item) => item.libraryItemId !== libraryItemId))
+  const handleLibraryItemRemoved = useCallback((payload: LibraryItemRemovedPayload) => {
+    setPlayerQueueItems((prev) => pruneQueueItems(prev, (item) => item.libraryItemId === payload.id))
   }, [])
 
-  const pruneQueueForPodcastUpdate = useCallback((updatedItem: LibraryItem) => {
-    if (!isPodcastLibraryItem(updatedItem)) return
+  const handleLibraryItemsUpdated = useCallback((updatedItems: LibraryItem[]) => {
+    setPlayerQueueItems((prev) => {
+      if (prev.length === 0) return prev
 
-    const episodeIds = new Set((updatedItem.media.episodes ?? []).map((episode) => episode.id))
-    setPlayerQueueItems((prev) =>
-      prev.filter((item) => {
-        if (item.libraryItemId !== updatedItem.id || !item.episodeId) return true
-        return episodeIds.has(item.episodeId)
+      const episodeIdsByPodcast = new Map<string, Set<string>>()
+      for (const updatedItem of updatedItems) {
+        if (!isPodcastLibraryItem(updatedItem) || !updatedItem.media.episodes) continue
+        if (!prev.some((item) => item.libraryItemId === updatedItem.id && item.episodeId)) continue
+        episodeIdsByPodcast.set(updatedItem.id, new Set(updatedItem.media.episodes.map((episode) => episode.id)))
+      }
+
+      if (episodeIdsByPodcast.size === 0) return prev
+
+      return pruneQueueItems(prev, (item) => {
+        if (!item.episodeId) return false
+        const validIds = episodeIdsByPodcast.get(item.libraryItemId)
+        return validIds ? !validIds.has(item.episodeId) : false
       })
-    )
+    })
   }, [])
-
-  const handleLibraryItemRemoved = useCallback(
-    (payload: LibraryItemRemovedPayload) => {
-      pruneQueueForRemovedLibraryItem(payload.id)
-    },
-    [pruneQueueForRemovedLibraryItem]
-  )
 
   const handleLibraryItemUpdated = useCallback(
     (updatedItem: LibraryItem) => {
-      pruneQueueForPodcastUpdate(updatedItem)
+      handleLibraryItemsUpdated([updatedItem])
     },
-    [pruneQueueForPodcastUpdate]
-  )
-
-  const handleLibraryItemsUpdated = useCallback(
-    (updatedItems: LibraryItem[]) => {
-      for (const updatedItem of updatedItems) {
-        pruneQueueForPodcastUpdate(updatedItem)
-      }
-    },
-    [pruneQueueForPodcastUpdate]
+    [handleLibraryItemsUpdated]
   )
 
   useSocketEvent<LibraryItemRemovedPayload>('item_removed', handleLibraryItemRemoved, [handleLibraryItemRemoved])
@@ -364,15 +354,8 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
         streamLibraryItemRef.current?.id === libraryItemId && (episodeId ? streamEpisodeIdRef.current === episodeId : !streamEpisodeIdRef.current)
 
       const prev = playerQueueItemsRef.current
-      const currentIndex = prev.findIndex((item) => {
-        if (episodeId) return item.libraryItemId === libraryItemId && item.episodeId === episodeId
-        return item.libraryItemId === libraryItemId
-      })
-
-      const nextQueue = prev.filter((item) => {
-        if (!episodeId) return item.libraryItemId !== libraryItemId
-        return item.libraryItemId !== libraryItemId || item.episodeId !== episodeId
-      })
+      const currentIndex = prev.findIndex((item) => matchesQueueItem(item, libraryItemId, episodeId))
+      const nextQueue = prev.filter((item) => !matchesQueueItem(item, libraryItemId, episodeId))
 
       setPlayerQueueItems(nextQueue)
 
@@ -408,10 +391,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     if (!libraryItemId) return -1
 
     const episodeId = streamEpisodeIdRef.current
-    return queue.findIndex((item) => {
-      if (episodeId) return item.libraryItemId === libraryItemId && item.episodeId === episodeId
-      return item.libraryItemId === libraryItemId
-    })
+    return queue.findIndex((item) => matchesQueueItem(item, libraryItemId, episodeId))
   }, [])
 
   const playNextInQueue = useCallback(async () => {
@@ -433,15 +413,9 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     void (async () => {
       const queue = playerQueueItemsRef.current
       if (!queue.length || !playerQueueAutoPlayRef.current) return
+      if (!streamLibraryItemRef.current?.id) return
 
-      const libraryItemId = streamLibraryItemRef.current?.id
-      if (!libraryItemId) return
-
-      const episodeId = streamEpisodeIdRef.current
-      let currentQueueIndex = queue.findIndex((item) => {
-        if (episodeId) return item.libraryItemId === libraryItemId && item.episodeId === episodeId
-        return item.libraryItemId === libraryItemId
-      })
+      let currentQueueIndex = getCurrentQueueIndex()
 
       if (currentQueueIndex < 0) {
         console.error('[MediaContext] Media finished not found in queue - using first in queue', queue)
@@ -455,7 +429,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
       await playQueueItem(nextItemInQueue, queue)
     })()
-  }, [playQueueItem])
+  }, [getCurrentQueueIndex, playQueueItem])
 
   useEffect(() => {
     setOnPlaybackFinished(handlePlaybackFinished)
