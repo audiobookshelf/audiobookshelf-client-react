@@ -64,54 +64,41 @@ export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episode
 
   const itemEpisodes = useMemo(() => libraryItem.media.episodes || [], [libraryItem.media.episodes])
 
-  const { downloadedEpisodeGuidMap, downloadedEpisodeUrlMap } = useMemo(() => {
-    const guidMap: Record<string, string> = {}
-    const urlMap: Record<string, string> = {}
+  const { downloadedGuids, downloadedUrls } = useMemo(() => {
+    const guids = new Set<string>()
+    const urls = new Set<string>()
 
     itemEpisodes.forEach((episode) => {
       // Prefer guid match; fall back to URL (from enclosure or audioFile path)
-      if (episode.guid) guidMap[episode.guid] = episode.id
-      if (episode.enclosure?.url) urlMap[getCleanEpisodeUrl(episode.enclosure.url)] = episode.id
-      if (episode.audioFile?.metadata?.path) urlMap[getCleanEpisodeUrl(episode.audioFile.metadata.path)] = episode.id
+      if (episode.guid) guids.add(episode.guid)
+      if (episode.enclosure?.url) urls.add(getCleanEpisodeUrl(episode.enclosure.url))
+      if (episode.audioFile?.metadata?.path) urls.add(getCleanEpisodeUrl(episode.audioFile.metadata.path))
     })
-    return { downloadedEpisodeGuidMap: guidMap, downloadedEpisodeUrlMap: urlMap }
+    return { downloadedGuids: guids, downloadedUrls: urls }
   }, [itemEpisodes])
 
-  const getIsEpisodeDownloaded = useCallback(
-    (episode: RssPodcastEpisode & { cleanUrl: string }) => {
-      if (episode.guid && !!downloadedEpisodeGuidMap[episode.guid]) {
-        return true
-      }
-      return !!downloadedEpisodeUrlMap[episode.cleanUrl]
-    },
-    [downloadedEpisodeGuidMap, downloadedEpisodeUrlMap]
-  )
+  const { downloadingGuids, downloadingUrls } = useMemo(() => {
+    const guids = new Set<string>()
+    const urls = new Set<string>()
 
-  // Merged once per render so getIsEpisodeDownloadingOrQueued doesn't allocate on every call
-  const episodesToCheck = useMemo(() => [...episodesDownloading, ...downloadQueue], [episodesDownloading, downloadQueue])
+    for (const download of episodesDownloading) {
+      if (download.guid) guids.add(download.guid)
+      if (download.url) urls.add(getCleanEpisodeUrl(download.url))
+    }
+    for (const download of downloadQueue) {
+      if (download.guid) guids.add(download.guid)
+      if (download.url) urls.add(getCleanEpisodeUrl(download.url))
+    }
+    return { downloadingGuids: guids, downloadingUrls: urls }
+  }, [episodesDownloading, downloadQueue])
 
-  const getIsEpisodeDownloadingOrQueued = useCallback(
-    (episode: RssPodcastEpisode & { cleanUrl: string }) => {
-      if (episode.guid) {
-        return episodesToCheck.some((download) => download.guid === episode.guid)
-      }
-      return episodesToCheck.some((download) => download.url && getCleanEpisodeUrl(download.url) === episode.cleanUrl)
-    },
-    [episodesToCheck]
-  )
-
-  const episodesCleaned = useMemo(() => {
+  const baseEpisodes = useMemo(() => {
     return episodes
       .filter((ep) => ep.enclosure.url)
-      .map((ep) => {
-        const cleanUrl = getCleanEpisodeUrl(ep.enclosure.url)
-        const extendedEp = { ...ep, cleanUrl }
-        return {
-          ...extendedEp,
-          isDownloading: getIsEpisodeDownloadingOrQueued(extendedEp),
-          isDownloaded: getIsEpisodeDownloaded(extendedEp)
-        }
-      })
+      .map((ep) => ({
+        ...ep,
+        cleanUrl: getCleanEpisodeUrl(ep.enclosure.url)
+      }))
       .sort((a, b) => {
         const publishedAtA = a.publishedAt || 0
         const publishedAtB = b.publishedAt || 0
@@ -120,7 +107,15 @@ export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episode
         }
         return publishedAtA > publishedAtB ? 1 : -1
       })
-  }, [episodes, sortDescending, getIsEpisodeDownloadingOrQueued, getIsEpisodeDownloaded])
+  }, [episodes, sortDescending])
+
+  const episodesCleaned = useMemo(() => {
+    return baseEpisodes.map((ep) => ({
+      ...ep,
+      isDownloading: ep.guid ? downloadingGuids.has(ep.guid) : downloadingUrls.has(ep.cleanUrl),
+      isDownloaded: (ep.guid ? downloadedGuids.has(ep.guid) : false) || downloadedUrls.has(ep.cleanUrl)
+    }))
+  }, [baseEpisodes, downloadingGuids, downloadingUrls, downloadedGuids, downloadedUrls])
 
   const episodesList = useMemo(() => {
     const s = search.toLowerCase().trim()
