@@ -1,6 +1,7 @@
 'use client'
 
 import { useSocketEvent } from '@/contexts/SocketContext'
+import { usePodcastDownloadQueueState } from '@/hooks/usePodcastDownloadQueueState'
 import type { BookLibraryItem, MediaItemShare, PodcastEpisodeDownload, PodcastLibraryItem, RssFeed } from '@/types/api'
 import { useCallback, useState } from 'react'
 
@@ -41,8 +42,11 @@ export function useItemPageSocket({
 }: UseItemPageSocketOptions): UseItemPageSocketReturn {
   const [rssFeed, setRssFeed] = useState<RssFeed | null>(initialRssFeed ?? null)
   const [mediaItemShare, setMediaItemShare] = useState<MediaItemShare | null>(null)
-  const [episodesDownloading, setEpisodesDownloading] = useState<PodcastEpisodeDownload[]>(initialEpisodesDownloading)
-  const [episodeDownloadsQueued, setEpisodeDownloadsQueued] = useState<PodcastEpisodeDownload[]>(initialEpisodeDownloadsQueued)
+  const { episodesDownloading, episodeDownloadsQueued, enqueueDownload, startDownload, finishDownload, clearQueuedDownloads } =
+    usePodcastDownloadQueueState({
+      initialDownloading: initialEpisodesDownloading,
+      initialQueued: initialEpisodeDownloadsQueued
+    })
 
   // Item updated event
   const handleItemUpdated = useCallback(
@@ -96,39 +100,37 @@ export function useItemPageSocket({
   const handleEpisodeDownloadQueued = useCallback(
     (data: PodcastEpisodeDownload) => {
       if (data.libraryItemId === libraryItemId) {
-        setEpisodeDownloadsQueued((prev) => [...prev, data])
+        enqueueDownload(data)
       }
     },
-    [libraryItemId]
+    [enqueueDownload, libraryItemId]
   )
 
   const handleEpisodeDownloadStarted = useCallback(
     (data: PodcastEpisodeDownload) => {
       if (data.libraryItemId === libraryItemId) {
-        setEpisodeDownloadsQueued((prev) => prev.filter((d) => d.id !== data.id))
-        setEpisodesDownloading((prev) => [...prev, data])
+        startDownload(data)
       }
     },
-    [libraryItemId]
+    [libraryItemId, startDownload]
   )
 
   const handleEpisodeDownloadFinished = useCallback(
     (data: PodcastEpisodeDownload) => {
       if (data.libraryItemId === libraryItemId) {
-        setEpisodeDownloadsQueued((prev) => prev.filter((d) => d.id !== data.id))
-        setEpisodesDownloading((prev) => prev.filter((d) => d.id !== data.id))
+        finishDownload(data)
       }
     },
-    [libraryItemId]
+    [finishDownload, libraryItemId]
   )
 
   const handleEpisodeDownloadQueueCleared = useCallback(
     (itemId: string) => {
       if (itemId === libraryItemId) {
-        setEpisodeDownloadsQueued([])
+        clearQueuedDownloads()
       }
     },
-    [libraryItemId]
+    [clearQueuedDownloads, libraryItemId]
   )
 
   // Register socket event listeners

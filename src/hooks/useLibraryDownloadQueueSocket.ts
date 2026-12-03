@@ -2,8 +2,9 @@
 
 import { useLibrary } from '@/contexts/LibraryContext'
 import { useSocketEvent } from '@/contexts/SocketContext'
+import { usePodcastDownloadQueueState } from '@/hooks/usePodcastDownloadQueueState'
 import type { PodcastEpisodeDownload } from '@/types/api'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 /** TODO(debug): set to false before merge — keeps rows in PodcastDownloadQueueTable */
 const DEBUG_KEEP_QUEUE_TABLE_ITEMS = false
@@ -25,48 +26,46 @@ export function useLibraryDownloadQueueSocket({
   const { library } = useLibrary()
   const libraryId = library.id
 
-  const [episodesDownloading, setEpisodesDownloading] = useState<PodcastEpisodeDownload[]>(() => (initialCurrentDownload ? [initialCurrentDownload] : []))
-  const [episodeDownloadsQueued, setEpisodeDownloadsQueued] = useState<PodcastEpisodeDownload[]>(initialQueue)
+  const { episodesDownloading, episodeDownloadsQueued, enqueueDownload, startDownload, finishDownload, clearQueuedDownloads } =
+    usePodcastDownloadQueueState({
+      initialDownloading: initialCurrentDownload ? [initialCurrentDownload] : [],
+      initialQueued: initialQueue,
+      keepQueuedItems: DEBUG_KEEP_QUEUE_TABLE_ITEMS
+    })
 
   const handleEpisodeDownloadQueued = useCallback(
     (data: PodcastEpisodeDownload) => {
       if (data.libraryId === libraryId) {
-        setEpisodeDownloadsQueued((prev) => [...prev, data])
+        enqueueDownload(data)
       }
     },
-    [libraryId]
+    [enqueueDownload, libraryId]
   )
 
   const handleEpisodeDownloadStarted = useCallback(
     (data: PodcastEpisodeDownload) => {
       if (data.libraryId === libraryId) {
-        if (!DEBUG_KEEP_QUEUE_TABLE_ITEMS) {
-          setEpisodeDownloadsQueued((prev) => prev.filter((d) => d.id !== data.id))
-        }
-        setEpisodesDownloading((prev) => [...prev, data])
+        startDownload(data)
       }
     },
-    [libraryId]
+    [libraryId, startDownload]
   )
 
   const handleEpisodeDownloadFinished = useCallback(
     (data: PodcastEpisodeDownload) => {
       if (data.libraryId === libraryId) {
-        if (!DEBUG_KEEP_QUEUE_TABLE_ITEMS) {
-          setEpisodeDownloadsQueued((prev) => prev.filter((d) => d.id !== data.id))
-        }
-        setEpisodesDownloading((prev) => prev.filter((d) => d.id !== data.id))
+        finishDownload(data)
       }
     },
-    [libraryId]
+    [finishDownload, libraryId]
   )
 
-  const handleEpisodeDownloadQueueCleared = useCallback((libraryItemId: string) => {
-    if (DEBUG_KEEP_QUEUE_TABLE_ITEMS) {
-      return
-    }
-    setEpisodeDownloadsQueued((prev) => prev.filter((d) => d.libraryItemId !== libraryItemId))
-  }, [])
+  const handleEpisodeDownloadQueueCleared = useCallback(
+    (libraryItemId: string) => {
+      clearQueuedDownloads(libraryItemId)
+    },
+    [clearQueuedDownloads]
+  )
 
   useSocketEvent<PodcastEpisodeDownload>('episode_download_queued', handleEpisodeDownloadQueued, [libraryId])
   useSocketEvent<PodcastEpisodeDownload>('episode_download_started', handleEpisodeDownloadStarted, [libraryId])
