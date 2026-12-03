@@ -89,9 +89,9 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
     setMetadataEditSection(null)
   }
 
-  const handleItemUpdated = (updatedItem: BookLibraryItem | PodcastLibraryItem) => {
+  const handleItemUpdated = useCallback((updatedItem: BookLibraryItem | PodcastLibraryItem) => {
     setLibraryItem((prev) => mergeLibraryItemUpdate(prev, updatedItem) as BookLibraryItem | PodcastLibraryItem)
-  }
+  }, [])
 
   const { rssFeed, episodesDownloading, episodeDownloadsQueued } = useItemPageSocket({
     libraryItemId: libraryItem.id,
