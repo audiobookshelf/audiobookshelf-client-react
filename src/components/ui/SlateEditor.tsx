@@ -17,10 +17,44 @@ import { Toolbar } from './slate/Toolbar'
 
 // --- Helper Functions ---
 
-/** Empty HTML like `<p></p>` deserializes to [] or a bare text node; Slate needs a paragraph. */
+const isBlockElement = (node: Descendant) => Element.isElement(node) && node.type !== 'link'
+const hasVisibleContent = (node: Descendant) => !Text.isText(node) || node.text.trim().length > 0
+
+/**
+ * Ensures Slate receives top-level block elements: wraps inline/text runs (e.g. plain text or
+ * Audible summaries using `<b>`/`<i>`/`<br>`) in paragraphs and falls back to an empty paragraph.
+ */
 function asEditorValue(nodes: Descendant[] | null | undefined): Descendant[] {
-  const elements = nodes?.filter((n) => Element.isElement(n))
-  return elements?.length ? elements : initialValue
+  const blocks: Descendant[] = []
+  let inline: Descendant[] = []
+
+  const flush = () => {
+    if (inline.some(hasVisibleContent)) blocks.push({ type: 'paragraph', children: inline })
+    inline = []
+  }
+
+  for (const node of nodes ?? []) {
+    if (isBlockElement(node)) {
+      flush()
+      blocks.push(node)
+    } else {
+      inline.push(node)
+    }
+  }
+  flush()
+
+  return blocks.length ? blocks : initialValue
+}
+
+function parseHtml(content: string): Descendant[] {
+  if (!content.trim() || typeof DOMParser === 'undefined') return initialValue
+  try {
+    const doc = new DOMParser().parseFromString(content, 'text/html')
+    return asEditorValue(deserialize(doc.body) as Descendant[])
+  } catch (error) {
+    console.warn('SlateEditor: Error parsing content:', error)
+    return initialValue
+  }
 }
 
 const replaceContentSilently = (editor: Editor, next: Descendant[]) => {
@@ -207,43 +241,12 @@ const SlateEditor = memo(
     // Update editor content after hydration if we have content to parse
     useEffect(() => {
       if (isClient && srcContent && srcContent.trim() !== '') {
-        try {
-          // Wrap plain text in a paragraph to ensure proper DOM structure for parsing
-          // Check if content is wrapped in HTML tags (starts with < and ends with >)
-          const trimmedContent = srcContent.trim()
-          const hasHtmlTags = trimmedContent.startsWith('<') && trimmedContent.endsWith('>')
-          const htmlContent = hasHtmlTags ? srcContent : `<p>${srcContent}</p>`
-          const document = new DOMParser().parseFromString(htmlContent, 'text/html')
-          const parsedValue = (deserialize(document.body) as Descendant[]) || initialValue
-          replaceFromSource(parsedValue)
-        } catch (error) {
-          console.warn('Error parsing content:', error)
-          // Fallback to initial value if parsing fails
-          replaceFromSource(initialValue)
-        }
+        replaceFromSource(parseHtml(srcContent))
       }
     }, [isClient, srcContent, replaceFromSource])
 
-    // Helper to normalize any string (html or plain) to the editor's canonical HTML output
-    const normalizeToHtml = useCallback((content: string) => {
-      if (!content) return '<p></p>'
-      try {
-        // Check if content is wrapped in HTML tags
-        const trimmedContent = content.trim()
-        const hasHtmlTags = trimmedContent.startsWith('<') && trimmedContent.endsWith('>')
-        const htmlContent = hasHtmlTags ? content : `<p>${content}</p>`
-        const document = new DOMParser().parseFromString(htmlContent, 'text/html')
-        const parsed = asEditorValue(deserialize(document.body) as Descendant[])
-
-        // Serialize back to HTML string
-        return parsed.map(serialize).join('')
-      } catch {
-        return '<p></p>'
-      }
-    }, [])
-
     // Memoize the normalized HTML of the initial (source) content
-    const normalizedSrcHtml = useMemo(() => normalizeToHtml(srcContent), [srcContent, normalizeToHtml])
+    const normalizedSrcHtml = useMemo(() => (srcContent ? parseHtml(srcContent).map(serialize).join('') : '<p></p>'), [srcContent])
 
     const handleChange = useCallback(
       (newValue: Descendant[]) => {
