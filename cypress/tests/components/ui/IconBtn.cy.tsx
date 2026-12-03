@@ -13,6 +13,7 @@ describe('<IconBtn />', () => {
     cy.get('button').should('have.class', 'h-10')
     cy.get('button').should('have.class', 'w-10')
     cy.get('button').should('not.be.disabled')
+    cy.get('button').should('have.css', 'cursor', 'pointer')
   })
 
   it('applies non-outlined style', () => {
@@ -54,6 +55,7 @@ describe('<IconBtn />', () => {
     cy.get('button').should('be.disabled')
     cy.get('button').should('have.class', 'disabled:text-disabled')
     cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
+    cy.get('button').should('have.css', 'cursor', 'not-allowed')
     cy.get('button').should('have.class', 'disabled:border-none')
   })
 
