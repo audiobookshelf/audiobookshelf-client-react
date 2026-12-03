@@ -442,14 +442,19 @@ export default function EpisodeTable({
       {editedEpisode && editedEpisodeNavCtx && <EpisodeEditModal isOpen navCtx={editedEpisodeNavCtx} onClose={handleCloseEditModal} />}
       {matchedEpisode && matchedEpisodeNavCtx && <EpisodeMatchModal isOpen navCtx={matchedEpisodeNavCtx} onClose={handleCloseMatchModal} />}
       <AudioFileDataModal isOpen={!!audioFileToShow} audioFile={audioFileToShow} libraryItemId={libraryItem.id} onClose={closeMoreInfo} />
-      <EpisodeFeedModal
-        isOpen={isEpisodeFeedModalOpen}
-        onClose={() => setIsEpisodeFeedModalOpen(false)}
-        libraryItem={libraryItem}
-        episodes={podcastFeedEpisodes}
-        downloadQueue={episodeDownloadsQueued}
-        episodesDownloading={episodesDownloading}
-      />
+      {isEpisodeFeedModalOpen && (
+        <EpisodeFeedModal
+          isOpen
+          onClose={() => {
+            setIsEpisodeFeedModalOpen(false)
+            setPodcastFeedEpisodes([])
+          }}
+          libraryItem={libraryItem}
+          episodes={podcastFeedEpisodes}
+          downloadQueue={episodeDownloadsQueued}
+          episodesDownloading={episodesDownloading}
+        />
+      )}
       {batchMarkConfirmState && (
         <ConfirmDialog
           isOpen={batchMarkConfirmState.isOpen}
