@@ -315,7 +315,7 @@ export default function DataTable<T>({
         </td>
       )}
       {visibleColumns.map((column, colIndex) => (
-        <td key={`${id}-cell-${index}-${colIndex}`} className={mergeClasses('px-2 py-2', getResponsiveHiddenClass(column.hiddenBelow), column.cellClassName)}>
+        <td key={`${id}-cell-${colIndex}`} className={mergeClasses('px-2 py-2', getResponsiveHiddenClass(column.hiddenBelow), column.cellClassName)}>
           {renderCellContent(row, column, index)}
         </td>
       ))}

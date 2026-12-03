@@ -1,4 +1,5 @@
 import DataTable, { DataTableColumn } from '@/components/ui/DataTable'
+import { useEffect, useState } from 'react'
 
 interface TestData {
   id: number
@@ -93,6 +94,47 @@ describe('DataTable', () => {
       // Force verify resize happened if needed, but ResizeObserver should catch it
       cy.wait(100)
       cy.contains('th', 'Description').should('exist')
+    })
+  })
+
+  it('preserves cell instances when shifting a row off the front of data', () => {
+    const mountCounts: Record<number, number> = {}
+
+    function TrackedCell({ id, label }: { id: number; label: string }) {
+      useEffect(() => {
+        mountCounts[id] = (mountCounts[id] ?? 0) + 1
+      }, [id])
+
+      return <span>{label}</span>
+    }
+
+    const trackedColumns: DataTableColumn<TestData>[] = [
+      { label: 'Name', accessor: (row) => <TrackedCell id={row.id} label={row.name} /> }
+    ]
+
+    function Harness() {
+      const [rows, setRows] = useState(data)
+      return (
+        <div>
+          <button type="button" onClick={() => setRows((prev) => prev.slice(1))}>
+            Shift
+          </button>
+          <DataTable data={rows} columns={trackedColumns} getRowKey={(row) => row.id} />
+        </div>
+      )
+    }
+
+    cy.mount(<Harness />)
+    cy.contains('Item 2').should('exist')
+    cy.then(() => {
+      expect(mountCounts[2]).to.equal(1)
+    })
+
+    cy.contains('button', 'Shift').click()
+    cy.contains('Item 1').should('not.exist')
+    cy.contains('Item 2').should('exist')
+    cy.then(() => {
+      expect(mountCounts[2]).to.equal(1)
     })
   })
 })

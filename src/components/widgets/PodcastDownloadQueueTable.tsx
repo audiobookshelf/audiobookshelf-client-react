@@ -6,6 +6,7 @@ import BonusIndicator from '@/components/widgets/BonusIndicator'
 import ExplicitIndicator from '@/components/widgets/ExplicitIndicator'
 import TrailerIndicator from '@/components/widgets/TrailerIndicator'
 import { useLibrary } from '@/contexts/LibraryContext'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { PodcastEpisodeDownload } from '@/types/api'
 import { formatDistanceToNow } from 'date-fns'
@@ -57,8 +58,9 @@ function EpisodeNumberAndType({ item }: { item: PodcastEpisodeDownload }) {
 export default function PodcastDownloadQueueTable({ queue }: PodcastDownloadQueueTableProps) {
   const t = useTypeSafeTranslations()
   const { library } = useLibrary()
+  const isMobile = useMediaQuery('max-md')
 
-  const groupedQueue = useMemo(() => groupQueueByPodcast(queue), [queue])
+  const groupedQueue = useMemo(() => (isMobile ? groupQueueByPodcast(queue) : []), [isMobile, queue])
 
   const desktopColumns = useMemo<DataTableColumn<PodcastEpisodeDownload>[]>(
     () => [
@@ -128,35 +130,35 @@ export default function PodcastDownloadQueueTable({ queue }: PodcastDownloadQueu
     <div className="my-2 w-full min-w-0">
       <div className="bg-primary flex w-full items-center px-4 py-2 md:px-6">
         <p className="pe-2 md:pe-4">{t('HeaderDownloadQueue')}</p>
-        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 md:h-7 md:w-7">
+        <div className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/10 px-1.5 md:h-7 md:min-w-7 md:px-2">
           <span className="font-mono text-sm">{queue.length}</span>
         </div>
       </div>
 
-      {/* Mobile: grouped subtables with # and episode title columns */}
-      <div className="w-full min-w-0 md:hidden">
-        {groupedQueue.map((group) => {
-          return (
-            <div key={group.libraryItemId} className="w-full min-w-0">
-              <div className="bg-primary/50 flex w-full min-w-0 items-center gap-1 px-4 py-2">
-                {group.podcastTitle ? (
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <TruncatingTooltipText lazy text={group.podcastTitle} className="text-foreground text-sm font-semibold" position="top" />
-                  </div>
-                ) : null}
-                {group.podcastExplicit && <ExplicitIndicator className="shrink-0" />}
-                <span className="text-foreground-subdued shrink-0 font-mono text-xs">({group.items.length})</span>
+      {isMobile ? (
+        <div className="w-full min-w-0">
+          {groupedQueue.map((group) => {
+            return (
+              <div key={group.libraryItemId} className="w-full min-w-0">
+                <div className="bg-primary/50 flex w-full min-w-0 items-center gap-1 px-4 py-2">
+                  {group.podcastTitle ? (
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <TruncatingTooltipText lazy text={group.podcastTitle} className="text-foreground text-sm font-semibold" position="top" />
+                    </div>
+                  ) : null}
+                  {group.podcastExplicit && <ExplicitIndicator className="shrink-0" />}
+                  <span className="text-foreground-subdued shrink-0 font-mono text-xs">({group.items.length})</span>
+                </div>
+                <SimpleDataTable data={group.items} columns={mobileColumns} getRowKey={(item) => item.id} tableClassName="table-fixed" className="min-w-0" />
               </div>
-              <SimpleDataTable data={group.items} columns={mobileColumns} getRowKey={(item) => item.id} tableClassName="table-fixed" className="min-w-0" />
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Desktop: full table */}
-      <div className="hidden w-full md:block">
-        <SimpleDataTable data={queue} columns={desktopColumns} getRowKey={(item) => item.id} />
-      </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="w-full">
+          <SimpleDataTable data={queue} columns={desktopColumns} getRowKey={(item) => item.id} />
+        </div>
+      )}
     </div>
   )
 }
