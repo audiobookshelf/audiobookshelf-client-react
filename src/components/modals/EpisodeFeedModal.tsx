@@ -6,6 +6,7 @@ import Btn from '@/components/ui/Btn'
 import Checkbox from '@/components/ui/Checkbox'
 import TextInput from '@/components/ui/TextInput'
 import { useGlobalToast } from '@/contexts/ToastContext'
+import { useListVirtualizer, type VirtualListItem } from '@/hooks/useListVirtualizer'
 import { useShiftClickTextSelectionGuard } from '@/hooks/useShiftClickTextSelectionGuard'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { formatDuration } from '@/lib/formatDuration'
@@ -24,6 +25,8 @@ export interface EpisodeFeedModalProps {
   downloadQueue: PodcastEpisodeDownload[]
   episodesDownloading: PodcastEpisodeDownload[]
 }
+
+const ESTIMATED_FEED_EPISODE_ROW_HEIGHT = 110
 
 const getCleanEpisodeUrl = (url: string) => {
   if (!url) return ''
@@ -46,11 +49,121 @@ const getCleanEpisodeUrl = (url: string) => {
   }
 }
 
-export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episodes, downloadQueue, episodesDownloading }: EpisodeFeedModalProps) {
+type FeedEpisodeRowData = RssPodcastEpisode & {
+  cleanUrl: string
+  isDownloading: boolean
+  isDownloaded: boolean
+}
+
+interface VirtualFeedEpisodeRowProps {
+  virtualItem: VirtualListItem
+  episode: FeedEpisodeRowData
+  totalCount: number
+  isSelected: boolean
+  suppressTextSelection: boolean
+  now: Date
+  onMouseDown?: (event: React.MouseEvent) => void
+  onSelect: (episode: FeedEpisodeRowData, isSelected: boolean, shiftKey?: boolean, rowIndex?: number) => void
+  measureElement: (index: number, node: HTMLElement | null) => void
+}
+
+function VirtualFeedEpisodeRow({
+  virtualItem,
+  episode,
+  totalCount,
+  isSelected,
+  suppressTextSelection,
+  now,
+  onMouseDown,
+  onSelect,
+  measureElement
+}: VirtualFeedEpisodeRowProps) {
   const t = useTypeSafeTranslations()
   const format = useFormatter()
+  const { index, start } = virtualItem
+  const setRowRef = useCallback((node: HTMLDivElement | null) => measureElement(index, node), [index, measureElement])
+
+  let bgClass = mergeClasses(index % 2 === 1 && 'bg-table-row-bg-even', 'hover:bg-table-row-bg-hover')
+  let textClass = 'text-foreground'
+  let subTextClass = 'text-foreground-muted'
+
+  if (episode.isDownloaded || episode.isDownloading) {
+    bgClass = 'bg-primary/40'
+    textClass = 'text-disabled'
+    subTextClass = 'text-disabled/70'
+  } else if (isSelected) {
+    bgClass = 'bg-success/10'
+  }
+
+  const publishedLabel = episode.publishedAt
+    ? t('LabelPublished', { 0: format.relativeTime(new Date(episode.publishedAt), { now }) })
+    : t('LabelUnknownPublishDate')
+
+  return (
+    <div
+      ref={setRowRef}
+      cy-id="episode-feed-row"
+      className={mergeClasses(
+        'border-border absolute top-0 left-0 flex w-full cursor-pointer items-center',
+        index < totalCount - 1 && 'border-b',
+        bgClass,
+        suppressTextSelection && 'select-none'
+      )}
+      style={{ transform: `translateY(${start}px)` }}
+      onMouseDown={(e) => {
+        if (episode.isDownloaded || episode.isDownloading) return
+        onMouseDown?.(e)
+      }}
+      onClick={(e) => {
+        if (episode.isDownloaded || episode.isDownloading) return
+        onSelect(episode, !isSelected, e.shiftKey, index)
+      }}
+    >
+      <div className="flex w-12 flex-none items-center justify-center p-3 sm:w-16">
+        {episode.isDownloaded ? (
+          <span className="material-symbols text-success text-xl">download_done</span>
+        ) : episode.isDownloading ? (
+          <span className="material-symbols text-warning text-xl">download</span>
+        ) : (
+          <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
+            <Checkbox value={isSelected} size="small" onChange={(checked, shiftKey) => onSelect(episode, checked, shiftKey, index)} />
+          </div>
+        )}
+      </div>
+      <div className="grow py-2 pr-4 sm:pr-8">
+        <div className={`flex items-center gap-1 font-semibold ${textClass}`}>
+          {(episode.season || episode.episode) && <div>#</div>}
+          {episode.season && <div>{episode.season}x</div>}
+          {episode.episode && <div>{episode.episode}</div>}
+        </div>
+        <div className={`mb-1 flex items-center gap-2 ${textClass}`}>
+          <div className="wrap-break-word">{episode.title}</div>
+          {episode.episodeType &&
+            (episode.episodeType.toLowerCase() === 'trailer' || episode.episodeType.toLowerCase() === 'bonus' ? (
+              <span className="bg-info rounded-full px-2 py-0.5 text-xs text-white capitalize">{episode.episodeType}</span>
+            ) : null)}
+        </div>
+        {episode.subtitle && <p className={`mb-1 line-clamp-2 text-sm ${subTextClass}`}>{episode.subtitle}</p>}
+
+        <div className={`mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 ${subTextClass}`}>
+          <p className="w-40 text-xs">{publishedLabel}</p>
+          {episode.durationSeconds != null && episode.durationSeconds > 0 && (
+            <p className="min-w-28 text-xs">{t('LabelDurationWithValue', { 0: formatDuration(episode.durationSeconds, t) })}</p>
+          )}
+          {episode.enclosure?.length && !isNaN(Number(episode.enclosure.length)) && Number(episode.enclosure.length) > 0 && (
+            <p className="text-xs">{t('LabelSizeWithValue', { 0: bytesPretty(Number(episode.enclosure.length)) })}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episodes, downloadQueue, episodesDownloading }: EpisodeFeedModalProps) {
+  const t = useTypeSafeTranslations()
   const { showToast } = useGlobalToast()
   const [isPending, startTransition] = useTransition()
+  const relativeTimeNow = useMemo(() => new Date(), [])
 
   const [search, setSearch] = useState('')
   const [sortDescending, setSortDescending] = useState(true)
@@ -271,6 +384,8 @@ export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episode
     return t('LabelDownloadNEpisodes', { count: selectedEpisodes.size })
   }, [selectedEpisodes.size, t])
 
+  const { virtualItems, totalHeight, listContainerRef, measureElement } = useListVirtualizer(episodesList.length, ESTIMATED_FEED_EPISODE_ROW_HEIGHT)
+
   if (!isOpen) return null
 
   return (
@@ -304,80 +419,25 @@ export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episode
         )}
 
         <div className="w-full grow overflow-x-hidden overflow-y-auto">
-          {episodesList.map((episode, index) => {
-            const isSelected = selectedEpisodes.has(episode.cleanUrl)
-            let bgClass = 'even:bg-table-row-bg-even hover:bg-table-row-bg-hover'
-            let textClass = 'text-foreground'
-            let subTextClass = 'text-foreground-muted'
-
-            if (episode.isDownloaded || episode.isDownloading) {
-              bgClass = 'bg-primary/40'
-              textClass = 'text-disabled'
-              subTextClass = 'text-disabled/70'
-            } else if (isSelected) {
-              bgClass = 'bg-success/10'
-            }
-
-            const publishedLabel = episode.publishedAt
-              ? t('LabelPublished', { 0: format.relativeTime(new Date(episode.publishedAt), { now: new Date() }) })
-              : t('LabelUnknownPublishDate')
-
-            return (
-              <div
-                key={episode.guid || episode.cleanUrl}
-                className={mergeClasses(
-                  'border-border relative flex cursor-pointer items-center border-b last:border-0',
-                  bgClass,
-                  suppressTextSelection && 'select-none'
-                )}
-                onMouseDown={(e) => {
-                  if (episode.isDownloaded || episode.isDownloading) return
-                  episodeRowMouseDown?.(e)
-                }}
-                onClick={(e) => {
-                  if (episode.isDownloaded || episode.isDownloading) return
-                  selectEpisode(episode, !isSelected, e.shiftKey, index)
-                }}
-              >
-                <div className="flex w-12 flex-none items-center justify-center p-3 sm:w-16">
-                  {episode.isDownloaded ? (
-                    <span className="material-symbols text-success text-xl">download_done</span>
-                  ) : episode.isDownloading ? (
-                    <span className="material-symbols text-warning text-xl">download</span>
-                  ) : (
-                    <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
-                      <Checkbox value={isSelected} size="small" onChange={(checked, shiftKey) => selectEpisode(episode, checked, shiftKey, index)} />
-                    </div>
-                  )}
-                </div>
-                <div className="grow py-2 pr-4 sm:pr-8">
-                  <div className={`flex items-center gap-1 font-semibold ${textClass}`}>
-                    {(episode.season || episode.episode) && <div>#</div>}
-                    {episode.season && <div>{episode.season}x</div>}
-                    {episode.episode && <div>{episode.episode}</div>}
-                  </div>
-                  <div className={`mb-1 flex items-center gap-2 ${textClass}`}>
-                    <div className="wrap-break-word">{episode.title}</div>
-                    {episode.episodeType &&
-                      (episode.episodeType.toLowerCase() === 'trailer' || episode.episodeType.toLowerCase() === 'bonus' ? (
-                        <span className="bg-info rounded-full px-2 py-0.5 text-xs text-white capitalize">{episode.episodeType}</span>
-                      ) : null)}
-                  </div>
-                  {episode.subtitle && <p className={`mb-1 line-clamp-2 text-sm ${subTextClass}`}>{episode.subtitle}</p>}
-
-                  <div className={`mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 ${subTextClass}`}>
-                    <p className="w-40 text-xs">{publishedLabel}</p>
-                    {episode.durationSeconds != null && episode.durationSeconds > 0 && (
-                      <p className="min-w-28 text-xs">{t('LabelDurationWithValue', { 0: formatDuration(episode.durationSeconds, t) })}</p>
-                    )}
-                    {episode.enclosure?.length && !isNaN(Number(episode.enclosure.length)) && Number(episode.enclosure.length) > 0 && (
-                      <p className="text-xs">{t('LabelSizeWithValue', { 0: bytesPretty(Number(episode.enclosure.length)) })}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+          <div ref={listContainerRef} className="relative w-full" style={{ height: `${totalHeight}px` }}>
+            {virtualItems.map((virtualItem) => {
+              const episode = episodesList[virtualItem.index]
+              return (
+                <VirtualFeedEpisodeRow
+                  key={episode.guid || episode.cleanUrl}
+                  virtualItem={virtualItem}
+                  episode={episode}
+                  totalCount={episodesList.length}
+                  isSelected={selectedEpisodes.has(episode.cleanUrl)}
+                  suppressTextSelection={suppressTextSelection}
+                  now={relativeTimeNow}
+                  onMouseDown={episodeRowMouseDown}
+                  onSelect={selectEpisode}
+                  measureElement={measureElement}
+                />
+              )
+            })}
+          </div>
         </div>
 
         {allDownloaded ? (
