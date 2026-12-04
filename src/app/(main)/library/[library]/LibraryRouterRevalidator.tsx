@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 /** One revalidate after library socket events have been quiet this long. */
 const REVALIDATE_QUIET_MS = 300
+/** Minimum delay after a revalidation finishes before another background revalidation runs. */
+const REVALIDATE_COOLDOWN_MS = 5000
 
 function libraryIdsIn(data: unknown): string[] {
   if (!data || typeof data !== 'object') return []
@@ -43,29 +45,84 @@ export default function LibraryRouterRevalidator() {
   const pendingLibraryIdRef = useRef<string | null>(null)
   /** Revalidate requested while a dialog dummy is the current history entry. */
   const deferredLibraryIdRef = useRef<string | null>(null)
+  const inFlightRef = useRef(false)
+  const lastRevalidateFinishedAtRef = useRef(0)
+  const isMountedRef = useRef(true)
   const pathnameRef = useRef(pathname)
+
+  const getNextDelayMs = useCallback(() => {
+    if (lastRevalidateFinishedAtRef.current === 0) return REVALIDATE_QUIET_MS
+    const elapsed = Date.now() - lastRevalidateFinishedAtRef.current
+    const remainingCooldown = Math.max(0, REVALIDATE_COOLDOWN_MS - elapsed)
+    return Math.max(REVALIDATE_QUIET_MS, remainingCooldown)
+  }, [])
+
+  const scheduleTimerRef = useRef<(delayMs: number) => void>(() => {})
 
   // Next's action response replaceStates the current history entry and drops
   // the dialog dummy marker, so Back no longer closes the dialog and an extra
   // same-URL entry is left behind. Wait until that dummy is gone.
-  const requestRevalidate = useCallback((nextLibraryId: string) => {
-    if (isHistoryTrapActive()) {
-      deferredLibraryIdRef.current = nextLibraryId
-      return
-    }
-    deferredLibraryIdRef.current = null
-    void revalidateLibraryLayoutAction(nextLibraryId)
-  }, [])
+  const requestRevalidate = useCallback(
+    (nextLibraryId: string, bypassCooldown = false) => {
+      if (isHistoryTrapActive()) {
+        deferredLibraryIdRef.current = nextLibraryId
+        return
+      }
+      if (inFlightRef.current) {
+        pendingLibraryIdRef.current = nextLibraryId
+        return
+      }
+      if (!bypassCooldown && lastRevalidateFinishedAtRef.current > 0) {
+        const elapsed = Date.now() - lastRevalidateFinishedAtRef.current
+        if (elapsed < REVALIDATE_COOLDOWN_MS) {
+          pendingLibraryIdRef.current = nextLibraryId
+          scheduleTimerRef.current(getNextDelayMs())
+          return
+        }
+      }
 
-  const flushPending = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
-    const pendingLibraryId = pendingLibraryIdRef.current
-    pendingLibraryIdRef.current = null
-    if (pendingLibraryId) requestRevalidate(pendingLibraryId)
-  }, [requestRevalidate])
+      deferredLibraryIdRef.current = null
+      inFlightRef.current = true
+      void revalidateLibraryLayoutAction(nextLibraryId)
+        .catch((error) => {
+          console.error('Failed to revalidate library layout', error)
+        })
+        .finally(() => {
+          inFlightRef.current = false
+          lastRevalidateFinishedAtRef.current = Date.now()
+          if (!isMountedRef.current) return
+          if (pendingLibraryIdRef.current && !timerRef.current) {
+            scheduleTimerRef.current(getNextDelayMs())
+          }
+        })
+    },
+    [getNextDelayMs]
+  )
+
+  const flushPending = useCallback(
+    (bypassCooldown = false) => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      const pendingLibraryId = pendingLibraryIdRef.current
+      pendingLibraryIdRef.current = null
+      if (pendingLibraryId) requestRevalidate(pendingLibraryId, bypassCooldown)
+    },
+    [requestRevalidate]
+  )
+
+  const scheduleTimer = useCallback(
+    (delayMs: number) => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null
+        flushPending()
+      }, delayMs)
+    },
+    [flushPending]
+  )
+  scheduleTimerRef.current = scheduleTimer
 
   useEffect(() => {
     return subscribeHistoryTrapChange(() => {
@@ -73,30 +130,28 @@ export default function LibraryRouterRevalidator() {
       const deferredLibraryId = deferredLibraryIdRef.current
       if (!deferredLibraryId) return
       deferredLibraryIdRef.current = null
-      void revalidateLibraryLayoutAction(deferredLibraryId)
+      requestRevalidate(deferredLibraryId, true)
     })
-  }, [])
+  }, [requestRevalidate])
 
   const scheduleRevalidate = useCallback(
     (nextLibraryId: string) => {
       pendingLibraryIdRef.current = nextLibraryId
-      if (timerRef.current) clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null
-        flushPending()
-      }, REVALIDATE_QUIET_MS)
+      scheduleTimer(getNextDelayMs())
     },
-    [flushPending]
+    [getNextDelayMs, scheduleTimer]
   )
 
   useEffect(() => {
     if (pathnameRef.current === pathname) return
     pathnameRef.current = pathname
-    flushPending()
+    flushPending(true)
   }, [pathname, flushPending])
 
   useEffect(() => {
+    isMountedRef.current = true
     return () => {
+      isMountedRef.current = false
       if (timerRef.current) {
         clearTimeout(timerRef.current)
         timerRef.current = null
