@@ -2,38 +2,12 @@
 
 import { fetchLibraryFilterDataAction } from '@/app/actions/libraryActions'
 import { useSocketEvent } from '@/contexts/SocketContext'
-import { isBookLibraryItem, isPodcastLibraryItem, LibraryFilterData, LibraryItem, LibraryItemRemovedPayload, Task } from '@/types/api'
+import { mergeItemIntoFilterData } from '@/lib/filterUtils'
+import { LibraryFilterData, LibraryItem, LibraryItemRemovedPayload, Task } from '@/types/api'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const FILTER_DATA_REFETCH_TASK_ACTIONS = ['library-scan', 'watcher-scan', 'batch-item-scan']
 const FILTER_DATA_REFETCH_DEBOUNCE_MS = 300
-
-/**
- * Add unique strings to an array and sort alphabetically.
- * Returns a new sorted array if items were added, otherwise returns the original.
- */
-function addUniqueStrings(
-  existing: string[],
-  newItems: string[] | undefined,
-  sortFn: (a: string, b: string) => number = (a, b) => a.localeCompare(b)
-): string[] {
-  if (!newItems?.length) return existing
-  const itemsToAdd = newItems.filter((item) => !existing.includes(item))
-  if (itemsToAdd.length === 0) return existing
-  return [...existing, ...itemsToAdd].sort(sortFn)
-}
-
-/**
- * Add unique objects by id to an array and sort by name.
- * Returns a new sorted array if items were added, otherwise returns the original.
- */
-function addUniqueById<T extends { id: string; name: string }>(existing: T[], newItems: T[] | undefined): T[] {
-  if (!newItems?.length) return existing
-  const existingIds = new Set(existing.map((item) => item.id))
-  const itemsToAdd = newItems.filter((item) => !existingIds.has(item.id))
-  if (itemsToAdd.length === 0) return existing
-  return [...existing, ...itemsToAdd].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-}
 
 /**
  * Hook to fetch and manage library filter data.
@@ -117,51 +91,31 @@ export function useFilterData(libraryId: string | undefined) {
   }, [libraryId, fetchFilterData])
 
   /**
-   * Update filter data incrementally when a library item is added or updated.
+   * Update filter data incrementally when library items are added or updated.
    * Adds any new authors/series/genres/etc. that don't already exist.
    */
-  const updateFilterDataWithItem = useCallback(
-    (libraryItem: LibraryItem) => {
+  const updateFilterDataWithItems = useCallback(
+    (items: LibraryItem[]) => {
+      if (!libraryId || items.length === 0) return
       setFilterData((prev) => {
-        if (!prev || libraryItem.libraryId !== libraryId) return prev
-
-        const updated = { ...prev }
-
-        if (isBookLibraryItem(libraryItem)) {
-          const { metadata, tags } = libraryItem.media
-
-          // Add/update authors and series (objects with id/name)
-          updated.authors = addUniqueById(updated.authors, metadata.authors)
-          if (Array.isArray(metadata.series)) {
-            updated.series = addUniqueById(updated.series, metadata.series)
+        if (!prev) return prev
+        let next = prev
+        for (const item of items) {
+          if (item.libraryId === libraryId) {
+            next = mergeItemIntoFilterData(next, item)
           }
-
-          // Add string arrays
-          updated.genres = addUniqueStrings(updated.genres, metadata.genres)
-          updated.tags = addUniqueStrings(updated.tags, tags)
-          updated.narrators = addUniqueStrings(updated.narrators, metadata.narrators)
-          updated.publishers = addUniqueStrings(updated.publishers, metadata.publisher ? [metadata.publisher] : undefined)
-          updated.languages = addUniqueStrings(updated.languages, metadata.language ? [metadata.language] : undefined)
-
-          // Add published decade (special sorting)
-          if (metadata.publishedYear && !isNaN(parseInt(metadata.publishedYear, 10))) {
-            const year = parseInt(metadata.publishedYear, 10)
-            const decade = (Math.floor(year / 10) * 10).toString()
-            updated.publishedDecades = addUniqueStrings(updated.publishedDecades, [decade], (a, b) => parseInt(a, 10) - parseInt(b, 10))
-          }
-        } else if (isPodcastLibraryItem(libraryItem)) {
-          const { metadata, tags } = libraryItem.media
-
-          // Add string arrays
-          updated.genres = addUniqueStrings(updated.genres, metadata.genres)
-          updated.tags = addUniqueStrings(updated.tags, tags)
-          updated.languages = addUniqueStrings(updated.languages, metadata.language ? [metadata.language] : undefined)
         }
-
-        return updated
+        return next
       })
     },
     [libraryId]
+  )
+
+  const updateFilterDataWithItem = useCallback(
+    (item: LibraryItem) => {
+      updateFilterDataWithItems([item])
+    },
+    [updateFilterDataWithItems]
   )
 
   /**
@@ -170,9 +124,11 @@ export function useFilterData(libraryId: string | undefined) {
   const removeSeriesFromFilterData = useCallback((seriesId: string) => {
     setFilterData((prev) => {
       if (!prev) return prev
+      const nextSeries = prev.series.filter((s) => s.id !== seriesId)
+      if (nextSeries.length === prev.series.length) return prev
       return {
         ...prev,
-        series: prev.series.filter((s) => s.id !== seriesId)
+        series: nextSeries
       }
     })
   }, [])
@@ -184,34 +140,6 @@ export function useFilterData(libraryId: string | undefined) {
       return { ...prev, numIssues: count }
     })
   }, [])
-
-  const handleItemAdded = useCallback(
-    (item: LibraryItem) => {
-      updateFilterDataWithItem(item)
-    },
-    [updateFilterDataWithItem]
-  )
-
-  const handleItemUpdated = useCallback(
-    (item: LibraryItem) => {
-      updateFilterDataWithItem(item)
-    },
-    [updateFilterDataWithItem]
-  )
-
-  const handleItemsAdded = useCallback(
-    (items: LibraryItem[]) => {
-      items.forEach(updateFilterDataWithItem)
-    },
-    [updateFilterDataWithItem]
-  )
-
-  const handleItemsUpdated = useCallback(
-    (items: LibraryItem[]) => {
-      items.forEach(updateFilterDataWithItem)
-    },
-    [updateFilterDataWithItem]
-  )
 
   const handleItemRemoved = useCallback(
     (payload: LibraryItemRemovedPayload) => {
@@ -239,10 +167,10 @@ export function useFilterData(libraryId: string | undefined) {
     [libraryId, scheduleSilentRefetch]
   )
 
-  useSocketEvent<LibraryItem>('item_added', handleItemAdded)
-  useSocketEvent<LibraryItem>('item_updated', handleItemUpdated)
-  useSocketEvent<LibraryItem[]>('items_added', handleItemsAdded)
-  useSocketEvent<LibraryItem[]>('items_updated', handleItemsUpdated)
+  useSocketEvent<LibraryItem>('item_added', updateFilterDataWithItem)
+  useSocketEvent<LibraryItem>('item_updated', updateFilterDataWithItem)
+  useSocketEvent<LibraryItem[]>('items_added', updateFilterDataWithItems)
+  useSocketEvent<LibraryItem[]>('items_updated', updateFilterDataWithItems)
   useSocketEvent<LibraryItemRemovedPayload>('item_removed', handleItemRemoved)
   useSocketEvent<{ id: string; libraryId: string }>('series_removed', handleSeriesRemoved)
   useSocketEvent<Task>('task_finished', handleTaskFinished, [handleTaskFinished])
