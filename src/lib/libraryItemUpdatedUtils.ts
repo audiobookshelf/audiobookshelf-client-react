@@ -31,14 +31,44 @@ function preserveShelfSeriesRef(existing: LibraryItem, updated: LibraryItem): Li
   }
 }
 
+function mergePodcastMediaUpdate(existing: LibraryItem, updated: LibraryItem): LibraryItem {
+  if (!isPodcastMedia(existing.media) || !isPodcastMedia(updated.media)) return updated
+
+  // Minified podcast items (e.g. Home/Search shelves) carry `numEpisodes` without `episodes`.
+  // Keep them minified when merging an expanded socket `item_updated` payload so cards keep
+  // their episode count badge and do not retain the full episodes array.
+  if (existing.media.episodes !== undefined) return updated
+
+  const { episodes, ...restMedia } = updated.media
+  return {
+    ...updated,
+    media: {
+      ...restMedia,
+      numEpisodes: updated.media.numEpisodes ?? episodes?.length ?? existing.media.numEpisodes
+    }
+  }
+}
+
+function stripExpandedLibraryFilesIfMinified(existing: LibraryItem, updated: LibraryItem): LibraryItem {
+  if (existing.libraryFiles !== undefined || updated.libraryFiles === undefined) return updated
+  const { libraryFiles, ...rest } = updated
+  return {
+    ...rest,
+    numFiles: updated.numFiles ?? libraryFiles.length
+  }
+}
+
 /** Preserve client-only fields when merging a socket `item_updated` payload. */
 export function mergeLibraryItemUpdate(existing: LibraryItem, updated: LibraryItem): LibraryItem {
-  const merged: LibraryItem = {
+  let merged: LibraryItem = {
     ...updated,
     rssFeed: existing.rssFeed,
     mediaItemShare: existing.mediaItemShare,
+    numEpisodesIncomplete: updated.numEpisodesIncomplete ?? existing.numEpisodesIncomplete,
     recentEpisode: resolveRecentEpisodeAfterUpdate(existing, updated)
   }
+  merged = stripExpandedLibraryFilesIfMinified(existing, merged)
+  merged = mergePodcastMediaUpdate(existing, merged)
   return preserveShelfSeriesRef(existing, merged)
 }
 
