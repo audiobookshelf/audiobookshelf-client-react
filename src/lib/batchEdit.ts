@@ -1,6 +1,5 @@
-import { updatePodcastEpisodeAction } from '@/app/actions/mediaActions'
 import type { SelectedMediaItem, SelectionKind } from '@/lib/selectedMediaItem'
-import type { BookLibraryItem, BookMetadata, LibraryItem, PodcastLibraryItem, PodcastMetadata, UpdatePodcastEpisodePayload } from '@/types/api'
+import type { BookLibraryItem, BookMetadata, LibraryItem, PodcastLibraryItem, PodcastMetadata } from '@/types/api'
 
 const BATCH_EDIT_SESSION_KEY = 'abs_batch_edit_session'
 
@@ -81,20 +80,4 @@ export function cloneLibraryItemForBatchEdit(libraryItem: LibraryItem): LibraryI
   }
 
   return copy
-}
-
-export interface EpisodeBatchUpdate {
-  libraryItemId: string
-  episodeId: string
-  payload: UpdatePodcastEpisodePayload
-}
-
-/** Save episode batch updates one at a time. Replace with server batch endpoint when available. */
-export async function saveEpisodeBatchSequential(updates: EpisodeBatchUpdate[]): Promise<number> {
-  let count = 0
-  for (const { libraryItemId, episodeId, payload } of updates) {
-    await updatePodcastEpisodeAction(libraryItemId, episodeId, payload)
-    count++
-  }
-  return count
 }

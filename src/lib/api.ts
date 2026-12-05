@@ -13,9 +13,13 @@ import {
   AuthorQuickMatchPayload,
   AuthorResponse,
   AuthorUpdateResponse,
+  BatchDeletePodcastEpisodesResponse,
   BatchGetLibraryItemsResponse,
+  BatchGetPodcastEpisodesItem,
+  BatchGetPodcastEpisodesResponse,
   BatchUpdateLibraryItemPayload,
   BatchUpdateLibraryItemsResponse,
+  BatchUpdatePodcastEpisodePayload,
   BookSearchResult,
   Chapter,
   Collection,
@@ -1296,6 +1300,36 @@ export async function updatePodcastEpisode(libraryItemId: string, episodeId: str
   return apiRequest<PodcastLibraryItem>(`/api/podcasts/${libraryItemId}/episode/${episodeId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
+  })
+}
+
+/**
+ * Fetch specific podcast episodes in a single batch request.
+ */
+export async function batchGetPodcastEpisodes(episodes: BatchGetPodcastEpisodesItem[]): Promise<BatchGetPodcastEpisodesResponse> {
+  return apiRequest<BatchGetPodcastEpisodesResponse>('/api/podcasts/episodes/batch/get', {
+    method: 'POST',
+    body: JSON.stringify({ episodes })
+  })
+}
+
+/**
+ * Batch update podcast episodes in a single request.
+ */
+export async function batchUpdatePodcastEpisodes(payload: BatchUpdatePodcastEpisodePayload[]): Promise<BatchUpdateLibraryItemsResponse> {
+  return apiRequest<BatchUpdateLibraryItemsResponse>('/api/podcasts/episodes/batch/update', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  })
+}
+
+/**
+ * Batch delete podcast episodes in a single request.
+ */
+export async function batchDeletePodcastEpisodes(episodes: BatchGetPodcastEpisodesItem[], hardDelete = false): Promise<BatchDeletePodcastEpisodesResponse> {
+  return apiRequest<BatchDeletePodcastEpisodesResponse>(`/api/podcasts/episodes/batch/delete?hard=${hardDelete ? '1' : '0'}`, {
+    method: 'POST',
+    body: JSON.stringify({ episodes })
   })
 }
 

@@ -1502,6 +1502,15 @@ export interface BatchGetLibraryItemsResponse {
   libraryItems: LibraryItem[]
 }
 
+export interface BatchGetPodcastEpisodesItem {
+  libraryItemId: string
+  episodeId: string
+}
+
+export interface BatchGetPodcastEpisodesResponse {
+  episodes: PodcastEpisode[]
+}
+
 export interface BatchUpdateLibraryItemPayload {
   id: string
   mediaPayload: UpdateLibraryItemMediaPayload
@@ -1510,6 +1519,17 @@ export interface BatchUpdateLibraryItemPayload {
 export interface BatchUpdateLibraryItemsResponse {
   success: boolean
   updates: number
+}
+
+export interface BatchUpdatePodcastEpisodePayload {
+  libraryItemId: string
+  episodeId: string
+  payload: UpdatePodcastEpisodePayload
+}
+
+export interface BatchDeletePodcastEpisodesResponse {
+  success: boolean
+  removed: number
 }
 
 // ============================================================================

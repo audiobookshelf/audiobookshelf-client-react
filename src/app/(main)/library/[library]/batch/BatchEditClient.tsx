@@ -1,6 +1,11 @@
 'use client'
 
-import { batchGetLibraryItemsAction, batchUpdateLibraryItemsAction } from '@/app/actions/mediaActions'
+import {
+  batchGetLibraryItemsAction,
+  batchGetPodcastEpisodesAction,
+  batchUpdateLibraryItemsAction,
+  batchUpdatePodcastEpisodesAction
+} from '@/app/actions/mediaActions'
 import Btn from '@/components/ui/Btn'
 import LoadingIndicator from '@/components/ui/LoadingIndicator'
 import Tooltip from '@/components/ui/Tooltip'
@@ -24,9 +29,8 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { allowProgrammaticNavigationWithoutTrapCleanup, useUnsavedNavigationGuard } from '@/hooks/useUnsavedNavigationGuard'
-import { clearBatchEditSession, cloneLibraryItemForBatchEdit, readBatchEditSession, saveEpisodeBatchSequential, type BatchEditSession } from '@/lib/batchEdit'
+import { clearBatchEditSession, cloneLibraryItemForBatchEdit, readBatchEditSession, type BatchEditSession } from '@/lib/batchEdit'
 import type { SelectionKind } from '@/lib/selectedMediaItem'
-import { getUniqueLibraryItemIds } from '@/lib/selectedMediaItem'
 import type { BookLibraryItem, LibraryItem, PodcastEpisode, PodcastLibraryItem, UpdateLibraryItemMediaPayload } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -38,7 +42,6 @@ interface BatchEditClientProps {
 
 interface EpisodeBatchEntry {
   episode: PodcastEpisode
-  libraryItemId: string
   podcastTitle: string
 }
 
@@ -87,27 +90,20 @@ export default function BatchEditClient({ libraryId }: BatchEditClientProps) {
       setLoading(true)
       try {
         if (batchSession.selectionKind === 'episode') {
-          const uniqueLibraryItemIds = getUniqueLibraryItemIds(batchSession.items)
-          const response = await batchGetLibraryItemsAction(uniqueLibraryItemIds)
-          const libraryItemsById = new Map(response.libraryItems.map((item) => [item.id, item]))
-          const entries: EpisodeBatchEntry[] = []
-
-          for (const selected of batchSession.items) {
-            if (!selected.episodeId) continue
-            const libraryItem = libraryItemsById.get(selected.libraryItemId)
-            if (!libraryItem || libraryItem.mediaType !== 'podcast') continue
-            const podcastItem = libraryItem as PodcastLibraryItem
-            const episode = podcastItem.media.episodes?.find((ep) => ep.id === selected.episodeId)
-            if (!episode) {
-              showToast(t('ToastFailedToUpdate'), { type: 'error' })
-              continue
+          const podcastTitleByLibraryItemId = new Map<string, string>()
+          for (const item of batchSession.items) {
+            if (item.podcastTitle && !podcastTitleByLibraryItemId.has(item.libraryItemId)) {
+              podcastTitleByLibraryItemId.set(item.libraryItemId, item.podcastTitle)
             }
-            entries.push({
-              episode: { ...episode },
-              libraryItemId: podcastItem.id,
-              podcastTitle: podcastItem.media.metadata.title || podcastItem.id
-            })
           }
+          const requestedEpisodes = batchSession.items
+            .filter((item): item is typeof item & { episodeId: string } => Boolean(item.episodeId))
+            .map((item) => ({ libraryItemId: item.libraryItemId, episodeId: item.episodeId }))
+          const response = requestedEpisodes.length ? await batchGetPodcastEpisodesAction(requestedEpisodes) : { episodes: [] }
+          const entries: EpisodeBatchEntry[] = response.episodes.map((episode) => ({
+            episode: { ...episode },
+            podcastTitle: podcastTitleByLibraryItemId.get(episode.libraryItemId) || episode.libraryItemId
+          }))
 
           if (entries.length === 0) {
             clearBatchEditSession()
@@ -116,7 +112,6 @@ export default function BatchEditClient({ libraryId }: BatchEditClientProps) {
           }
 
           originalEpisodeEntriesRef.current = entries.map((entry) => ({
-            libraryItemId: entry.libraryItemId,
             podcastTitle: entry.podcastTitle,
             episode: { ...entry.episode }
           }))
@@ -221,7 +216,7 @@ export default function BatchEditClient({ libraryId }: BatchEditClientProps) {
             const result = episodeSaveBuffer.current.get(entry.episode.id)
             if (!result?.hasChanges) return null
             return {
-              libraryItemId: entry.libraryItemId,
+              libraryItemId: entry.episode.libraryItemId,
               episodeId: entry.episode.id,
               payload: result.updatePayload
             }
@@ -241,13 +236,17 @@ export default function BatchEditClient({ libraryId }: BatchEditClientProps) {
           }
         }
 
-        const count = await saveEpisodeBatchSequential(updates)
-        const returnPath = session.returnPath || getDefaultReturnPath(libraryId, 'episode')
-        clearBatchEditSession()
-        showToast(t('MessageItemsUpdated', { 0: count.toString() }), { type: 'success' })
-        allowProgrammaticNavigationWithoutTrapCleanup()
-        flushSync(() => setItemsWithChanges(new Set()))
-        router.replace(returnPath)
+        const response = await batchUpdatePodcastEpisodesAction(updates)
+        if (response.updates) {
+          const returnPath = session.returnPath || getDefaultReturnPath(libraryId, 'episode')
+          clearBatchEditSession()
+          showToast(t('MessageItemsUpdated', { 0: response.updates.toString() }), { type: 'success' })
+          allowProgrammaticNavigationWithoutTrapCleanup()
+          flushSync(() => setItemsWithChanges(new Set()))
+          router.replace(returnPath)
+        } else {
+          showToast(t('MessageNoUpdatesWereNecessary'), { type: 'warning' })
+        }
       } else {
         libraryItemSaveBuffer.current.clear()
         for (const item of libraryItemCopies) {
@@ -291,7 +290,6 @@ export default function BatchEditClient({ libraryId }: BatchEditClientProps) {
     if (isEpisodeMode) {
       setEpisodeEntries(
         originalEpisodeEntriesRef.current.map((entry) => ({
-          libraryItemId: entry.libraryItemId,
           podcastTitle: entry.podcastTitle,
           episode: { ...entry.episode }
         }))

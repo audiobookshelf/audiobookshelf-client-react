@@ -272,10 +272,11 @@ export async function proxyBackendStreamingResponse(
   request: NextRequest,
   cookieStore: CookieStore,
   backendUrl: string,
-  options: ProxyBackendStreamingOptions
+  options: ProxyBackendStreamingOptions,
+  init?: RequestInit
 ): Promise<NextResponse> {
   try {
-    const result = await fetchBackendWithCookieRefresh(backendUrl, cookieStore)
+    const result = await fetchBackendWithCookieRefresh(backendUrl, cookieStore, init)
     if (!result.ok) {
       return respondProxyFailure(request, result)
     }
@@ -321,12 +322,19 @@ export async function proxyBackendStreamingDownload(
   request: NextRequest,
   cookieStore: CookieStore,
   backendUrl: string,
-  options: ProxyBackendResponseOptions
+  options: ProxyBackendResponseOptions,
+  init?: RequestInit
 ): Promise<NextResponse> {
-  return proxyBackendStreamingResponse(request, cookieStore, backendUrl, {
-    ...options,
-    emptyBodyError: 'Backend returned empty download stream'
-  })
+  return proxyBackendStreamingResponse(
+    request,
+    cookieStore,
+    backendUrl,
+    {
+      ...options,
+      emptyBodyError: 'Backend returned empty download stream'
+    },
+    init
+  )
 }
 
 /**

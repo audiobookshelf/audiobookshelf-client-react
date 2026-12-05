@@ -1,7 +1,14 @@
 'use server'
 
 import * as api from '@/lib/api'
-import { RssPodcastEpisode, UpdateLibraryItemMediaPayload, UpdatePodcastEpisodePayload, type BatchUpdateLibraryItemPayload } from '@/types/api'
+import {
+  BatchGetPodcastEpisodesItem,
+  BatchUpdatePodcastEpisodePayload,
+  RssPodcastEpisode,
+  UpdateLibraryItemMediaPayload,
+  UpdatePodcastEpisodePayload,
+  type BatchUpdateLibraryItemPayload
+} from '@/types/api'
 import { revalidatePath } from 'next/cache'
 
 function revalidateSeriesPage(libraryId: string, seriesId: string) {
@@ -95,6 +102,18 @@ export async function getPodcastEpisodeAction(libraryItemId: string, episodeId: 
 
 export async function updatePodcastEpisodeAction(libraryItemId: string, episodeId: string, payload: UpdatePodcastEpisodePayload) {
   return api.updatePodcastEpisode(libraryItemId, episodeId, payload)
+}
+
+export async function batchGetPodcastEpisodesAction(episodes: BatchGetPodcastEpisodesItem[]) {
+  return api.batchGetPodcastEpisodes(episodes)
+}
+
+export async function batchUpdatePodcastEpisodesAction(payload: BatchUpdatePodcastEpisodePayload[]) {
+  return api.batchUpdatePodcastEpisodes(payload)
+}
+
+export async function batchDeletePodcastEpisodesAction(episodes: BatchGetPodcastEpisodesItem[], hardDelete = false) {
+  return api.batchDeletePodcastEpisodes(episodes, hardDelete)
 }
 
 export async function searchPodcastEpisodeAction(libraryItemId: string, title: string) {
