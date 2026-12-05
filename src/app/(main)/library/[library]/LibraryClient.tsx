@@ -11,6 +11,7 @@ import { useLibrary } from '@/contexts/LibraryContext'
 import { useSocketEvent } from '@/contexts/SocketContext'
 import { useUser } from '@/contexts/UserContext'
 import { useLibraryItemUpdated } from '@/hooks/useLibraryItemUpdated'
+import { useThrottledAsyncTask } from '@/hooks/useThrottledAsyncTask'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { applyLibraryItemUpdateToShelves } from '@/lib/libraryItemUpdatedUtils'
 import type { UserMediaProgress } from '@/lib/mediaProgress'
@@ -222,77 +223,19 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
   const shelvesRef = useRef(shelves)
   shelvesRef.current = shelves
 
-  const isMountedRef = useRef(true)
-  const refetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const refetchInFlightRef = useRef(false)
-  const refetchPendingRef = useRef(false)
-  const lastRefetchFinishedAtRef = useRef(0)
-  const refetchGenerationRef = useRef(0)
-
-  const getNextRefetchDelayMs = useCallback(() => {
-    if (lastRefetchFinishedAtRef.current === 0) return REFETCH_QUIET_MS
-    const elapsed = Date.now() - lastRefetchFinishedAtRef.current
-    const remainingCooldown = Math.max(0, REFETCH_COOLDOWN_MS - elapsed)
-    return Math.max(REFETCH_QUIET_MS, remainingCooldown)
-  }, [])
-
-  const scheduleRefetchTimerRef = useRef<() => void>(() => {})
-
-  const runRefetchPersonalizedShelves = useCallback(() => {
-    if (refetchInFlightRef.current || !refetchPendingRef.current) return
-    refetchPendingRef.current = false
-    refetchInFlightRef.current = true
-    const generation = refetchGenerationRef.current
-
-    void fetchLibraryPersonalizedAction(library.id)
-      .then((nextShelves) => {
-        if (!isMountedRef.current || refetchGenerationRef.current !== generation) return
+  const refetchPersonalizedShelves = useThrottledAsyncTask({
+    quietMs: REFETCH_QUIET_MS,
+    cooldownMs: REFETCH_COOLDOWN_MS,
+    resetKey: library.id,
+    task: (isCurrent) =>
+      fetchLibraryPersonalizedAction(library.id).then((nextShelves) => {
+        if (!isCurrent()) return
         setShelves(nextShelves)
-      })
-      .catch((error) => {
-        if (!isMountedRef.current || refetchGenerationRef.current !== generation) return
-        console.error('Failed to fetch personalized shelves', error)
-      })
-      .finally(() => {
-        if (refetchGenerationRef.current !== generation) return
-        refetchInFlightRef.current = false
-        lastRefetchFinishedAtRef.current = Date.now()
-        if (!isMountedRef.current) return
-        if (refetchPendingRef.current && !refetchTimerRef.current) {
-          scheduleRefetchTimerRef.current()
-        }
-      })
-  }, [library.id])
-
-  const scheduleRefetchTimer = useCallback(() => {
-    if (refetchTimerRef.current) return
-    refetchTimerRef.current = setTimeout(() => {
-      refetchTimerRef.current = null
-      runRefetchPersonalizedShelves()
-    }, getNextRefetchDelayMs())
-  }, [getNextRefetchDelayMs, runRefetchPersonalizedShelves])
-  scheduleRefetchTimerRef.current = scheduleRefetchTimer
-
-  const refetchPersonalizedShelves = useCallback(() => {
-    refetchPendingRef.current = true
-    if (refetchInFlightRef.current) return
-    scheduleRefetchTimer()
-  }, [scheduleRefetchTimer])
-
-  useEffect(() => {
-    isMountedRef.current = true
-    lastRefetchFinishedAtRef.current = 0
-    return () => {
-      isMountedRef.current = false
-      refetchGenerationRef.current += 1
-      if (refetchTimerRef.current) {
-        clearTimeout(refetchTimerRef.current)
-        refetchTimerRef.current = null
-      }
-      refetchPendingRef.current = false
-      refetchInFlightRef.current = false
+      }),
+    onError: (error) => {
+      console.error('Failed to fetch personalized shelves', error)
     }
-  }, [library.id])
+  })
 
   const handleItemRemoved = useCallback(
     (payload: LibraryItemRemovedPayload) => {

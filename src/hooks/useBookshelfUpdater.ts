@@ -2,6 +2,7 @@
 
 import { useSocketEvent } from '@/contexts/SocketContext'
 import { getVisibleBookshelfPageRange, type VisibleBookshelfPageRangeInput } from '@/hooks/useBookshelfVirtualizer'
+import { useThrottledAsyncTask } from '@/hooks/useThrottledAsyncTask'
 import {
   Author,
   AuthorsNumBooksUpdatedPayload,
@@ -13,7 +14,7 @@ import {
   LibraryItemRemovedPayload,
   Playlist
 } from '@/types/api'
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 
 /** Delay before reconciling bookshelf pages so rapid socket bursts coalesce into one fetch. */
 const RECONCILE_QUIET_MS = 300
@@ -155,76 +156,42 @@ export function useBookshelfUpdater({
     runScrollClampAfterReconcile
   }
 
-  const isMountedRef = useRef(true)
-  const reconcileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const reconcileInFlightRef = useRef(false)
-  const reconcilePendingRef = useRef(false)
   const pendingChangedIdsRef = useRef<Set<string>>(new Set())
-  const lastReconcileFinishedAtRef = useRef(0)
-  const reconcileGenerationRef = useRef(0)
 
-  const getNextReconcileDelayMs = useCallback(() => {
-    if (lastReconcileFinishedAtRef.current === 0) return RECONCILE_QUIET_MS
-    const elapsed = Date.now() - lastReconcileFinishedAtRef.current
-    const remainingCooldown = Math.max(0, RECONCILE_COOLDOWN_MS - elapsed)
-    return Math.max(RECONCILE_QUIET_MS, remainingCooldown)
-  }, [])
+  const triggerReconcile = useThrottledAsyncTask({
+    quietMs: RECONCILE_QUIET_MS,
+    cooldownMs: RECONCILE_COOLDOWN_MS,
+    resetKey: `${libraryId}:${entityType}`,
+    onReset: () => {
+      pendingChangedIdsRef.current.clear()
+    },
+    task: (isCurrent) => {
+      const pendingEntityIds = pendingChangedIdsRef.current
+      pendingChangedIdsRef.current = new Set()
 
-  const scheduleReconcileTimerRef = useRef<() => void>(() => {})
+      const rt = runtimeRef.current
+      if (!rt.bookshelfLayoutReady || rt.isRandomSort) return null
 
-  const runPendingReconcile = useCallback(() => {
-    if (reconcileInFlightRef.current || !reconcilePendingRef.current) return
-    reconcilePendingRef.current = false
+      const layout = rt.layoutForReconcileRef.current
+      const onShelfChangedIds = new Set<string>()
+      for (const id of pendingEntityIds) {
+        if (isEntityOnBookshelf(layout, id)) onShelfChangedIds.add(id)
+      }
+      const changedIds = onShelfChangedIds.size > 0 ? onShelfChangedIds : undefined
+      const pages = getPagesForReconcile(layout, changedIds)
+      if (pages.length === 0) return null
 
-    const pendingEntityIds = pendingChangedIdsRef.current
-    pendingChangedIdsRef.current = new Set()
-
-    const rt = runtimeRef.current
-    if (!rt.bookshelfLayoutReady || rt.isRandomSort) return
-
-    const layout = rt.layoutForReconcileRef.current
-    const onShelfChangedIds = new Set<string>()
-    for (const id of pendingEntityIds) {
-      if (isEntityOnBookshelf(layout, id)) onShelfChangedIds.add(id)
-    }
-    const changedIds = onShelfChangedIds.size > 0 ? onShelfChangedIds : undefined
-    const pages = getPagesForReconcile(layout, changedIds)
-    if (pages.length === 0) return
-
-    const layoutWhenStarted = { ...layout }
-    reconcileInFlightRef.current = true
-    const generation = reconcileGenerationRef.current
-
-    void rt
-      .reconcilePagesAfterUpdate(pages, changedIds)
-      .then((reconcileResult) => {
-        if (!isMountedRef.current || reconcileGenerationRef.current !== generation) return
+      const layoutWhenStarted = { ...layout }
+      return rt.reconcilePagesAfterUpdate(pages, changedIds).then((reconcileResult) => {
+        if (!isCurrent()) return
         runtimeRef.current.runScrollClampAfterReconcile(reconcileResult, layoutWhenStarted)
       })
-      .catch((err) => {
-        if (!isMountedRef.current || reconcileGenerationRef.current !== generation) return
-        const error = err instanceof Error ? err : new Error(String(err))
-        console.error('useBookshelfUpdater: reconcile after update', error)
-      })
-      .finally(() => {
-        if (reconcileGenerationRef.current !== generation) return
-        reconcileInFlightRef.current = false
-        lastReconcileFinishedAtRef.current = Date.now()
-        if (!isMountedRef.current) return
-        if (reconcilePendingRef.current && !reconcileTimerRef.current) {
-          scheduleReconcileTimerRef.current()
-        }
-      })
-  }, [])
-
-  const scheduleReconcileTimer = useCallback(() => {
-    if (reconcileTimerRef.current) return
-    reconcileTimerRef.current = setTimeout(() => {
-      reconcileTimerRef.current = null
-      runPendingReconcile()
-    }, getNextReconcileDelayMs())
-  }, [getNextReconcileDelayMs, runPendingReconcile])
-  scheduleReconcileTimerRef.current = scheduleReconcileTimer
+    },
+    onError: (err) => {
+      const error = err instanceof Error ? err : new Error(String(err))
+      console.error('useBookshelfUpdater: reconcile after update', error)
+    }
+  })
 
   /**
    * Coalesces rapid socket events into throttled page reconciliations.
@@ -239,28 +206,10 @@ export function useBookshelfUpdater({
           pendingChangedIdsRef.current.add(entity.id)
         }
       }
-      reconcilePendingRef.current = true
-      if (reconcileInFlightRef.current) return
-      scheduleReconcileTimer()
+      triggerReconcile()
     },
-    [scheduleReconcileTimer]
+    [triggerReconcile]
   )
-
-  useEffect(() => {
-    isMountedRef.current = true
-    lastReconcileFinishedAtRef.current = 0
-    return () => {
-      isMountedRef.current = false
-      reconcileGenerationRef.current += 1
-      if (reconcileTimerRef.current) {
-        clearTimeout(reconcileTimerRef.current)
-        reconcileTimerRef.current = null
-      }
-      reconcilePendingRef.current = false
-      pendingChangedIdsRef.current.clear()
-      reconcileInFlightRef.current = false
-    }
-  }, [libraryId, entityType])
 
   const onLibraryItemUpdated = useCallback(
     (libraryItem: LibraryItem) => {
