@@ -13,6 +13,7 @@ import { type AppBarBatchActionId, useAppBarBatchActions } from '@/hooks/useAppB
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { MAX_BATCH_EDIT_ITEMS } from '@/lib/batchEdit'
+import { MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS } from '@/lib/download'
 import { getSelectionCountMessageKey, type SelectedMediaItem, type SelectionKind } from '@/lib/selectedMediaItem'
 import { useMemo } from 'react'
 
@@ -39,8 +40,14 @@ function useLibraryItemAdminMenuItems(
 
     items.push({ text: t('ButtonReScan'), action: 'rescan' })
 
-    if (userCanDownload && selectedCount <= 40) {
-      items.push({ text: t('LabelDownload'), action: 'download' })
+    if (userCanDownload) {
+      const downloadLimitExceeded = selectedCount > MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS
+      items.push({
+        text: t('LabelDownload'),
+        action: 'download',
+        disabled: downloadLimitExceeded,
+        tooltip: downloadLimitExceeded ? t('MessageBatchDownloadLimitExceeded', { 0: MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS }) : undefined
+      })
     }
 
     return items

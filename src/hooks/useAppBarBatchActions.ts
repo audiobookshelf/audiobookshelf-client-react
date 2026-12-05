@@ -18,6 +18,7 @@ import {
   toggleFinishedSelection
 } from '@/lib/batchSelection/selectionUtils'
 import { openHardDeleteConfirm, openSimpleConfirm } from '@/lib/confirmDialogs'
+import { MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS } from '@/lib/download'
 import { openPodcastDeviceDownloadConfirm } from '@/lib/podcastDownload'
 import type { SelectedMediaItem, SelectionKind } from '@/lib/selectedMediaItem'
 import { usePathname, useRouter } from 'next/navigation'
@@ -185,6 +186,11 @@ export function useAppBarBatchActions({
       return
     }
 
+    if (uniqueLibraryItemIds.length > MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS) {
+      showToast(t('MessageBatchDownloadLimitExceeded', { 0: MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS }), { type: 'error' })
+      return
+    }
+
     const startLibraryItemsDownload = () => {
       runBatch(
         async () => {
@@ -212,7 +218,7 @@ export function useAppBarBatchActions({
     }
 
     startLibraryItemsDownload()
-  }, [finishBatchAction, libraryId, runBatch, selectedItems, selectionKind, t, uniqueLibraryItemIds])
+  }, [finishBatchAction, libraryId, runBatch, selectedItems, selectionKind, showToast, t, uniqueLibraryItemIds])
 
   const handleRescan = useCallback(() => {
     openSimpleConfirm({
