@@ -3,6 +3,9 @@ import type { BookLibraryItem, BookMetadata, LibraryItem, PodcastLibraryItem, Po
 
 const BATCH_EDIT_SESSION_KEY = 'abs_batch_edit_session'
 
+/** Upper bound on items opened in `/library/[library]/batch` (unvirtualized forms + book `batch/get` payload). */
+export const MAX_BATCH_EDIT_ITEMS = 200
+
 export interface BatchEditSession {
   libraryId: string
   selectionKind: SelectionKind
@@ -12,6 +15,7 @@ export interface BatchEditSession {
 
 export function writeBatchEditSession(session: BatchEditSession): boolean {
   if (typeof window === 'undefined') return false
+  if (session.items.length === 0 || session.items.length > MAX_BATCH_EDIT_ITEMS) return false
   try {
     sessionStorage.setItem(BATCH_EDIT_SESSION_KEY, JSON.stringify(session))
     return true
@@ -27,7 +31,7 @@ export function readBatchEditSession(): BatchEditSession | null {
     const raw = sessionStorage.getItem(BATCH_EDIT_SESSION_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as BatchEditSession
-    if (!parsed.libraryId || !parsed.selectionKind || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+    if (!parsed.libraryId || !parsed.selectionKind || !Array.isArray(parsed.items) || parsed.items.length === 0 || parsed.items.length > MAX_BATCH_EDIT_ITEMS) {
       return null
     }
     return parsed

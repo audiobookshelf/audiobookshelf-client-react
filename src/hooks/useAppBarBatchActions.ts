@@ -6,7 +6,7 @@ import { useLibraryOptional } from '@/contexts/LibraryContext'
 import { useMediaContext } from '@/contexts/MediaContext'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { writeBatchEditSession } from '@/lib/batchEdit'
+import { MAX_BATCH_EDIT_ITEMS, writeBatchEditSession } from '@/lib/batchEdit'
 import { buildSelectedBooksPlayPayload, buildSelectedEpisodesPlayPayload } from '@/lib/batchSelection/selectionPlayback'
 import {
   deleteEpisodesSelection,
@@ -255,6 +255,10 @@ export function useAppBarBatchActions({
       switch (action) {
         case 'batch-edit':
           if (!libraryId) return
+          if (selectedItems.length > MAX_BATCH_EDIT_ITEMS) {
+            showToast(t('MessageBatchEditLimitExceeded', { 0: MAX_BATCH_EDIT_ITEMS }), { type: 'error' })
+            return
+          }
           if (!writeBatchEditSession({ libraryId, selectionKind, items: [...selectedItems], returnPath: pathname })) {
             showToast(t('ToastFailedToLoadData'), { type: 'error' })
             return

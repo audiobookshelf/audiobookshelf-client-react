@@ -870,6 +870,7 @@
   "MessageBackupsLocationEditNote": "Note: Updating the backup location will not move or modify existing backups",
   "MessageBackupsLocationNoEditNote": "Note: The backup location is set through an environment variable and cannot be changed here.",
   "MessageBackupsLocationPathEmpty": "Backup location path cannot be empty",
+  "MessageBatchEditLimitExceeded": "Batch edit is limited to {0} items",
   "MessageBatchEditPopulateMapDetailsAllHelp": "Fill enabled fields with data from all items. Fields with multiple values will be merged",
   "MessageBatchEditPopulateMapDetailsItemHelp": "Fill enabled fields with data from this item",
   "MessageBatchQuickMatchDescription": "Quick Match will attempt to add missing covers and metadata for the selected items. Enable the options below to allow Quick Match to overwrite existing covers and/or metadata.",

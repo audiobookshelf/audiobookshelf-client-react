@@ -12,6 +12,7 @@ import { useUser } from '@/contexts/UserContext'
 import { type AppBarBatchActionId, useAppBarBatchActions } from '@/hooks/useAppBarBatchActions'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { MAX_BATCH_EDIT_ITEMS } from '@/lib/batchEdit'
 import { getSelectionCountMessageKey, type SelectedMediaItem, type SelectionKind } from '@/lib/selectedMediaItem'
 import { useMemo } from 'react'
 
@@ -125,6 +126,8 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
   const showPlay = (selectionKind === 'book' || selectionKind === 'episode') && allPlayable
   const showMarkFinished = selectionKind === 'book' || selectionKind === 'episode'
   const showBatchEdit = userCanUpdate
+  const batchEditLimitExceeded = selectedItems.length > MAX_BATCH_EDIT_ITEMS
+  const batchEditTooltip = batchEditLimitExceeded ? t('MessageBatchEditLimitExceeded', { 0: MAX_BATCH_EDIT_ITEMS }) : t('LabelEdit')
   const showDelete = userCanDelete
   const controlsDisabled = processing
 
@@ -181,11 +184,11 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
           )}
 
           {showBatchEdit && (
-            <Tooltip text={t('LabelEdit')} position="bottom">
+            <Tooltip text={batchEditTooltip} position="bottom">
               <IconBtn
                 size="small"
-                ariaLabel={t('LabelEdit')}
-                disabled={controlsDisabled}
+                ariaLabel={batchEditTooltip}
+                disabled={controlsDisabled || batchEditLimitExceeded}
                 onClick={() => handleBatchAction('batch-edit')}
                 className="bg-warning text-white"
               >
