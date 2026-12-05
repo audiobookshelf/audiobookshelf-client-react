@@ -1,4 +1,4 @@
-import { batchUpdateMediaFinishedAction, deleteLibraryItemMediaEpisodeAction } from '@/app/actions/mediaActions'
+import { batchDeletePodcastEpisodesAction, batchUpdateMediaFinishedAction } from '@/app/actions/mediaActions'
 import Btn from '@/components/ui/Btn'
 import IconBtn from '@/components/ui/IconBtn'
 import ReadIconBtn from '@/components/ui/ReadIconBtn'
@@ -42,9 +42,8 @@ export default function EpisodeTableHeaderActions({
         onDelete: (hardDelete) => {
           startTransition(async () => {
             try {
-              for (const episodeId of Array.from(selectedEpisodes)) {
-                await deleteLibraryItemMediaEpisodeAction(libraryItemId, episodeId, hardDelete)
-              }
+              const episodes = Array.from(selectedEpisodes, (episodeId) => ({ libraryItemId, episodeId }))
+              await batchDeletePodcastEpisodesAction(episodes, hardDelete)
               onClearSelection()
             } catch (err: unknown) {
               console.error('Failed to batch remove episodes', err)

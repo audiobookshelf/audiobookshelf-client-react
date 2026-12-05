@@ -1,6 +1,6 @@
 import { batchDeleteLibraryItemsAction, batchEmbedMetadataAction, batchScanLibraryItemsAction } from '@/app/actions/batchActions'
-import { batchUpdateMediaFinishedAction, deleteLibraryItemMediaEpisodeAction, getPodcastEpisodeAction } from '@/app/actions/mediaActions'
-import { downloadLibraryItemFile, downloadLibraryItems } from '@/lib/download'
+import { batchDeletePodcastEpisodesAction, batchUpdateMediaFinishedAction } from '@/app/actions/mediaActions'
+import { downloadLibraryItems, downloadPodcastEpisodes } from '@/lib/download'
 import type { SelectedMediaItem } from '@/lib/selectedMediaItem'
 
 export async function toggleFinishedSelection(selectedItems: readonly SelectedMediaItem[], allFinished: boolean) {
@@ -17,20 +17,20 @@ export async function deleteLibraryItemsSelection(uniqueLibraryItemIds: string[]
   await batchDeleteLibraryItemsAction(uniqueLibraryItemIds, hardDelete)
 }
 
-export async function deleteEpisodesSelection(selectedItems: readonly SelectedMediaItem[], hardDelete: boolean) {
-  for (const item of selectedItems) {
-    if (!item.episodeId) continue
-    await deleteLibraryItemMediaEpisodeAction(item.libraryItemId, item.episodeId, hardDelete)
-  }
+function selectedEpisodesPayload(selectedItems: readonly SelectedMediaItem[]) {
+  return selectedItems
+    .filter((item): item is SelectedMediaItem & { episodeId: string } => Boolean(item.episodeId))
+    .map((item) => ({ libraryItemId: item.libraryItemId, episodeId: item.episodeId }))
 }
 
-export async function downloadEpisodesSelection(selectedItems: readonly SelectedMediaItem[]) {
-  for (const item of selectedItems) {
-    if (!item.episodeId) continue
-    const episode = await getPodcastEpisodeAction(item.libraryItemId, item.episodeId)
-    if (!episode.audioFile) continue
-    downloadLibraryItemFile(item.libraryItemId, episode.audioFile.ino, episode.audioFile.metadata?.filename)
-  }
+export async function deleteEpisodesSelection(selectedItems: readonly SelectedMediaItem[], hardDelete: boolean) {
+  const episodes = selectedEpisodesPayload(selectedItems)
+  if (!episodes.length) return
+  await batchDeletePodcastEpisodesAction(episodes, hardDelete)
+}
+
+export function downloadEpisodesSelection(selectedItems: readonly SelectedMediaItem[]) {
+  downloadPodcastEpisodes(selectedEpisodesPayload(selectedItems))
 }
 
 export function downloadLibraryItemsSelection(libraryId: string, uniqueLibraryItemIds: string[]) {
