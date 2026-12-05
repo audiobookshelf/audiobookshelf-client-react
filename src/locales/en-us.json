@@ -874,6 +874,7 @@
   "MessageBatchEditLimitExceeded": "Batch edit is limited to {0} items",
   "MessageBatchEditPopulateMapDetailsAllHelp": "Fill enabled fields with data from all items. Fields with multiple values will be merged",
   "MessageBatchEditPopulateMapDetailsItemHelp": "Fill enabled fields with data from this item",
+  "MessageBatchPlayLimitExceeded": "Batch play is limited to {0} items",
   "MessageBatchQuickMatchDescription": "Quick Match will attempt to add missing covers and metadata for the selected items. Enable the options below to allow Quick Match to overwrite existing covers and/or metadata.",
   "MessageBooksSelected": "{count} {count, plural, one {book} other {books}} selected",
   "MessageBookshelfNoCollections": "You haven't made any collections yet",

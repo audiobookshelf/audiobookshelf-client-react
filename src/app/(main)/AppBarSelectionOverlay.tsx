@@ -13,6 +13,7 @@ import { type AppBarBatchActionId, useAppBarBatchActions } from '@/hooks/useAppB
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { MAX_BATCH_EDIT_ITEMS } from '@/lib/batchEdit'
+import { MAX_BATCH_PLAY_ITEMS } from '@/lib/batchSelection/selectionPlayback'
 import { MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS } from '@/lib/download'
 import { getSelectionCountMessageKey, type SelectedMediaItem, type SelectionKind } from '@/lib/selectedMediaItem'
 import { useMemo } from 'react'
@@ -131,6 +132,8 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
   const selectionLabel = t(getSelectionCountMessageKey(selectionKind), { count: selectedItems.length })
 
   const showPlay = (selectionKind === 'book' || selectionKind === 'episode') && allPlayable
+  const playLimitExceeded = selectedItems.length > MAX_BATCH_PLAY_ITEMS
+  const playTooltip = playLimitExceeded ? t('MessageBatchPlayLimitExceeded', { 0: MAX_BATCH_PLAY_ITEMS }) : t('ButtonPlay')
   const showMarkFinished = selectionKind === 'book' || selectionKind === 'episode'
   const showBatchEdit = userCanUpdate
   const batchEditLimitExceeded = selectedItems.length > MAX_BATCH_EDIT_ITEMS
@@ -151,13 +154,13 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
 
         <div className="flex items-center gap-1 md:gap-2">
           {showPlay && (
-            <Tooltip text={t('ButtonPlay')} position="bottom">
+            <Tooltip text={playTooltip} position="bottom">
               <Btn
                 color="bg-success text-success-foreground"
                 size="small"
                 className="h-9 w-9 items-center px-0 sm:w-auto sm:px-4"
-                ariaLabel={t('ButtonPlay')}
-                disabled={controlsDisabled}
+                ariaLabel={playTooltip}
+                disabled={controlsDisabled || playLimitExceeded}
                 onClick={() => handleBatchAction('play')}
               >
                 <span className="material-symbols fill text-2xl sm:-ms-2 sm:pe-1" aria-hidden>

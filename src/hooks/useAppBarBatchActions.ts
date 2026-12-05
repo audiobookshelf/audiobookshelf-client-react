@@ -7,7 +7,7 @@ import { useMediaContext } from '@/contexts/MediaContext'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { MAX_BATCH_EDIT_ITEMS, writeBatchEditSession } from '@/lib/batchEdit'
-import { buildSelectedBooksPlayPayload, buildSelectedEpisodesPlayPayload } from '@/lib/batchSelection/selectionPlayback'
+import { buildSelectedBooksPlayPayload, buildSelectedEpisodesPlayPayload, MAX_BATCH_PLAY_ITEMS } from '@/lib/batchSelection/selectionPlayback'
 import {
   deleteEpisodesSelection,
   deleteLibraryItemsSelection,
@@ -110,6 +110,10 @@ export function useAppBarBatchActions({
 
   const handlePlay = useCallback(() => {
     if (!libraryId || selectedItems.length === 0) return
+    if (selectedItems.length > MAX_BATCH_PLAY_ITEMS) {
+      showToast(t('MessageBatchPlayLimitExceeded', { 0: MAX_BATCH_PLAY_ITEMS }), { type: 'error' })
+      return
+    }
     const isEpisode = selectionKind === 'episode'
     runBatch(
       async () => {
@@ -124,7 +128,7 @@ export function useAppBarBatchActions({
         onSuccess: finishBatchAction
       }
     )
-  }, [finishBatchAction, libraryId, playItem, runBatch, selectedItems, selectionKind, t, uniqueLibraryItemIds])
+  }, [finishBatchAction, libraryId, playItem, runBatch, selectedItems, selectionKind, showToast, t, uniqueLibraryItemIds])
 
   const handleToggleFinished = useCallback(() => {
     if (selectedItems.length === 0) return

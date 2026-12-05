@@ -5,6 +5,9 @@ import type { SelectedMediaItem } from '@/lib/selectedMediaItem'
 import type { LibraryItem, PodcastEpisode } from '@/types/api'
 import { isPodcastMedia } from '@/types/api'
 
+/** Upper bound on items queued via Play Selected (book `batch/get` payload + unvirtualized `QueueItemsModal`). */
+export const MAX_BATCH_PLAY_ITEMS = 200
+
 export interface SelectionPlayPayload {
   libraryItem: LibraryItem
   episodeId: string | null
