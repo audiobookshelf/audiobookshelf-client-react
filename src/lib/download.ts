@@ -44,3 +44,23 @@ export function downloadLibraryItems(libraryId: string, libraryItemIds: string[]
   if (!libraryItemIds.length) return
   downloadByUrl(`/internal-api/libraries/${libraryId}/download?ids=${encodeURIComponent(libraryItemIds.join(','))}`)
 }
+
+export function downloadPodcastEpisodes(episodes: { libraryItemId: string; episodeId: string }[]) {
+  if (!episodes.length) return
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = withBasePath('/internal-api/podcasts/episodes/download')
+  form.style.display = 'none'
+
+  const input = document.createElement('input')
+  input.type = 'hidden'
+  input.name = 'episodes'
+  input.value = JSON.stringify(episodes)
+  form.appendChild(input)
+
+  document.body.appendChild(form)
+  form.submit()
+  setTimeout(() => {
+    form.remove()
+  })
+}
