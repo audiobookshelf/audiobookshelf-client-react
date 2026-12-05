@@ -10,6 +10,7 @@ export interface SelectedMediaItem {
   episodeId?: string
   hasTracks: boolean
   title?: string
+  podcastTitle?: string
   downloadSize?: number
 }
 
@@ -63,7 +64,8 @@ export function episodeToSelectedMediaItem(libraryItem: LibraryItem, episode: Po
     selectionKey: episodeSelectionKey(episode.id),
     libraryItemId: libraryItem.id,
     episodeId: episode.id,
-    hasTracks: isPlayableEpisode(libraryItem, episode)
+    hasTracks: isPlayableEpisode(libraryItem, episode),
+    podcastTitle: libraryItem.media.metadata.title ?? ''
   }
 }
 
