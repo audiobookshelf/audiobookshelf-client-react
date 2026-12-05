@@ -228,6 +228,9 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const volumeRef = useRef(settings.volume)
   volumeRef.current = settings.volume
 
+  const autoLevelRef = useRef(settings.autoLevel)
+  autoLevelRef.current = settings.autoLevel
+
   const playerStateRef = useRef(playerState)
   playerStateRef.current = playerState
 
@@ -368,6 +371,9 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
   const setupPlayerListeners = useCallback(
     (player: PlayerBackend) => {
+      // Auto level runs in the browser, so it only applies to local playback
+      if (player instanceof LocalAudioPlayer) player.setAutoLevel(autoLevelRef.current)
+
       player.on('stateChange', (state) => {
         setPlayerState(state)
 
@@ -564,6 +570,11 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     const newTime = Math.max(player.getCurrentTime() - jumpBackwardAmountRef.current, 0)
     seek(newTime)
   }, [seek])
+
+  useEffect(() => {
+    const player = playerRef.current
+    if (player instanceof LocalAudioPlayer) player.setAutoLevel(settings.autoLevel)
+  }, [settings.autoLevel])
 
   const setVolume = useCallback(
     (vol: number) => {
