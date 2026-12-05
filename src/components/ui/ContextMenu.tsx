@@ -6,6 +6,7 @@ import { mergeClasses } from '@/lib/merge-classes'
 import { type Placement, autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import Tooltip from './Tooltip'
 
 export interface ContextMenuSubitem<T = string> {
   text: string
@@ -16,6 +17,8 @@ export interface ContextMenuSubitem<T = string> {
 export interface ContextMenuItem<T = string> {
   text: string
   action: string
+  disabled?: boolean
+  tooltip?: string
   subitems?: ContextMenuSubitem<T>[]
 }
 
@@ -289,25 +292,39 @@ export default function ContextMenu<T = string>({
         )}
       </div>
     ) : (
-      <button
-        cy-id="action-item"
-        key={index}
-        role="menuitem"
-        aria-label={item.text}
-        id={`${menuId}-item-${index}`}
-        className={mergeClasses(
-          'hover:bg-foreground/5 text-foreground flex w-full cursor-pointer items-center px-2 py-1.5 text-xs',
-          focusedIndex === index && focusedSubIndex === -1 ? 'bg-foreground/10' : ''
-        )}
-        onClick={(e) => {
-          e.stopPropagation()
-          onItemClick?.(item.action)
-        }}
-        onMouseDown={(e) => e.preventDefault()}
-        tabIndex={-1}
-      >
-        <p className={mergeClasses('text-left', autoWidth && 'whitespace-nowrap')}>{item.text}</p>
-      </button>
+      (() => {
+        const button = (
+          <button
+            cy-id="action-item"
+            key={item.tooltip ? undefined : index}
+            role="menuitem"
+            aria-label={item.text}
+            id={`${menuId}-item-${index}`}
+            disabled={item.disabled}
+            className={mergeClasses(
+              'flex w-full items-center px-2 py-1.5 text-xs',
+              item.disabled ? 'text-disabled cursor-default' : 'hover:bg-foreground/5 text-foreground cursor-pointer',
+              !item.disabled && focusedIndex === index && focusedSubIndex === -1 ? 'bg-foreground/10' : ''
+            )}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (item.disabled) return
+              onItemClick?.(item.action)
+            }}
+            onMouseDown={(e) => e.preventDefault()}
+            tabIndex={-1}
+          >
+            <p className={mergeClasses('text-left', autoWidth && 'whitespace-nowrap')}>{item.text}</p>
+          </button>
+        )
+        return item.tooltip ? (
+          <Tooltip key={index} text={item.tooltip} position="left" className="w-full">
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        )
+      })()
     )
   )
 

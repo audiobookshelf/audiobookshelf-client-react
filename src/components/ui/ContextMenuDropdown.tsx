@@ -17,6 +17,8 @@ export interface ContextMenuDropdownSubitem<T = string> {
 export interface ContextMenuDropdownItem<T = string> {
   text: string
   action: string
+  disabled?: boolean
+  tooltip?: string
   subitems?: ContextMenuDropdownSubitem<T>[]
 }
 
@@ -207,6 +209,7 @@ export default function ContextMenuDropdown<T = string>({
       }
     } else if (focusedIndex >= 0 && focusedIndex < items.length) {
       const currentItem = items[focusedIndex]
+      if (currentItem?.disabled) return
       if (currentItem?.subitems) {
         toggleSubmenu(focusedIndex)
       } else {
@@ -314,6 +317,8 @@ export default function ContextMenuDropdown<T = string>({
   const contextMenuItems: ContextMenuItem<T>[] = items.map((item) => ({
     text: item.text,
     action: item.action,
+    disabled: item.disabled,
+    tooltip: item.tooltip,
     subitems: item.subitems?.map((subitem) => ({
       text: subitem.text,
       action: subitem.action,
