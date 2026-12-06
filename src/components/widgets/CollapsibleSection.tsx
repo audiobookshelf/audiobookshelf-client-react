@@ -126,7 +126,7 @@ export default function CollapsibleSection({
     [isExpanded]
   )
 
-  const countBadgeClasses = 'h-5 md:h-7 w-5 md:w-7 rounded-full bg-white/10 flex items-center justify-center shrink-0'
+  const countBadgeClasses = 'h-5 md:h-7 min-w-5 md:min-w-7 px-1.5 md:px-2 rounded-full bg-white/10 flex items-center justify-center shrink-0 whitespace-nowrap'
   const countAriaLabel = count !== undefined ? t('LabelItemsPlural', { count }) : ''
 
   return (
