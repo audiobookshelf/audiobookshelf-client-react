@@ -9,8 +9,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 /** One revalidate after library socket events have been quiet this long. */
 const REVALIDATE_QUIET_MS = 300
-/** Minimum delay after a revalidation finishes before another background revalidation runs. */
-const REVALIDATE_COOLDOWN_MS = 5000
+/** Backoff steps between background revalidations during sustained socket streams (e.g. bulk downloads or scans). */
+const REVALIDATE_COOLDOWN_STEPS_MS = [5000, 15000, 30000, 60000]
 
 function libraryIdsIn(data: unknown): string[] {
   if (!data || typeof data !== 'object') return []
@@ -47,15 +47,21 @@ export default function LibraryRouterRevalidator() {
   const deferredLibraryIdRef = useRef<string | null>(null)
   const inFlightRef = useRef(false)
   const lastRevalidateFinishedAtRef = useRef(0)
+  const cooldownStepRef = useRef(0)
+  const throttledBurstRef = useRef(false)
   const isMountedRef = useRef(true)
   const pathnameRef = useRef(pathname)
+
+  const getCurrentCooldownMs = useCallback(() => {
+    return REVALIDATE_COOLDOWN_STEPS_MS[Math.min(cooldownStepRef.current, REVALIDATE_COOLDOWN_STEPS_MS.length - 1)]
+  }, [])
 
   const getNextDelayMs = useCallback(() => {
     if (lastRevalidateFinishedAtRef.current === 0) return REVALIDATE_QUIET_MS
     const elapsed = Date.now() - lastRevalidateFinishedAtRef.current
-    const remainingCooldown = Math.max(0, REVALIDATE_COOLDOWN_MS - elapsed)
+    const remainingCooldown = Math.max(0, getCurrentCooldownMs() - elapsed)
     return Math.max(REVALIDATE_QUIET_MS, remainingCooldown)
-  }, [])
+  }, [getCurrentCooldownMs])
 
   const scheduleTimerRef = useRef<(delayMs: number) => void>(() => {})
 
@@ -69,17 +75,26 @@ export default function LibraryRouterRevalidator() {
         return
       }
       if (inFlightRef.current) {
+        throttledBurstRef.current = true
         pendingLibraryIdRef.current = nextLibraryId
         return
       }
       if (!bypassCooldown && lastRevalidateFinishedAtRef.current > 0) {
         const elapsed = Date.now() - lastRevalidateFinishedAtRef.current
-        if (elapsed < REVALIDATE_COOLDOWN_MS) {
+        if (elapsed < getCurrentCooldownMs()) {
+          throttledBurstRef.current = true
           pendingLibraryIdRef.current = nextLibraryId
           scheduleTimerRef.current(getNextDelayMs())
           return
         }
       }
+
+      if (bypassCooldown || !throttledBurstRef.current) {
+        cooldownStepRef.current = 0
+      } else {
+        cooldownStepRef.current = Math.min(cooldownStepRef.current + 1, REVALIDATE_COOLDOWN_STEPS_MS.length - 1)
+      }
+      throttledBurstRef.current = false
 
       deferredLibraryIdRef.current = null
       inFlightRef.current = true
@@ -96,7 +111,7 @@ export default function LibraryRouterRevalidator() {
           }
         })
     },
-    [getNextDelayMs]
+    [getCurrentCooldownMs, getNextDelayMs]
   )
 
   const flushPending = useCallback(
@@ -137,9 +152,12 @@ export default function LibraryRouterRevalidator() {
   const scheduleRevalidate = useCallback(
     (nextLibraryId: string) => {
       pendingLibraryIdRef.current = nextLibraryId
+      if (inFlightRef.current || (lastRevalidateFinishedAtRef.current > 0 && Date.now() - lastRevalidateFinishedAtRef.current < getCurrentCooldownMs())) {
+        throttledBurstRef.current = true
+      }
       scheduleTimer(getNextDelayMs())
     },
-    [getNextDelayMs, scheduleTimer]
+    [getCurrentCooldownMs, getNextDelayMs, scheduleTimer]
   )
 
   useEffect(() => {
