@@ -45,6 +45,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -206,6 +207,7 @@ function MediaCard(props: MediaCardProps) {
 
   const [isHovering, setIsHovering] = useState(false)
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
+  const [isNavigating, startNavigationTransition] = useTransition()
   const [cardFrameRef, setCardFrameRef] = useMergedRef<HTMLDivElement>(dragOptions?.cardActivatorRef)
 
   // Overlay children unmount when selection ends; mouseenter does not re-fire for a stationary pointer.
@@ -424,6 +426,8 @@ function MediaCard(props: MediaCardProps) {
     playerControls
   })
 
+  const isBusy = processing || isNavigating
+
   const performCardActivate = useCallback(() => {
     closeMoreMenu()
 
@@ -432,8 +436,10 @@ function MediaCard(props: MediaCardProps) {
       setBoundModal(<ViewEpisodeModal key={`view-episode-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
       return
     }
-    router.push(`/library/${libraryItem.libraryId}/item/${libraryItem.id}`)
-  }, [clearBoundModal, closeMoreMenu, entityIndex, episode, libraryItem, router, setBoundModal, shelfEntities])
+    startNavigationTransition(() => {
+      router.push(`/library/${libraryItem.libraryId}/item/${libraryItem.id}`)
+    })
+  }, [clearBoundModal, closeMoreMenu, entityIndex, episode, libraryItem, router, setBoundModal, shelfEntities, startNavigationTransition])
 
   const handleCardClick = useCallback(
     (event: MouseEvent) => {
@@ -461,7 +467,7 @@ function MediaCard(props: MediaCardProps) {
   const handleCardKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      if (processing || isDragOnlyOverlay(overlayMode)) return
+      if (isBusy || isDragOnlyOverlay(overlayMode)) return
       if (dragOptions?.overlayMode === 'drag') return
 
       if (isSpaceKey(event)) {
@@ -479,7 +485,7 @@ function MediaCard(props: MediaCardProps) {
         performCardActivate()
       }
     },
-    [dragOptions?.overlayMode, overlayMode, performCardActivate, processing]
+    [dragOptions?.overlayMode, isBusy, overlayMode, performCardActivate]
   )
 
   const handleCardFocus = useCallback(() => {
@@ -490,7 +496,7 @@ function MediaCard(props: MediaCardProps) {
 
   const handlePointerDown = useCallback(
     (event: PointerEvent) => {
-      if (!selectionSelectHandlerRef.current || !isCoarsePointer || processing || isSelectionMode) return
+      if (!selectionSelectHandlerRef.current || !isCoarsePointer || isBusy || isSelectionMode) return
 
       longPressTriggeredRef.current = false
       pointerStartRef.current = { x: event.clientX, y: event.clientY }
@@ -501,7 +507,7 @@ function MediaCard(props: MediaCardProps) {
         selectionSelectHandlerRef.current?.(createSyntheticSelectEvent(false))
       }, LONG_PRESS_MS)
     },
-    [clearLongPressTimer, isCoarsePointer, isSelectionMode, processing]
+    [clearLongPressTimer, isBusy, isCoarsePointer, isSelectionMode]
   )
 
   const handlePointerMove = useCallback(
@@ -522,12 +528,12 @@ function MediaCard(props: MediaCardProps) {
     pointerStartRef.current = null
   }, [clearLongPressTimer])
 
-  const navigateOnCardClick = !processing && !isDragOnlyOverlay(overlayMode)
+  const navigateOnCardClick = !isBusy && !isDragOnlyOverlay(overlayMode)
   const cardClickHandler = navigateOnCardClick || (isSelectionMode && hasSelectionHandler) ? handleCardClick : undefined
   const cardKeyDownHandler = navigateOnCardClick || hasSelectionHandler ? handleCardKeyDown : undefined
   const cardFocusHandler = hasSelectionHandler ? handleCardFocus : undefined
   const pointerHandlers =
-    hasSelectionHandler && isCoarsePointer && !processing
+    hasSelectionHandler && isCoarsePointer && !isBusy
       ? {
           onPointerDown: handlePointerDown,
           onPointerUp: handlePointerEnd,
@@ -606,7 +612,7 @@ function MediaCard(props: MediaCardProps) {
             isHovering={isHovering}
             isSelectionMode={isSelectionMode}
             selected={selected}
-            processing={processing || (playerLoadState === PlayerState.LOADING && isStreaming(libraryItem.id, episode?.id ?? null))}
+            processing={isBusy || (playerLoadState === PlayerState.LOADING && isStreaming(libraryItem.id, episode?.id ?? null))}
             isPending={isPending}
             isMoreMenuOpen={isMoreMenuOpen}
             showPlayButton={showPlayButton}
