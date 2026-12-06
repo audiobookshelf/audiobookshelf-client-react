@@ -56,8 +56,8 @@ export default function PodcastMediaCard(props: PodcastMediaCardProps) {
         return (
           <div
             cy-id="numEpisodesIncomplete"
-            className="shadow-modal-content absolute inset-e-[0.375em] top-[0.375em] z-10 flex items-center justify-center rounded-full bg-yellow-400 font-semibold text-black"
-            style={{ width: '1.25em', height: '1.25em' }}
+            className="shadow-modal-content absolute inset-e-[0.375em] top-[0.375em] z-10 flex items-center justify-center rounded-full bg-yellow-400 font-semibold whitespace-nowrap text-black"
+            style={{ minWidth: '1.25em', height: '1.25em', paddingInline: '0.3em' }}
           >
             <p style={{ fontSize: '0.8em' }} role="status" aria-label={t('AriaLabelNumberOfEpisodes')}>
               {numEpisodesIncomplete}
@@ -71,8 +71,8 @@ export default function PodcastMediaCard(props: PodcastMediaCardProps) {
         return (
           <div
             cy-id="numEpisodes"
-            className="shadow-modal-content absolute inset-e-[0.375em] top-[0.375em] z-10 flex items-center justify-center rounded-full bg-black/90 text-white"
-            style={{ width: '1.25em', height: '1.25em' }}
+            className="shadow-modal-content absolute inset-e-[0.375em] top-[0.375em] z-10 flex items-center justify-center rounded-full bg-black/90 whitespace-nowrap text-white"
+            style={{ minWidth: '1.25em', height: '1.25em', paddingInline: '0.3em' }}
           >
             <p style={{ fontSize: '0.8em' }} role="status" aria-label={t('AriaLabelNumberOfEpisodes')}>
               {numEpisodes}
