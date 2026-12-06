@@ -2,9 +2,11 @@ import { useUpdateEffect } from '@/hooks/useUpdateEffect'
 import { MediaProgress, PodcastEpisode } from '@/types/api'
 import { useEffect, useMemo, useState } from 'react'
 
+const episodeSortCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
 function compareSortValues(aVal: string | number, bVal: string | number): number {
   if (typeof aVal === 'number' && typeof bVal === 'number') return aVal - bVal
-  return String(aVal).localeCompare(String(bVal), undefined, { numeric: true, sensitivity: 'base' })
+  return episodeSortCollator.compare(String(aVal), String(bVal))
 }
 
 function episodeSortValue(episode: PodcastEpisode, key: string): string | number {
