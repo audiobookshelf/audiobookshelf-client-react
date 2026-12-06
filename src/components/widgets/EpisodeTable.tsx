@@ -346,7 +346,7 @@ export default function EpisodeTable({
           <div
             className={mergeClasses(
               'bg-foreground/10 flex shrink-0 items-center justify-center rounded-full font-mono whitespace-nowrap',
-              useCompactEpisodeCount ? 'h-5 px-2 text-xs' : isFiltered ? 'h-6 px-3 text-sm' : 'h-7 w-7 text-sm'
+              useCompactEpisodeCount ? 'h-5 px-2 text-xs' : isFiltered ? 'h-6 px-3 text-sm' : 'h-7 min-w-7 px-2 text-sm'
             )}
           >
             {episodeCountLabel}
