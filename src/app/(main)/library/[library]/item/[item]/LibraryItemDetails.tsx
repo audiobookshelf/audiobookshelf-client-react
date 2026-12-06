@@ -1,6 +1,7 @@
 'use client'
 
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { getEpisodeDuration } from '@/lib/episode'
 import { filterEncode } from '@/lib/filterUtils'
 import { formatDuration } from '@/lib/formatDuration'
 import { bytesPretty } from '@/lib/string'
@@ -57,7 +58,7 @@ function getLibraryItemDuration(libraryItem: BookLibraryItem | PodcastLibraryIte
   if (libraryItem.mediaType === 'book') {
     return (libraryItem.media as BookLibraryItem['media']).duration
   } else if (libraryItem.mediaType === 'podcast') {
-    return (libraryItem.media as PodcastLibraryItem['media']).episodes?.reduce((acc, episode) => acc + (episode.audioTrack?.duration || 0), 0)
+    return (libraryItem.media as PodcastLibraryItem['media']).episodes?.reduce((acc, episode) => acc + getEpisodeDuration(episode), 0)
   }
   return undefined
 }

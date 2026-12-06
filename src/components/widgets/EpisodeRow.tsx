@@ -150,7 +150,9 @@ export default function EpisodeRow({
 
   const publishedDate = episode.publishedAt ? formatJsDate(new Date(episode.publishedAt), dateFormat) : ''
 
-  const descriptionHtml = sanitizeEpisodeDescriptionHtml(episode.subtitle || episode.description || '')
+  const descriptionHtml = useMemo(() => sanitizeEpisodeDescriptionHtml(episode.subtitle || episode.description || ''), [episode.subtitle, episode.description])
+
+  const chapterCount = episode.numChapters ?? episode.chapters?.length ?? 0
 
   const handleRowClick = () => {
     onView(episode)
@@ -203,9 +205,7 @@ export default function EpisodeRow({
                 <div className="flex w-full max-w-xl min-w-0 items-center gap-x-3 overflow-hidden pr-12">
                   {episode.season && <p className="text-foreground-muted shrink-0 text-sm">{t('LabelSeasonNumber', { 0: episode.season })}</p>}
                   {episode.episode && <p className="text-foreground-muted shrink-0 text-sm">{t('LabelEpisodeNumber', { 0: episode.episode })}</p>}
-                  {!!episode.chapters?.length && (
-                    <p className="text-foreground-muted shrink-0 text-sm">{t('LabelChapterCount', { 0: episode.chapters.length })}</p>
-                  )}
+                  {chapterCount > 0 && <p className="text-foreground-muted shrink-0 text-sm">{t('LabelChapterCount', { 0: chapterCount })}</p>}
                   {publishedDate && (
                     <p className="text-foreground-muted shrink-0 text-sm">
                       <span className="sm:hidden">{publishedDate}</span>

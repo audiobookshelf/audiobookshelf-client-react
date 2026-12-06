@@ -1,4 +1,5 @@
 import { getData } from '@/lib/api'
+import { trimLibraryItemForItemPage } from '@/lib/episode'
 import { getLibraryItemOrNotFound } from '@/lib/notFound'
 import { namedPageMetadata } from '@/lib/pageMetadata'
 import { BookLibraryItem, PodcastLibraryItem } from '@/types/api'
@@ -15,10 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ item: str
 export default async function ItemPage({ params }: { params: Promise<{ item: string; library: string }> }) {
   const { item: itemId } = await params
   const [libraryItem] = await getData(getLibraryItemOrNotFound(itemId, true, 'downloads,rssfeed,share'))
+  const trimmedItem = trimLibraryItemForItemPage(libraryItem)
 
   return (
     <div className="w-full">
-      <LibraryItemClient libraryItem={libraryItem as BookLibraryItem | PodcastLibraryItem} />
+      <LibraryItemClient libraryItem={trimmedItem as BookLibraryItem | PodcastLibraryItem} />
     </div>
   )
 }
