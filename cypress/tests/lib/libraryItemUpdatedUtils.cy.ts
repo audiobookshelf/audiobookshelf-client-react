@@ -85,10 +85,7 @@ describe('mergeLibraryItemUpdate', () => {
         label: 'Newest Episodes',
         labelStringKey: 'HeaderNewestEpisodes',
         type: 'episode',
-        entities: [
-          makeMinifiedPodcast({ recentEpisode: keptEpisode }),
-          makeMinifiedPodcast({ recentEpisode: removedEpisode })
-        ],
+        entities: [makeMinifiedPodcast({ recentEpisode: keptEpisode }), makeMinifiedPodcast({ recentEpisode: removedEpisode })],
         total: 2
       }
     ]
@@ -101,5 +98,66 @@ describe('mergeLibraryItemUpdate', () => {
     expect(entities[0].recentEpisode?.id).to.equal('ep-1')
     expect(entities[0].media.numEpisodes).to.equal(2)
     expect(entities[0].media.episodes).to.equal(undefined)
+  })
+
+  it('keeps recentEpisode when a minified podcast update omits episodes', () => {
+    const episode = { id: 'ep-1', addedAt: 1500 } as PodcastEpisode
+    const shelves: PersonalizedShelf[] = [
+      {
+        id: 'newest-episodes',
+        label: 'Newest Episodes',
+        labelStringKey: 'HeaderNewestEpisodes',
+        type: 'episode',
+        entities: [makeMinifiedPodcast({ recentEpisode: episode })],
+        total: 1
+      }
+    ]
+
+    const updated = makeMinifiedPodcast({ updatedAt: 2000 })
+    const nextShelves = applyLibraryItemUpdateToShelves(shelves, updated)
+    const entities = nextShelves[0].entities as PodcastLibraryItem[]
+
+    expect(entities).to.have.length(1)
+    expect(entities[0].recentEpisode?.id).to.equal('ep-1')
+  })
+
+  it('ignores stale item_updated payloads older than existing updatedAt', () => {
+    const episode = { id: 'ep-new', addedAt: 3000 } as PodcastEpisode
+    const shelves: PersonalizedShelf[] = [
+      {
+        id: 'newest-episodes',
+        label: 'Newest Episodes',
+        labelStringKey: 'HeaderNewestEpisodes',
+        type: 'episode',
+        entities: [makeMinifiedPodcast({ updatedAt: 3000, recentEpisode: episode })],
+        total: 1
+      }
+    ]
+
+    const staleUpdate = makeExpandedPodcast(['ep-old'])
+    const nextShelves = applyLibraryItemUpdateToShelves(shelves, staleUpdate)
+
+    expect(nextShelves).to.equal(shelves)
+  })
+
+  it('keeps recentEpisode when an expanded update predates recentEpisode.addedAt', () => {
+    const episode = { id: 'ep-new', addedAt: 2500 } as PodcastEpisode
+    const shelves: PersonalizedShelf[] = [
+      {
+        id: 'newest-episodes',
+        label: 'Newest Episodes',
+        labelStringKey: 'HeaderNewestEpisodes',
+        type: 'episode',
+        entities: [makeMinifiedPodcast({ updatedAt: 1000, recentEpisode: episode })],
+        total: 1
+      }
+    ]
+
+    const laggingUpdate = makeExpandedPodcast(['ep-old']) // updatedAt: 2000 < addedAt: 2500
+    const nextShelves = applyLibraryItemUpdateToShelves(shelves, laggingUpdate)
+    const entities = nextShelves[0].entities as PodcastLibraryItem[]
+
+    expect(entities).to.have.length(1)
+    expect(entities[0].recentEpisode?.id).to.equal('ep-new')
   })
 })

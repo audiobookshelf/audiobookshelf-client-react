@@ -9,7 +9,11 @@ function resolveRecentEpisodeAfterUpdate(existing: LibraryItem, updated: Library
   if (!isPodcastMedia(updated.media)) return recentEpisode
 
   const episodes = updated.media.episodes
-  if (!episodes?.some((episode) => episode.id === recentEpisode.id)) return undefined
+  // Minified updates omit `episodes`; keep the existing episode card instead of treating it as deleted.
+  if (episodes === undefined) return recentEpisode
+  // Ignore updates generated before this episode was added (e.g. lagging socket events during bulk downloads).
+  if (recentEpisode.addedAt && updated.updatedAt < recentEpisode.addedAt) return recentEpisode
+  if (!episodes.some((episode) => episode.id === recentEpisode.id)) return undefined
 
   return recentEpisode
 }
@@ -60,6 +64,8 @@ function stripExpandedLibraryFilesIfMinified(existing: LibraryItem, updated: Lib
 
 /** Preserve client-only fields when merging a socket `item_updated` payload. */
 export function mergeLibraryItemUpdate(existing: LibraryItem, updated: LibraryItem): LibraryItem {
+  if (updated.updatedAt < existing.updatedAt) return existing
+
   let merged: LibraryItem = {
     ...updated,
     rssFeed: existing.rssFeed,
@@ -76,8 +82,10 @@ export function applyLibraryItemUpdateToList(items: LibraryItem[], updatedItem: 
   let changed = false
   const nextItems = items.map((item) => {
     if (item.id !== updatedItem.id) return item
+    const merged = mergeLibraryItemUpdate(item, updatedItem)
+    if (merged === item) return item
     changed = true
-    return mergeLibraryItemUpdate(item, updatedItem)
+    return merged
   })
   return changed ? nextItems : items
 }
@@ -86,10 +94,12 @@ export function applyLibraryItemUpdateToPlaylistItems(items: PlaylistItem[], upd
   let changed = false
   const nextItems = items.map((item) => {
     if (item.libraryItemId !== updatedItem.id) return item
+    const merged = mergeLibraryItemUpdate(item.libraryItem, updatedItem)
+    if (merged === item.libraryItem) return item
     changed = true
     return {
       ...item,
-      libraryItem: mergeLibraryItemUpdate(item.libraryItem, updatedItem)
+      libraryItem: merged
     }
   })
   return changed ? nextItems : items
@@ -102,8 +112,9 @@ export function applyLibraryItemUpdateToShelves(shelves: PersonalizedShelf[], up
       let entityChanged = false
       const nextEntities = (shelf.entities as LibraryItem[]).flatMap((entity) => {
         if (entity.id !== updatedItem.id) return [entity]
-        entityChanged = true
         const merged = mergeLibraryItemUpdate(entity, updatedItem)
+        if (merged === entity) return [entity]
+        entityChanged = true
         if (shelf.type === 'episode' && !merged.recentEpisode) return []
         return [merged]
       })
@@ -121,8 +132,10 @@ export function applyLibraryItemUpdateToShelves(shelves: PersonalizedShelf[], up
         let bookChanged = false
         const nextBooks = books.map((book) => {
           if (book.id !== updatedItem.id) return book
+          const merged = mergeLibraryItemUpdate(book, updatedItem)
+          if (merged === book) return book
           bookChanged = true
-          return mergeLibraryItemUpdate(book, updatedItem)
+          return merged
         })
         if (!bookChanged) return series
         entityChanged = true
