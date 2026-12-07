@@ -115,7 +115,7 @@ describe('<ExpandableHtml />', () => {
     cy.contains('Read more').should('be.visible')
 
     // Click the link
-    cy.get('#test-link').click()
+    cy.contains('a', 'Link').click()
 
     // Should stay clamped (Read more still visible)
     cy.contains('Read more').should('be.visible')

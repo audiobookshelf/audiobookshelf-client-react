@@ -135,7 +135,7 @@ describe('<ContextMenuDropdown />', () => {
     )
     cy.get('button').click()
     cy.get('[role="menu"]').should('be.visible')
-    cy.get('html').click()
+    cy.get('html').click({ force: true })
     cy.get('[role="menu"]').should('not.exist')
   })
 
