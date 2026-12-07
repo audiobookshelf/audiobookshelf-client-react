@@ -1,3 +1,4 @@
+import { closePlaybackSession, startPlaybackSession, syncPlaybackSession } from '@/app/actions/playbackActions'
 import { subscribeCastSessionActive } from '@/contexts/ChromecastContext'
 import { useSocketEvent } from '@/contexts/SocketContext'
 import { usePlaybackSession, type StartSessionOptions } from '@/hooks/usePlaybackSession'
@@ -12,6 +13,9 @@ import { computeTranscodePercentReady } from '@/lib/player/streamProgressUtils'
 import type { Chapter, LibraryItem, PlaybackSession, PlayMethod, StreamProgressPayload } from '@/types/api'
 import { isBookMedia, PlayerState } from '@/types/api'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+// Module-level so the reference is stable across renders
+const playbackActions = { startPlaybackSession, syncPlaybackSession, closePlaybackSession }
 
 type PlayerBackend = LocalAudioPlayer | CastPlayer
 type PlayerKind = 'local' | 'cast'
@@ -127,6 +131,8 @@ export interface PlayerHandlerControls {
   closePlayer: (localOnly?: boolean) => Promise<void>
   /** Read playback time from the player instance (for handlers without tick subscriptions). */
   getCurrentTime: () => number
+  /** True if this client itself asked the server to close that session (so a `user_session_closed` for it is just an echo) */
+  wasSessionClosedLocally: (sessionId: string) => boolean
 }
 
 export interface PlayerHandler {
@@ -220,6 +226,10 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const audioTracksRef = useRef<AudioTrack[]>([])
   const libraryItemRef = useRef<LibraryItem | null>(null)
   const episodeIdRef = useRef<string | null>(null)
+  // Incremented by every operation that replaces or tears down the current playback (load, switchPlayer,
+  // transcode retry, closePlayer). Each one awaits closeSession before touching the refs and player, and
+  // must give up if a newer operation started in the meantime.
+  const playRequestRef = useRef(0)
 
   // Refs for values needed in callbacks (to avoid stale closures)
   const playbackRateRef = useRef(settings.playbackRate)
@@ -272,7 +282,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     setPlayerState(PlayerState.ERROR)
   }, [])
 
-  const { startSession, closeSession, syncProgress, startSyncInterval, stopSyncInterval, getSessionId } = usePlaybackSession({
+  const { startSession, closeSession, syncProgress, startSyncInterval, stopSyncInterval, getSessionId, wasClosedLocally } = usePlaybackSession({
+    actions: playbackActions,
     onSessionReady: handleSessionReady,
     onError: handleSessionError
   })
@@ -340,6 +351,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     if (isHlsTranscodeRef.current || isRetryingTranscodeRef.current) return
 
     isRetryingTranscodeRef.current = true
+    const request = ++playRequestRef.current
 
     try {
       console.log('[usePlayerHandler] Audio player error switching to HLS stream')
@@ -350,6 +362,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       if (getSessionId()) {
         await closeSession(() => resumeTime)
       }
+      if (request !== playRequestRef.current) return
 
       setPlayerState(PlayerState.LOADING)
 
@@ -450,6 +463,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       const item = libraryItemRef.current
       if (!item) return
 
+      const request = ++playRequestRef.current
       const resumeTime = playerRef.current?.getCurrentTime() ?? 0
       const episodeId = episodeIdRef.current
 
@@ -457,6 +471,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       if (getSessionId()) {
         await closeSession(() => playerRef.current?.getCurrentTime() ?? resumeTime)
       }
+      if (request !== playRequestRef.current) return
 
       playerRef.current?.destroy()
       playerRef.current = null
@@ -493,6 +508,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
   const load = useCallback(
     async (libraryItem: LibraryItem, episodeId?: string | null, startTimeOverride?: number) => {
+      const request = ++playRequestRef.current
+
       // Enter LOADING before closing the previous session so UI does not keep
       // showing PLAYING for the newly selected item while closeSession awaits.
       playerStateRef.current = PlayerState.LOADING
@@ -503,6 +520,9 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
         stopSyncInterval()
         await closeSession(() => playerRef.current?.getCurrentTime() ?? 0)
       }
+
+      // A newer load (or a close) started while the old session was closing: it owns the player now
+      if (request !== playRequestRef.current) return
 
       // Store reference to library item
       libraryItemRef.current = libraryItem
@@ -613,6 +633,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
   const closePlayer = useCallback(async (localOnly = false) => {
     const savedTime = playerRef.current?.getCurrentTime() ?? currentTimeRef.current
+    playRequestRef.current++ // cancels a load that is still waiting for the old session to close
     stopPlaybackImmediately()
     await closeSession(localOnly ? undefined : () => savedTime, localOnly)
 
@@ -664,7 +685,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       updateSettings,
       stopPlaybackImmediately,
       closePlayer,
-      getCurrentTime
+      getCurrentTime,
+      wasSessionClosedLocally: wasClosedLocally
     }),
     [
       load,
@@ -682,7 +704,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       updateSettings,
       stopPlaybackImmediately,
       closePlayer,
-      getCurrentTime
+      getCurrentTime,
+      wasClosedLocally
     ]
   )
 

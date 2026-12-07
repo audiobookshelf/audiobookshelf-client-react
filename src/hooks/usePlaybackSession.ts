@@ -1,4 +1,4 @@
-import { closePlaybackSession, startPlaybackSession, syncPlaybackSession } from '@/app/actions/playbackActions'
+import type { closePlaybackSession, startPlaybackSession, syncPlaybackSession } from '@/app/actions/playbackActions'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { ApiError } from '@/lib/apiErrors'
@@ -23,7 +23,19 @@ function getDeviceId(): string {
   return deviceId
 }
 
+/**
+ * Server calls the hook depends on. They are passed in (not imported) so the hook can be tested
+ * without a Next server, and so tests can control when each request resolves.
+ */
+export interface PlaybackSessionActions {
+  startPlaybackSession: typeof startPlaybackSession
+  syncPlaybackSession: typeof syncPlaybackSession
+  closePlaybackSession: typeof closePlaybackSession
+}
+
 interface UsePlaybackSessionOptions {
+  /** Server actions to use. Must be a stable reference (module constant), or the callbacks below are recreated every render */
+  actions: PlaybackSessionActions
   /** Callback when session is ready */
   onSessionReady?: (session: PlaybackSession, audioTracks: AudioTrack[], isHlsTranscode: boolean) => void
   /** Callback on session error */
@@ -57,19 +69,27 @@ interface UsePlaybackSessionReturn {
   stopSyncInterval: () => void
   /** Get the current session ID */
   getSessionId: () => string | null
+  /** True if this client itself asked the server to close that session */
+  wasClosedLocally: (sessionId: string) => boolean
 }
 
 /**
  * Hook for managing playback sessions with the server
  * Handles session lifecycle: start, sync progress, and close
  */
-export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): UsePlaybackSessionReturn {
-  const { onSessionReady, onError } = options
+export function usePlaybackSession(options: UsePlaybackSessionOptions): UsePlaybackSessionReturn {
+  const { onSessionReady, onError, actions } = options
   const { showToast, removeToast } = useGlobalToast()
   const t = useTypeSafeTranslations()
 
   // Session state (using refs to avoid re-renders on internal state changes)
   const sessionRef = useRef<PlaybackSession | null>(null)
+  // Incremented by every startSession and closeSession call. A start whose number is no longer
+  // current when the server answers has been superseded (or the session was closed meanwhile).
+  const startGenRef = useRef(0)
+  // Sessions this client asked the server to close. The server echoes a `user_session_closed` event to
+  // every socket of the user, including ours, and that echo must not be mistaken for an outside close.
+  const locallyClosedIdsRef = useRef(new Set<string>())
   const lastSyncTimeRef = useRef(0)
   const listeningTimeSinceSync = useRef(0)
   const failedSyncsRef = useRef(0)
@@ -88,6 +108,14 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
     return sessionRef.current?.id ?? null
   }, [])
 
+  const markClosedLocally = useCallback((sessionId: string) => {
+    const ids = locallyClosedIdsRef.current
+    ids.add(sessionId)
+    if (ids.size > 20) ids.delete(ids.values().next().value as string) // only recent ids matter
+  }, [])
+
+  const wasClosedLocally = useCallback((sessionId: string) => locallyClosedIdsRef.current.has(sessionId), [])
+
   /**
    * Start a new playback session
    */
@@ -99,6 +127,9 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
       startTimeOverride?: number,
       options: StartSessionOptions = {}
     ): Promise<PlaybackSession | null> => {
+      const startGen = ++startGenRef.current
+      const isSuperseded = () => startGen !== startGenRef.current
+
       try {
         const payload: StartSessionPayload = {
           deviceInfo: {
@@ -111,7 +142,20 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
           forceDirectPlay: options.forceDirectPlay ?? false
         }
 
-        const session = await startPlaybackSession(libraryItem.id, payload, episodeId)
+        const session = await actions.startPlaybackSession(libraryItem.id, payload, episodeId)
+
+        // A newer start (or a close) happened while we were waiting. The server has already
+        // created this session, so close it, and leave all state to the newer request.
+        if (isSuperseded()) {
+          if (session) {
+            markClosedLocally(session.id)
+            actions.closePlaybackSession(session.id, null).catch((error) => {
+              if (error instanceof ApiError && error.status === 404) return
+              console.error('[usePlaybackSession] Failed to close superseded session:', error)
+            })
+          }
+          return null
+        }
 
         if (!session) {
           throw new Error('Failed to start playback session')
@@ -145,11 +189,13 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
         return session
       } catch (error) {
         console.error('[usePlaybackSession] Failed to start session:', error)
+        // A superseded request failing must not put the player into the error state for the newer one
+        if (isSuperseded()) return null
         onError?.(error instanceof Error ? error : new Error('Unknown error'))
         return null
       }
     },
-    [dismissSyncFailureToast, onSessionReady, onError]
+    [actions, dismissSyncFailureToast, markClosedLocally, onSessionReady, onError]
   )
 
   /**
@@ -169,7 +215,7 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
       listeningTimeSinceSync.current = 0
 
       try {
-        await syncPlaybackSession(session.id, {
+        await actions.syncPlaybackSession(session.id, {
           currentTime,
           timeListened
         })
@@ -191,7 +237,7 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
         }
       }
     },
-    [dismissSyncFailureToast, showToast, t]
+    [actions, dismissSyncFailureToast, showToast, t]
   )
 
   /**
@@ -243,6 +289,8 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
    */
   const closeSession = useCallback(
     async (getCurrentTime?: () => number, localOnly = false) => {
+      // Invalidate any start still waiting on the server (it has no sessionRef yet, so this must come first)
+      startGenRef.current++
       stopSyncInterval()
 
       const session = sessionRef.current
@@ -263,7 +311,8 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
           }
         }
 
-        await closePlaybackSession(session.id, syncData)
+        markClosedLocally(session.id)
+        await actions.closePlaybackSession(session.id, syncData)
       } catch (error) {
         // Session may already be closed when switching queue items quickly
         if (error instanceof ApiError && error.status === 404) return
@@ -275,10 +324,11 @@ export function usePlaybackSession(options: UsePlaybackSessionOptions = {}): Use
         dismissSyncFailureToast()
       }
     },
-    [dismissSyncFailureToast, stopSyncInterval]
+    [actions, dismissSyncFailureToast, markClosedLocally, stopSyncInterval]
   )
 
   return {
+    wasClosedLocally,
     startSession,
     syncProgress,
     closeSession,
