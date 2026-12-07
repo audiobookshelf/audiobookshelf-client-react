@@ -96,7 +96,7 @@ export function useMediaCardActions({
   const { library, refetchFilterDataSilently } = useLibrary()
   const { openEreader } = useEreader()
   const { showToast } = useGlobalToast()
-  const { addItemToQueue, removeItemFromQueue, playItem } = useMediaContext()
+  const { addItemToQueue, removeItemFromQueue, playItem, beginPlayRequest } = useMediaContext()
   const { downloadFile, showMoreInfo, audioFileToShow, closeMoreInfo } = useLibraryFileActions(libraryItem.id)
   const [processing, setProcessing] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -121,11 +121,16 @@ export function useMediaCardActions({
       return
     }
 
+    const isCurrentRequest = beginPlayRequest()
+
     try {
       setProcessing(true)
 
       // Fetch the full library item via server action
       const fullLibraryItem = await getExpandedLibraryItemAction(libraryItem.id)
+
+      // The user asked to play something else while we were fetching
+      if (!isCurrentRequest()) return
 
       const queueItems = []
 
@@ -167,7 +172,7 @@ export function useMediaCardActions({
     } finally {
       setProcessing(false)
     }
-  }, [author, episode, isStreaming, libraryItem, media, playItem, playerControls, showToast, t, title])
+  }, [author, beginPlayRequest, episode, isStreaming, libraryItem, media, playItem, playerControls, showToast, t, title])
 
   const handleReadEBook = useCallback(() => {
     if (!isBookMedia(media)) return

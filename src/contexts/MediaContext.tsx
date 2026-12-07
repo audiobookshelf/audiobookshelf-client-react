@@ -50,6 +50,12 @@ interface MediaContextValue {
 
   // Main play function
   playItem: (params: { libraryItem: LibraryItem; episodeId?: string | null; startTime?: number; queueItems?: PlayerQueueItem[] }) => Promise<void>
+  /**
+   * Call when the user asks to play something, BEFORE fetching what is needed to play it.
+   * The returned function tells you, after the fetch, whether you are still the latest request.
+   * If it returns false, the user has asked for something else since: do not call playItem.
+   */
+  beginPlayRequest: () => () => boolean
   playQueueItemAtIndex: (index: number) => Promise<void>
   playNextInQueue: () => Promise<void>
   playPreviousInQueue: () => Promise<void>
@@ -121,6 +127,8 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
   streamEpisodeIdRef.current = streamEpisodeId
   const playerQueueAutoPlayRef = useRef(playerQueueAutoPlay)
   playerQueueAutoPlayRef.current = playerQueueAutoPlay
+  // Counts play requests in the order the user made them (see beginPlayRequest)
+  const playRequestRef = useRef(0)
 
   const { isCasting } = useChromecast()
   const { state: playerHandlerState, controls: playerControls, setOnPlaybackFinished } = usePlayerHandler({ isCasting })
@@ -292,6 +300,9 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
         }
       }
       if (sessionId !== playbackSessionIdRef.current) return
+      // The server tells every socket of the user about a close, including the one that asked for it
+      // (e.g. load() closing the previous book). That echo must not tear down the playback now starting.
+      if (playerControls.wasSessionClosedLocally(sessionId)) return
 
       void playerControls.closePlayer(true).finally(() => {
         setStreamLibraryItem(null)
@@ -309,6 +320,11 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
   // Main Play Function
   // ============================================================================
 
+  const beginPlayRequest = useCallback(() => {
+    const request = ++playRequestRef.current
+    return () => request === playRequestRef.current
+  }, [])
+
   const playItem = useCallback(
     async ({
       libraryItem,
@@ -321,6 +337,9 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
       startTime?: number
       queueItems?: PlayerQueueItem[]
     }) => {
+      // A direct play also supersedes any request still fetching its item
+      playRequestRef.current++
+
       // Set stream state
       setStreamLibraryItem(libraryItem)
       setStreamEpisodeId(episodeId)
@@ -334,8 +353,10 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
   const playQueueItem = useCallback(
     async (item: PlayerQueueItem, queueItems: PlayerQueueItem[]) => {
+      const isCurrentRequest = beginPlayRequest()
       try {
         const libraryItem = await getExpandedLibraryItemAction(item.libraryItemId)
+        if (!isCurrentRequest()) return
         await playItem({
           libraryItem,
           episodeId: item.episodeId,
@@ -345,7 +366,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
         console.error('[MediaContext] Failed to play queue item', item, error)
       }
     },
-    [playItem]
+    [beginPlayRequest, playItem]
   )
 
   const removeItemFromQueue = useCallback(
@@ -468,6 +489,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
       // Main play function
       playItem,
+      beginPlayRequest,
       playQueueItemAtIndex,
       playNextInQueue,
       playPreviousInQueue,
@@ -495,6 +517,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
       addItemToQueue,
       removeItemFromQueue,
       playItem,
+      beginPlayRequest,
       playQueueItemAtIndex,
       playNextInQueue,
       playPreviousInQueue,
