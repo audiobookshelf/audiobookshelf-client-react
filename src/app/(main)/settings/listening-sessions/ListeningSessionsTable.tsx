@@ -45,7 +45,7 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
   const t = useTypeSafeTranslations()
   const { serverSettings } = useUser()
   const { showToast } = useGlobalToast()
-  const { playItem } = useMediaContext()
+  const { playItem, beginPlayRequest } = useMediaContext()
 
   const [loading, setLoading] = useState(false)
   const [deletingSessions, setDeletingSessions] = useState(false)
@@ -238,9 +238,18 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
     setStartingPlayback(true)
 
+    const isCurrentRequest = beginPlayRequest()
+
     try {
       const session = resumePlaybackSession
       const libraryItem = await getExpandedLibraryItemAction(session.libraryItemId)
+
+      // The user asked to play something else while we were fetching: drop this request and close the prompt
+      if (!isCurrentRequest()) {
+        setShowResumePlaybackPrompt(false)
+        setResumePlaybackSession(null)
+        return
+      }
 
       let queueItem: PlayerQueueItem
 
