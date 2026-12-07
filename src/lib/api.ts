@@ -289,10 +289,6 @@ export async function refreshSessionWithToken(refreshToken: string): Promise<Ses
   }
 }
 
-export async function getAccessToken() {
-  return (await cookies()).get('access_token')?.value || null
-}
-
 export async function persistAccessTokenInCookies(accessToken: string) {
   const cookieStore = await cookies()
   const refreshToken = cookieStore.get('refresh_token')?.value ?? null
