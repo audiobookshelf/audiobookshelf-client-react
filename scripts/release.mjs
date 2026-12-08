@@ -193,18 +193,17 @@ function editReleaseNotes(draft, tag) {
   }
 
   const tmpPath = path.join(os.tmpdir(), `release-notes-${tag}-${process.pid}.md`)
-  const header = `<!--\nRelease notes for ${tag}. Save and close this file to continue.\nDelete all content (or leave only comments) to abort the release.\n-->\n\n`
-  fs.writeFileSync(tmpPath, `${header}${draft}\n`, 'utf8')
+  const header = `<!--\nRelease notes for ${tag}. Save and close this file to continue.\nDelete everything below this comment to abort the release.\n-->`
+  fs.writeFileSync(tmpPath, `${header}\n\n${draft}\n`, 'utf8')
 
   try {
     const result = spawnSync(`${editor} "${tmpPath}"`, { cwd: root, stdio: 'inherit', shell: true })
     if (result.error) fail(`Failed to launch editor (${editor}): ${result.error.message}`)
     if (result.status !== 0) fail(`Editor exited with status ${result.status}. Aborting release.`)
 
-    const edited = fs
-      .readFileSync(tmpPath, 'utf8')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .trim()
+    // Remove only the instructions header written above; everything else is kept as typed.
+    const content = fs.readFileSync(tmpPath, 'utf8').replace(/\r\n/g, '\n').trim()
+    const edited = (content.startsWith(header) ? content.slice(header.length) : content).trim()
     if (!edited) fail('Release notes are empty. Aborting release.')
     return edited
   } finally {
