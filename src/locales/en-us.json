@@ -707,6 +707,8 @@
   "LabelSettingsChromecastSupportHelp": "Enabling this will add a cast button to the app toolbar. Use it to play media on your Chromecast devices.",
   "LabelSettingsDateFormat": "Date Format",
   "LabelSettingsEnableWatcher": "Automatically scan libraries for changes",
+  "LabelSettingsEbooksOnly": "Ebooks only",
+  "LabelSettingsEbooksOnlyHelp": "Enabling this setting will ignore audio files unless they are inside an ebook folder, where they will be kept as supplementary files.",
   "LabelSettingsEnableWatcherForLibrary": "Automatically scan library for changes",
   "LabelSettingsEnableWatcherHelp": "Enables the automatic adding/updating of items when file changes are detected. *Requires server restart",
   "LabelSettingsEpubsAllowScriptedContent": "Allow scripted content in epubs",
