@@ -309,11 +309,21 @@ export interface LibraryItemRemovedPayload {
   libraryId: string
 }
 
-/** Payload for the `episode_added` socket event (expanded episode with nested library item). */
-export interface EpisodeAddedPayload {
+/**
+ * Payload for the v3 `episode_added` socket event: the expanded episode, its library id, and the episode's new library file.
+ * Item-level changes (numEpisodes, size, ...) arrive in the minified `item_updated` sent before it.
+ */
+export interface EpisodeAddedPayload extends PodcastEpisode {
+  libraryId: string
+  libraryFile: LibraryFile
+}
+
+/** Payload for the v3 `episode_removed` socket event (e.g. auto-download removing the oldest episode for maxEpisodesToKeep). */
+export interface EpisodeRemovedPayload {
   id: string
-  libraryItemId?: string
-  libraryItem?: LibraryItem
+  libraryItemId: string
+  libraryId: string
+  libraryFileIno: string
 }
 
 /** Payload for the `stream_progress` socket event (HLS transcode buffer on server). */

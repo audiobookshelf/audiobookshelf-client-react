@@ -8,7 +8,7 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { usePlayerHandler, type PlayerHandlerControls, type PlayerHandlerState } from '@/hooks/usePlayerHandler'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { startViewTransition } from '@/lib/startViewTransition'
-import { isPodcastLibraryItem, LibraryItem, LibraryItemRemovedPayload, PlayerState } from '@/types/api'
+import { EpisodeRemovedPayload, isPodcastLibraryItem, LibraryItem, LibraryItemRemovedPayload, PlayerState } from '@/types/api'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -227,6 +227,11 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     setPlayerQueueItems((prev) => pruneQueueItems(prev, (item) => item.libraryItemId === payload.id))
   }, [])
 
+  // v3 episode downloads report removed episodes (maxEpisodesToKeep) with `episode_removed` instead of an expanded `item_updated`
+  const handleEpisodeRemoved = useCallback((payload: EpisodeRemovedPayload) => {
+    setPlayerQueueItems((prev) => pruneQueueItems(prev, (item) => item.libraryItemId === payload.libraryItemId && item.episodeId === payload.id))
+  }, [])
+
   const handleLibraryItemsUpdated = useCallback((updatedItems: LibraryItem[]) => {
     setPlayerQueueItems((prev) => {
       if (prev.length === 0) return prev
@@ -256,6 +261,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
   )
 
   useSocketEvent<LibraryItemRemovedPayload>('item_removed', handleLibraryItemRemoved, [handleLibraryItemRemoved])
+  useSocketEvent<EpisodeRemovedPayload>('episode_removed', handleEpisodeRemoved, [handleEpisodeRemoved])
   useSocketEvent<LibraryItem>('item_updated', handleLibraryItemUpdated, [handleLibraryItemUpdated])
   useSocketEvent<LibraryItem[]>('items_updated', handleLibraryItemsUpdated, [handleLibraryItemsUpdated])
 

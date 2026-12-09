@@ -1,5 +1,5 @@
 import { prunePersonalizedShelves } from '@/lib/personalizedShelfUtils'
-import type { LibraryItem, PersonalizedShelf, PlaylistItem, Series } from '@/types/api'
+import type { EpisodeAddedPayload, EpisodeRemovedPayload, LibraryItem, PersonalizedShelf, PlaylistItem, Series } from '@/types/api'
 import { isBookLibraryItem, isPersonalizedSeriesRef, isPodcastMedia } from '@/types/api'
 
 function resolveRecentEpisodeAfterUpdate(existing: LibraryItem, updated: LibraryItem) {
@@ -88,6 +88,47 @@ export function mergeLibraryItemUpdate(existing: LibraryItem, updated: LibraryIt
   merged = mergeLibraryFilesUpdate(existing, merged)
   merged = mergePodcastMediaUpdate(existing, merged)
   return preserveShelfSeriesRef(existing, merged)
+}
+
+/**
+ * Adds the episode and its library file from a v3 `episode_added` payload to an expanded podcast item.
+ * Minified items (no `episodes` / `libraryFiles`) and episodes or files already present are left unchanged.
+ */
+export function applyEpisodeAddedToLibraryItem(item: LibraryItem, payload: EpisodeAddedPayload): LibraryItem {
+  if (item.id !== payload.libraryItemId || !isPodcastMedia(item.media)) return item
+  // Strip the socket-only fields so the stored episode has the same shape as the others
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { libraryId, libraryFile, ...episode } = payload
+
+  let next = item
+  const episodes = item.media.episodes
+  if (episodes && !episodes.some((e) => e.id === episode.id)) {
+    next = { ...next, media: { ...item.media, episodes: [...episodes, episode] } }
+  }
+  const libraryFiles = item.libraryFiles
+  if (libraryFiles && !libraryFiles.some((lf) => lf.ino === libraryFile.ino)) {
+    next = { ...next, libraryFiles: [...libraryFiles, libraryFile] }
+  }
+  return next
+}
+
+/**
+ * Removes the episode and its library file named by a v3 `episode_removed` payload from an expanded podcast item.
+ * Minified items and items without that episode or file are left unchanged.
+ */
+export function applyEpisodeRemovedToLibraryItem(item: LibraryItem, payload: EpisodeRemovedPayload): LibraryItem {
+  if (item.id !== payload.libraryItemId || !isPodcastMedia(item.media)) return item
+
+  let next = item
+  const episodes = item.media.episodes
+  if (episodes?.some((e) => e.id === payload.id)) {
+    next = { ...next, media: { ...item.media, episodes: episodes.filter((e) => e.id !== payload.id) } }
+  }
+  const libraryFiles = item.libraryFiles
+  if (libraryFiles?.some((lf) => lf.ino === payload.libraryFileIno)) {
+    next = { ...next, libraryFiles: libraryFiles.filter((lf) => lf.ino !== payload.libraryFileIno) }
+  }
+  return next
 }
 
 export function applyLibraryItemUpdateToList(items: LibraryItem[], updatedItem: LibraryItem): LibraryItem[] {

@@ -19,9 +19,9 @@ import { useItemPageSocket } from '@/hooks/useItemPageSocket'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getLibraryItemCoverUrl } from '@/lib/coverUtils'
 import { secondsToTimestamp } from '@/lib/datefns'
-import { mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
+import { applyEpisodeAddedToLibraryItem, applyEpisodeRemovedToLibraryItem, mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
 import { computeProgress } from '@/lib/mediaProgress'
-import { BookLibraryItem, BookMetadata, PodcastEpisode, PodcastLibraryItem, PodcastMetadata } from '@/types/api'
+import { BookLibraryItem, BookMetadata, EpisodeAddedPayload, EpisodeRemovedPayload, PodcastEpisode, PodcastLibraryItem, PodcastMetadata } from '@/types/api'
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LibraryItemActionButtons from './LibraryItemActionButtons'
@@ -93,11 +93,21 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
     setLibraryItem((prev) => mergeLibraryItemUpdate(prev, updatedItem) as BookLibraryItem | PodcastLibraryItem)
   }, [])
 
+  const handleEpisodeAdded = useCallback((payload: EpisodeAddedPayload) => {
+    setLibraryItem((prev) => applyEpisodeAddedToLibraryItem(prev, payload) as BookLibraryItem | PodcastLibraryItem)
+  }, [])
+
+  const handleEpisodeRemoved = useCallback((payload: EpisodeRemovedPayload) => {
+    setLibraryItem((prev) => applyEpisodeRemovedToLibraryItem(prev, payload) as BookLibraryItem | PodcastLibraryItem)
+  }, [])
+
   const { rssFeed, episodesDownloading, episodeDownloadsQueued } = useItemPageSocket({
     libraryItemId: libraryItem.id,
     mediaId: libraryItem.media?.id,
     isPodcast,
     onItemUpdated: handleItemUpdated,
+    onEpisodeAdded: handleEpisodeAdded,
+    onEpisodeRemoved: handleEpisodeRemoved,
     initialRssFeed: initialLibraryItem.rssFeed ?? null,
     initialEpisodeDownloadsQueued: initialLibraryItem.episodeDownloadsQueued ?? [],
     initialEpisodesDownloading: initialLibraryItem.episodesDownloading ?? []

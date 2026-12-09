@@ -280,7 +280,7 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
 
   const handleEpisodeAdded = useCallback(
     (payload: EpisodeAddedPayload) => {
-      if (payload.libraryItem?.libraryId !== library.id) return
+      if (payload.libraryId !== library.id) return
       refetchPersonalizedShelves()
     },
     [library.id, refetchPersonalizedShelves]
