@@ -76,6 +76,22 @@ describe('mergeLibraryItemUpdate', () => {
     expect(merged.libraryFiles).to.have.length(2)
   })
 
+  it('keeps the existing episodes and libraryFiles when a minified update reaches an expanded podcast item', () => {
+    const existing = makeExpandedPodcast(['ep-1', 'ep-2'])
+    // v3 sockets send a minified item_updated for episode downloads
+    const updated = makeMinifiedPodcast({ updatedAt: 3000, numFiles: 3, size: 300, media: { ...makeMinifiedPodcast().media, numEpisodes: 3 } })
+
+    const merged = mergeLibraryItemUpdate(existing, updated) as PodcastLibraryItem
+
+    expect(merged.media.episodes).to.equal(existing.media.episodes)
+    expect(merged.libraryFiles).to.equal(existing.libraryFiles)
+    // Item-level fields come from the update
+    expect(merged.updatedAt).to.equal(3000)
+    expect(merged.size).to.equal(300)
+    expect(merged.numFiles).to.equal(3)
+    expect(merged.media.numEpisodes).to.equal(3)
+  })
+
   it('still resolves and prunes recentEpisode on episode shelves before stripping episodes', () => {
     const keptEpisode = { id: 'ep-1' } as PodcastEpisode
     const removedEpisode = { id: 'ep-deleted' } as PodcastEpisode

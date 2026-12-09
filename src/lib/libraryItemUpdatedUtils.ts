@@ -38,11 +38,16 @@ function preserveShelfSeriesRef(existing: LibraryItem, updated: LibraryItem): Li
 function mergePodcastMediaUpdate(existing: LibraryItem, updated: LibraryItem): LibraryItem {
   if (!isPodcastMedia(existing.media) || !isPodcastMedia(updated.media)) return updated
 
+  if (existing.media.episodes !== undefined) {
+    // Expanded podcast items (e.g. the item page) keep their episodes when a minified update omits them.
+    // v3 sockets send minified `item_updated` payloads for episode downloads; `episode_added` / `episode_removed` update the episodes.
+    if (updated.media.episodes !== undefined) return updated
+    return { ...updated, media: { ...updated.media, episodes: existing.media.episodes } }
+  }
+
   // Minified podcast items (e.g. Home/Search shelves) carry `numEpisodes` without `episodes`.
   // Keep them minified when merging an expanded socket `item_updated` payload so cards keep
   // their episode count badge and do not retain the full episodes array.
-  if (existing.media.episodes !== undefined) return updated
-
   const { episodes, ...restMedia } = updated.media
   return {
     ...updated,
@@ -53,8 +58,15 @@ function mergePodcastMediaUpdate(existing: LibraryItem, updated: LibraryItem): L
   }
 }
 
-function stripExpandedLibraryFilesIfMinified(existing: LibraryItem, updated: LibraryItem): LibraryItem {
-  if (existing.libraryFiles !== undefined || updated.libraryFiles === undefined) return updated
+function mergeLibraryFilesUpdate(existing: LibraryItem, updated: LibraryItem): LibraryItem {
+  if (existing.libraryFiles !== undefined) {
+    // Expanded items keep their libraryFiles when a minified update omits them (see mergePodcastMediaUpdate)
+    if (updated.libraryFiles !== undefined) return updated
+    return { ...updated, libraryFiles: existing.libraryFiles }
+  }
+
+  // Minified items stay minified when merging an expanded update
+  if (updated.libraryFiles === undefined) return updated
   const { libraryFiles, ...rest } = updated
   return {
     ...rest,
@@ -73,7 +85,7 @@ export function mergeLibraryItemUpdate(existing: LibraryItem, updated: LibraryIt
     numEpisodesIncomplete: updated.numEpisodesIncomplete ?? existing.numEpisodesIncomplete,
     recentEpisode: resolveRecentEpisodeAfterUpdate(existing, updated)
   }
-  merged = stripExpandedLibraryFilesIfMinified(existing, merged)
+  merged = mergeLibraryFilesUpdate(existing, merged)
   merged = mergePodcastMediaUpdate(existing, merged)
   return preserveShelfSeriesRef(existing, merged)
 }
