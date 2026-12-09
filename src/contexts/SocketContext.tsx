@@ -2,6 +2,7 @@
 
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { V3_SOCKET_IO_PATH } from '@/lib/apiVersion'
 import { withBasePath } from '@/lib/basePath'
 import { OnlineUser } from '@/types/api'
 import { useRouter } from 'next/navigation'
@@ -83,7 +84,7 @@ export function SocketProvider({ children, accessToken }: SocketProviderProps) {
 
   useEffect(() => {
     // Socket.IO attaches to the raw HTTP server, so the base path is not applied for us.
-    const socketInstance = io({ path: withBasePath('/socket.io') })
+    const socketInstance = io({ path: withBasePath(V3_SOCKET_IO_PATH) })
     setSocket(socketInstance)
 
     const handleConnect = () => {
