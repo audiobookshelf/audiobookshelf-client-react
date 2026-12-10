@@ -168,18 +168,18 @@ export default function EpisodeTable({
   }, [])
 
   const editedEpisodeNavCtx = useMemo(
-    () => (editedEpisode ? getPodcastEpisodeNavigationContext(libraryItem.id, filteredEpisodes, editedEpisode.id) : null),
-    [editedEpisode, filteredEpisodes, libraryItem.id]
+    () => (editedEpisode ? getPodcastEpisodeNavigationContext(libraryItem, filteredEpisodes, editedEpisode.id) : null),
+    [editedEpisode, filteredEpisodes, libraryItem]
   )
 
   const matchedEpisodeNavCtx = useMemo(
-    () => (matchedEpisode ? getPodcastEpisodeNavigationContext(libraryItem.id, filteredEpisodes, matchedEpisode.id) : null),
-    [matchedEpisode, filteredEpisodes, libraryItem.id]
+    () => (matchedEpisode ? getPodcastEpisodeNavigationContext(libraryItem, filteredEpisodes, matchedEpisode.id) : null),
+    [matchedEpisode, filteredEpisodes, libraryItem]
   )
 
   const viewedEpisodeNavCtx = useMemo(
-    () => (viewedEpisode ? getPodcastEpisodeNavigationContext(libraryItem.id, filteredEpisodes, viewedEpisode.id) : null),
-    [viewedEpisode, filteredEpisodes, libraryItem.id]
+    () => (viewedEpisode ? getPodcastEpisodeNavigationContext(libraryItem, filteredEpisodes, viewedEpisode.id) : null),
+    [viewedEpisode, filteredEpisodes, libraryItem]
   )
 
   const handleFindEpisodes = useCallback(() => {
