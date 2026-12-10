@@ -6,6 +6,7 @@ import type {
   BookLibraryItem,
   EpisodeAddedPayload,
   EpisodesRemovedPayload,
+  EpisodesUpdatedPayload,
   MediaItemShare,
   PodcastEpisodeDownload,
   PodcastLibraryItem,
@@ -20,6 +21,7 @@ interface UseItemPageSocketOptions {
   onItemUpdated?: (libraryItem: BookLibraryItem | PodcastLibraryItem) => void
   onEpisodeAdded?: (payload: EpisodeAddedPayload) => void
   onEpisodesRemoved?: (payload: EpisodesRemovedPayload) => void
+  onEpisodesUpdated?: (payload: EpisodesUpdatedPayload) => void
   initialRssFeed?: RssFeed | null
   initialEpisodeDownloadsQueued?: PodcastEpisodeDownload[]
   initialEpisodesDownloading?: PodcastEpisodeDownload[]
@@ -37,7 +39,7 @@ interface UseItemPageSocketReturn {
  *
  * Listens for:
  * - item_updated: when the library item is modified (minified for podcast episode downloads)
- * - episode_added / episodes_removed: podcast episodes added or removed
+ * - episode_added / episodes_removed / episodes_updated: podcast episodes added, removed or updated
  * - rss_feed_open/closed: when RSS feed status changes
  * - share_open/closed: when share status changes
  * - episode_download_queued/started/finished/queue_cleared: podcast episode downloads
@@ -49,6 +51,7 @@ export function useItemPageSocket({
   onItemUpdated,
   onEpisodeAdded,
   onEpisodesRemoved,
+  onEpisodesUpdated,
   initialRssFeed = null,
   initialEpisodeDownloadsQueued = [],
   initialEpisodesDownloading = []
@@ -88,6 +91,15 @@ export function useItemPageSocket({
       }
     },
     [libraryItemId, onEpisodesRemoved]
+  )
+
+  const handleEpisodesUpdated = useCallback(
+    (payload: EpisodesUpdatedPayload) => {
+      if (payload.libraryItemId === libraryItemId) {
+        onEpisodesUpdated?.(payload)
+      }
+    },
+    [libraryItemId, onEpisodesUpdated]
   )
 
   // RSS Feed events
@@ -169,6 +181,7 @@ export function useItemPageSocket({
   useSocketEvent<BookLibraryItem | PodcastLibraryItem>('item_updated', handleItemUpdated, [libraryItemId])
   useSocketEvent<EpisodeAddedPayload>('episode_added', handleEpisodeAdded)
   useSocketEvent<EpisodesRemovedPayload>('episodes_removed', handleEpisodesRemoved)
+  useSocketEvent<EpisodesUpdatedPayload>('episodes_updated', handleEpisodesUpdated)
   useSocketEvent<RssFeed>('rss_feed_open', handleRssFeedOpen, [libraryItemId])
   useSocketEvent<RssFeed>('rss_feed_closed', handleRssFeedClosed, [libraryItemId])
   useSocketEvent<MediaItemShare>('share_open', handleShareOpen, [mediaId])

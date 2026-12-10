@@ -1,5 +1,5 @@
 import { prunePersonalizedShelves } from '@/lib/personalizedShelfUtils'
-import type { EpisodeAddedPayload, EpisodesRemovedPayload, LibraryItem, PersonalizedShelf, PlaylistItem, Series } from '@/types/api'
+import type { EpisodeAddedPayload, EpisodesRemovedPayload, EpisodesUpdatedPayload, LibraryItem, PersonalizedShelf, PlaylistItem, Series } from '@/types/api'
 import { isBookLibraryItem, isPersonalizedSeriesRef, isPodcastMedia } from '@/types/api'
 
 function resolveRecentEpisodeAfterUpdate(existing: LibraryItem, updated: LibraryItem) {
@@ -40,7 +40,7 @@ function mergePodcastMediaUpdate(existing: LibraryItem, updated: LibraryItem): L
 
   if (existing.media.episodes !== undefined) {
     // Expanded podcast items (e.g. the item page) keep their episodes when a minified update omits them.
-    // v3 sockets send minified `item_updated` payloads for episode downloads; `episode_added` / `episodes_removed` update the episodes.
+    // v3 sockets send minified `item_updated` payloads for episode downloads; `episode_added` / `episodes_removed` / `episodes_updated` update the episodes.
     if (updated.media.episodes !== undefined) return updated
     return { ...updated, media: { ...updated.media, episodes: existing.media.episodes } }
   }
@@ -131,6 +131,20 @@ export function applyEpisodesRemovedToLibraryItem(item: LibraryItem, payload: Ep
     next = { ...next, libraryFiles: libraryFiles.filter((lf) => !removedInos.has(lf.ino)) }
   }
   return next
+}
+
+/**
+ * Replaces the episodes named by a v3 `episodes_updated` payload in an expanded podcast item.
+ * Minified items and items without those episodes are left unchanged.
+ */
+export function applyEpisodesUpdatedToLibraryItem(item: LibraryItem, payload: EpisodesUpdatedPayload): LibraryItem {
+  if (item.id !== payload.libraryItemId || !isPodcastMedia(item.media)) return item
+  const episodes = item.media.episodes
+  if (!episodes) return item
+  const updatedById = new Map(payload.episodes.map((e) => [e.id, e]))
+  if (!episodes.some((e) => updatedById.has(e.id))) return item
+
+  return { ...item, media: { ...item.media, episodes: episodes.map((e) => updatedById.get(e.id) ?? e) } }
 }
 
 export function applyLibraryItemUpdateToList(items: LibraryItem[], updatedItem: LibraryItem): LibraryItem[] {

@@ -329,6 +329,16 @@ export interface EpisodesRemovedPayload {
   episodes: Array<{ id: string; libraryFileIno: string | null }>
 }
 
+/**
+ * Payload for the v3 `episodes_updated` socket event: the updated expanded episodes of a podcast (episode edits, quick match).
+ * Sent instead of an expanded `item_updated` when only episodes changed.
+ */
+export interface EpisodesUpdatedPayload {
+  libraryItemId: string
+  libraryId: string
+  episodes: PodcastEpisode[]
+}
+
 /** Payload for the `stream_progress` socket event (HLS transcode buffer on server). */
 export interface StreamProgressPayload {
   stream: string

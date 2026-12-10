@@ -5,12 +5,14 @@ import type { ModalProps } from '@/components/modals/Modal'
 import Modal from '@/components/modals/Modal'
 import ModalOuterContent from '@/components/modals/ModalOuterContent'
 import ModalSideNavigation from '@/components/modals/ModalSideNavigation'
+import { useSocketEvent } from '@/contexts/SocketContext'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useEpisodeNavigationContext } from '@/hooks/useEpisodeNavigationContext'
 import { useLibraryItemUpdated } from '@/hooks/useLibraryItemUpdated'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { EpisodeNavigationContext } from '@/lib/episodeEditNavigation'
-import type { PodcastEpisode, PodcastLibraryItem } from '@/types/api'
+import { applyEpisodesUpdatedToLibraryItem } from '@/lib/libraryItemUpdatedUtils'
+import type { EpisodesUpdatedPayload, PodcastEpisode, PodcastLibraryItem } from '@/types/api'
 import { createContext, useCallback, useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 
 export type EpisodeModalContextValue = {
@@ -141,6 +143,19 @@ export default function EpisodeModal(props: EpisodeModalProps) {
       [isOpen, libraryId, navCtxMode, resolvedEpisode, resolvedLibraryItem?.id]
     )
   )
+
+  // v3 sockets send episode edits as `episodes_updated` instead of an expanded `item_updated`
+  const handleEpisodesUpdated = useCallback(
+    (payload: EpisodesUpdatedPayload) => {
+      if (!navCtxMode || !isOpen || !resolvedEpisode) return
+      if (payload.libraryItemId !== resolvedLibraryItem?.id) return
+      const episode = payload.episodes.find((ep) => ep.id === resolvedEpisode.id)
+      if (episode) setFetchedEpisode(episode)
+      setFetchedLibraryItem((prev) => (prev ? (applyEpisodesUpdatedToLibraryItem(prev, payload) as PodcastLibraryItem) : prev))
+    },
+    [isOpen, navCtxMode, resolvedEpisode, resolvedLibraryItem?.id]
+  )
+  useSocketEvent<EpisodesUpdatedPayload>('episodes_updated', handleEpisodesUpdated, [handleEpisodesUpdated])
 
   const blurActiveElement = useCallback(() => {
     const el = document.activeElement
