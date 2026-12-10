@@ -19,9 +19,9 @@ import { useItemPageSocket } from '@/hooks/useItemPageSocket'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getLibraryItemCoverUrl } from '@/lib/coverUtils'
 import { secondsToTimestamp } from '@/lib/datefns'
-import { applyEpisodeAddedToLibraryItem, applyEpisodeRemovedToLibraryItem, mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
+import { applyEpisodeAddedToLibraryItem, applyEpisodesRemovedToLibraryItem, mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
 import { computeProgress } from '@/lib/mediaProgress'
-import { BookLibraryItem, BookMetadata, EpisodeAddedPayload, EpisodeRemovedPayload, PodcastEpisode, PodcastLibraryItem, PodcastMetadata } from '@/types/api'
+import { BookLibraryItem, BookMetadata, EpisodeAddedPayload, EpisodesRemovedPayload, PodcastEpisode, PodcastLibraryItem, PodcastMetadata } from '@/types/api'
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import LibraryItemActionButtons from './LibraryItemActionButtons'
@@ -97,8 +97,8 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
     setLibraryItem((prev) => applyEpisodeAddedToLibraryItem(prev, payload) as BookLibraryItem | PodcastLibraryItem)
   }, [])
 
-  const handleEpisodeRemoved = useCallback((payload: EpisodeRemovedPayload) => {
-    setLibraryItem((prev) => applyEpisodeRemovedToLibraryItem(prev, payload) as BookLibraryItem | PodcastLibraryItem)
+  const handleEpisodesRemoved = useCallback((payload: EpisodesRemovedPayload) => {
+    setLibraryItem((prev) => applyEpisodesRemovedToLibraryItem(prev, payload) as BookLibraryItem | PodcastLibraryItem)
   }, [])
 
   const { rssFeed, episodesDownloading, episodeDownloadsQueued } = useItemPageSocket({
@@ -107,7 +107,7 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
     isPodcast,
     onItemUpdated: handleItemUpdated,
     onEpisodeAdded: handleEpisodeAdded,
-    onEpisodeRemoved: handleEpisodeRemoved,
+    onEpisodesRemoved: handleEpisodesRemoved,
     initialRssFeed: initialLibraryItem.rssFeed ?? null,
     initialEpisodeDownloadsQueued: initialLibraryItem.episodeDownloadsQueued ?? [],
     initialEpisodesDownloading: initialLibraryItem.episodesDownloading ?? []

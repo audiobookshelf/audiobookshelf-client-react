@@ -1,5 +1,5 @@
 import { prunePersonalizedShelves } from '@/lib/personalizedShelfUtils'
-import type { EpisodeAddedPayload, EpisodeRemovedPayload, LibraryItem, PersonalizedShelf, PlaylistItem, Series } from '@/types/api'
+import type { EpisodeAddedPayload, EpisodesRemovedPayload, LibraryItem, PersonalizedShelf, PlaylistItem, Series } from '@/types/api'
 import { isBookLibraryItem, isPersonalizedSeriesRef, isPodcastMedia } from '@/types/api'
 
 function resolveRecentEpisodeAfterUpdate(existing: LibraryItem, updated: LibraryItem) {
@@ -40,7 +40,7 @@ function mergePodcastMediaUpdate(existing: LibraryItem, updated: LibraryItem): L
 
   if (existing.media.episodes !== undefined) {
     // Expanded podcast items (e.g. the item page) keep their episodes when a minified update omits them.
-    // v3 sockets send minified `item_updated` payloads for episode downloads; `episode_added` / `episode_removed` update the episodes.
+    // v3 sockets send minified `item_updated` payloads for episode downloads; `episode_added` / `episodes_removed` update the episodes.
     if (updated.media.episodes !== undefined) return updated
     return { ...updated, media: { ...updated.media, episodes: existing.media.episodes } }
   }
@@ -113,20 +113,22 @@ export function applyEpisodeAddedToLibraryItem(item: LibraryItem, payload: Episo
 }
 
 /**
- * Removes the episode and its library file named by a v3 `episode_removed` payload from an expanded podcast item.
- * Minified items and items without that episode or file are left unchanged.
+ * Removes the episodes and their library files named by a v3 `episodes_removed` payload from an expanded podcast item.
+ * Minified items and items without those episodes or files are left unchanged.
  */
-export function applyEpisodeRemovedToLibraryItem(item: LibraryItem, payload: EpisodeRemovedPayload): LibraryItem {
+export function applyEpisodesRemovedToLibraryItem(item: LibraryItem, payload: EpisodesRemovedPayload): LibraryItem {
   if (item.id !== payload.libraryItemId || !isPodcastMedia(item.media)) return item
+  const removedEpisodeIds = new Set(payload.episodes.map((e) => e.id))
+  const removedInos = new Set(payload.episodes.flatMap((e) => (e.libraryFileIno ? [e.libraryFileIno] : [])))
 
   let next = item
   const episodes = item.media.episodes
-  if (episodes?.some((e) => e.id === payload.id)) {
-    next = { ...next, media: { ...item.media, episodes: episodes.filter((e) => e.id !== payload.id) } }
+  if (episodes?.some((e) => removedEpisodeIds.has(e.id))) {
+    next = { ...next, media: { ...item.media, episodes: episodes.filter((e) => !removedEpisodeIds.has(e.id)) } }
   }
   const libraryFiles = item.libraryFiles
-  if (libraryFiles?.some((lf) => lf.ino === payload.libraryFileIno)) {
-    next = { ...next, libraryFiles: libraryFiles.filter((lf) => lf.ino !== payload.libraryFileIno) }
+  if (libraryFiles?.some((lf) => removedInos.has(lf.ino))) {
+    next = { ...next, libraryFiles: libraryFiles.filter((lf) => !removedInos.has(lf.ino)) }
   }
   return next
 }

@@ -8,7 +8,7 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { usePlayerHandler, type PlayerHandlerControls, type PlayerHandlerState } from '@/hooks/usePlayerHandler'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { startViewTransition } from '@/lib/startViewTransition'
-import { EpisodeRemovedPayload, isPodcastLibraryItem, LibraryItem, LibraryItemRemovedPayload, PlayerState } from '@/types/api'
+import { EpisodesRemovedPayload, isPodcastLibraryItem, LibraryItem, LibraryItemRemovedPayload, PlayerState } from '@/types/api'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -227,9 +227,12 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     setPlayerQueueItems((prev) => pruneQueueItems(prev, (item) => item.libraryItemId === payload.id))
   }, [])
 
-  // v3 episode downloads report removed episodes (maxEpisodesToKeep) with `episode_removed` instead of an expanded `item_updated`
-  const handleEpisodeRemoved = useCallback((payload: EpisodeRemovedPayload) => {
-    setPlayerQueueItems((prev) => pruneQueueItems(prev, (item) => item.libraryItemId === payload.libraryItemId && item.episodeId === payload.id))
+  // v3 sockets report removed episodes with `episodes_removed` instead of an expanded `item_updated`
+  const handleEpisodesRemoved = useCallback((payload: EpisodesRemovedPayload) => {
+    const removedEpisodeIds = new Set(payload.episodes.map((episode) => episode.id))
+    setPlayerQueueItems((prev) =>
+      pruneQueueItems(prev, (item) => item.libraryItemId === payload.libraryItemId && !!item.episodeId && removedEpisodeIds.has(item.episodeId))
+    )
   }, [])
 
   const handleLibraryItemsUpdated = useCallback((updatedItems: LibraryItem[]) => {
@@ -261,7 +264,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
   )
 
   useSocketEvent<LibraryItemRemovedPayload>('item_removed', handleLibraryItemRemoved, [handleLibraryItemRemoved])
-  useSocketEvent<EpisodeRemovedPayload>('episode_removed', handleEpisodeRemoved, [handleEpisodeRemoved])
+  useSocketEvent<EpisodesRemovedPayload>('episodes_removed', handleEpisodesRemoved, [handleEpisodesRemoved])
   useSocketEvent<LibraryItem>('item_updated', handleLibraryItemUpdated, [handleLibraryItemUpdated])
   useSocketEvent<LibraryItem[]>('items_updated', handleLibraryItemsUpdated, [handleLibraryItemsUpdated])
 
