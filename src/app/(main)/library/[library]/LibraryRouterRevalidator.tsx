@@ -196,6 +196,8 @@ export default function LibraryRouterRevalidator() {
   useSocketEvent('items_updated', onLibraryDataEvent)
   useSocketEvent('item_removed', onLibraryDataEvent)
   useSocketEvent('episode_added', onLibraryDataEvent)
+  useSocketEvent('episodes_removed', onLibraryDataEvent)
+  useSocketEvent('episodes_updated', onLibraryDataEvent)
   useSocketEvent('author_added', onLibraryDataEvent)
   useSocketEvent('author_updated', onLibraryDataEvent)
   useSocketEvent('author_removed', onLibraryDataEvent)

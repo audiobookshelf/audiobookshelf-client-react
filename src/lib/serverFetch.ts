@@ -1,4 +1,5 @@
 import { Agent, fetch as undiciFetch, type RequestInit as UndiciRequestInit } from 'undici'
+import { toV3ApiUrl } from './apiVersion'
 
 const UNIX_SOCKET_PREFIX = 'unix/'
 
@@ -46,7 +47,11 @@ function getUnixSocketAgent(socketPath: string): Agent {
   return cachedAgent
 }
 
-export async function serverFetch(url: string, init?: RequestInit & { duplex?: 'half' }): Promise<Response> {
+/**
+ * Fetch from the audiobookshelf server. `/api/...` URLs are sent to the server's `/v3/api/...` routes (see {@link toV3ApiUrl}).
+ */
+export async function serverFetch(requestUrl: string, init?: RequestInit & { duplex?: 'half' }): Promise<Response> {
+  const url = toV3ApiUrl(requestUrl)
   const socketPath = getUnixSocketPath()
   if (!socketPath) {
     return fetch(url, init)

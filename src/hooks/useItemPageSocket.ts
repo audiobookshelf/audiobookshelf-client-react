@@ -2,7 +2,16 @@
 
 import { useSocketEvent } from '@/contexts/SocketContext'
 import { usePodcastDownloadQueueState } from '@/hooks/usePodcastDownloadQueueState'
-import type { BookLibraryItem, MediaItemShare, PodcastEpisodeDownload, PodcastLibraryItem, RssFeed } from '@/types/api'
+import type {
+  BookLibraryItem,
+  EpisodeAddedPayload,
+  EpisodesRemovedPayload,
+  EpisodesUpdatedPayload,
+  MediaItemShare,
+  PodcastEpisodeDownload,
+  PodcastLibraryItem,
+  RssFeed
+} from '@/types/api'
 import { useCallback, useState } from 'react'
 
 interface UseItemPageSocketOptions {
@@ -10,6 +19,9 @@ interface UseItemPageSocketOptions {
   mediaId?: string
   isPodcast: boolean
   onItemUpdated?: (libraryItem: BookLibraryItem | PodcastLibraryItem) => void
+  onEpisodeAdded?: (payload: EpisodeAddedPayload) => void
+  onEpisodesRemoved?: (payload: EpisodesRemovedPayload) => void
+  onEpisodesUpdated?: (payload: EpisodesUpdatedPayload) => void
   initialRssFeed?: RssFeed | null
   initialEpisodeDownloadsQueued?: PodcastEpisodeDownload[]
   initialEpisodesDownloading?: PodcastEpisodeDownload[]
@@ -26,7 +38,8 @@ interface UseItemPageSocketReturn {
  * Custom hook for handling real-time socket updates on the item page.
  *
  * Listens for:
- * - item_updated: when the library item is modified
+ * - item_updated: when the library item is modified (minified for podcast episode downloads)
+ * - episode_added / episodes_removed / episodes_updated: podcast episodes added, removed or updated
  * - rss_feed_open/closed: when RSS feed status changes
  * - share_open/closed: when share status changes
  * - episode_download_queued/started/finished/queue_cleared: podcast episode downloads
@@ -36,6 +49,9 @@ export function useItemPageSocket({
   mediaId,
   isPodcast,
   onItemUpdated,
+  onEpisodeAdded,
+  onEpisodesRemoved,
+  onEpisodesUpdated,
   initialRssFeed = null,
   initialEpisodeDownloadsQueued = [],
   initialEpisodesDownloading = []
@@ -56,6 +72,34 @@ export function useItemPageSocket({
       }
     },
     [libraryItemId, onItemUpdated]
+  )
+
+  // Episode added/removed events (podcasts only)
+  const handleEpisodeAdded = useCallback(
+    (payload: EpisodeAddedPayload) => {
+      if (payload.libraryItemId === libraryItemId) {
+        onEpisodeAdded?.(payload)
+      }
+    },
+    [libraryItemId, onEpisodeAdded]
+  )
+
+  const handleEpisodesRemoved = useCallback(
+    (payload: EpisodesRemovedPayload) => {
+      if (payload.libraryItemId === libraryItemId) {
+        onEpisodesRemoved?.(payload)
+      }
+    },
+    [libraryItemId, onEpisodesRemoved]
+  )
+
+  const handleEpisodesUpdated = useCallback(
+    (payload: EpisodesUpdatedPayload) => {
+      if (payload.libraryItemId === libraryItemId) {
+        onEpisodesUpdated?.(payload)
+      }
+    },
+    [libraryItemId, onEpisodesUpdated]
   )
 
   // RSS Feed events
@@ -135,6 +179,9 @@ export function useItemPageSocket({
 
   // Register socket event listeners
   useSocketEvent<BookLibraryItem | PodcastLibraryItem>('item_updated', handleItemUpdated, [libraryItemId])
+  useSocketEvent<EpisodeAddedPayload>('episode_added', handleEpisodeAdded)
+  useSocketEvent<EpisodesRemovedPayload>('episodes_removed', handleEpisodesRemoved)
+  useSocketEvent<EpisodesUpdatedPayload>('episodes_updated', handleEpisodesUpdated)
   useSocketEvent<RssFeed>('rss_feed_open', handleRssFeedOpen, [libraryItemId])
   useSocketEvent<RssFeed>('rss_feed_closed', handleRssFeedClosed, [libraryItemId])
   useSocketEvent<MediaItemShare>('share_open', handleShareOpen, [mediaId])

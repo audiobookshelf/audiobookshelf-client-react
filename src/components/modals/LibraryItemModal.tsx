@@ -11,6 +11,7 @@ import { useEntityNavigationContext } from '@/hooks/useEntityNavigationContext'
 import { useLibraryItemUpdated } from '@/hooks/useLibraryItemUpdated'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { EntityNavigationContext } from '@/lib/bookshelfNavigationContext'
+import { mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
 import type { BookLibraryItem, LibraryItem, PodcastLibraryItem } from '@/types/api'
 import { createContext, useCallback, useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 
@@ -127,7 +128,8 @@ export default function LibraryItemModal(props: LibraryItemModalProps) {
       (item: LibraryItem) => {
         if (!navCtxMode || !isOpen) return
         if (item.id !== currentEntityId) return
-        setFetchedItem(item as BookLibraryItem | PodcastLibraryItem)
+        // Merge so the expanded item keeps its episodes and libraryFiles (e.g. local cover images) when an update is minified
+        setFetchedItem((prev) => (prev ? mergeLibraryItemUpdate(prev, item) : item) as BookLibraryItem | PodcastLibraryItem)
       },
       [navCtxMode, isOpen, currentEntityId]
     )

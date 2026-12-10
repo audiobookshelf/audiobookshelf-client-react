@@ -1,5 +1,22 @@
-import { applyLibraryItemUpdateToShelves, mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
-import type { BookLibraryItem, LibraryFile, MediaItemShare, PersonalizedShelf, PodcastEpisode, PodcastLibraryItem, RssFeed } from '@/types/api'
+import {
+  applyEpisodeAddedToLibraryItem,
+  applyEpisodesRemovedToLibraryItem,
+  applyEpisodesUpdatedToLibraryItem,
+  applyLibraryItemUpdateToShelves,
+  mergeLibraryItemUpdate
+} from '@/lib/libraryItemUpdatedUtils'
+import type {
+  BookLibraryItem,
+  EpisodeAddedPayload,
+  EpisodesRemovedPayload,
+  EpisodesUpdatedPayload,
+  LibraryFile,
+  MediaItemShare,
+  PersonalizedShelf,
+  PodcastEpisode,
+  PodcastLibraryItem,
+  RssFeed
+} from '@/types/api'
 
 function makeMinifiedPodcast(overrides: Partial<PodcastLibraryItem> = {}): PodcastLibraryItem {
   return {
@@ -52,6 +69,113 @@ function makeExpandedPodcast(episodeIds: string[]): PodcastLibraryItem {
   }
 }
 
+function makeEpisodeAddedPayload(episodeId: string, libraryItemId = 'pod-1'): EpisodeAddedPayload {
+  return {
+    id: episodeId,
+    libraryItemId,
+    title: `Episode ${episodeId}`,
+    libraryId: 'lib-1',
+    libraryFile: { ino: `ino-${episodeId}` } as LibraryFile
+  } as EpisodeAddedPayload
+}
+
+function makeEpisodesRemovedPayload(episodeIds: string[], libraryItemId = 'pod-1'): EpisodesRemovedPayload {
+  return { libraryItemId, libraryId: 'lib-1', episodes: episodeIds.map((id) => ({ id, libraryFileIno: `ino-${id}` })) }
+}
+
+describe('applyEpisodeAddedToLibraryItem', () => {
+  it('appends the episode and its library file to an expanded podcast item', () => {
+    const existing = makeExpandedPodcast(['ep-1'])
+
+    const next = applyEpisodeAddedToLibraryItem(existing, makeEpisodeAddedPayload('ep-2')) as PodcastLibraryItem
+
+    expect(next.media.episodes?.map((e) => e.id)).to.deep.equal(['ep-1', 'ep-2'])
+    expect(next.libraryFiles?.map((lf) => lf.ino)).to.deep.equal(['ino-ep-1', 'ino-ep-2'])
+    expect(existing.media.episodes).to.have.length(1)
+  })
+
+  it('stores the episode without the socket-only libraryId and libraryFile fields', () => {
+    const next = applyEpisodeAddedToLibraryItem(makeExpandedPodcast([]), makeEpisodeAddedPayload('ep-2')) as PodcastLibraryItem
+
+    const episode = next.media.episodes?.[0]
+    expect(episode).to.deep.equal({ id: 'ep-2', libraryItemId: 'pod-1', title: 'Episode ep-2' })
+  })
+
+  it('returns the same item when the episode and file are already present', () => {
+    const existing = makeExpandedPodcast(['ep-1'])
+
+    expect(applyEpisodeAddedToLibraryItem(existing, makeEpisodeAddedPayload('ep-1'))).to.equal(existing)
+  })
+
+  it('returns the same item for another item or a minified item', () => {
+    const expanded = makeExpandedPodcast(['ep-1'])
+    const minified = makeMinifiedPodcast()
+
+    expect(applyEpisodeAddedToLibraryItem(expanded, makeEpisodeAddedPayload('ep-2', 'pod-2'))).to.equal(expanded)
+    expect(applyEpisodeAddedToLibraryItem(minified, makeEpisodeAddedPayload('ep-2'))).to.equal(minified)
+  })
+})
+
+describe('applyEpisodesRemovedToLibraryItem', () => {
+  it('removes the episodes and their library files from an expanded podcast item', () => {
+    const existing = makeExpandedPodcast(['ep-1', 'ep-2', 'ep-3'])
+
+    const next = applyEpisodesRemovedToLibraryItem(existing, makeEpisodesRemovedPayload(['ep-1', 'ep-3'])) as PodcastLibraryItem
+
+    expect(next.media.episodes?.map((e) => e.id)).to.deep.equal(['ep-2'])
+    expect(next.libraryFiles?.map((lf) => lf.ino)).to.deep.equal(['ino-ep-2'])
+  })
+
+  it('removes an episode without a library file and keeps the other files', () => {
+    const existing = makeExpandedPodcast(['ep-1', 'ep-2'])
+    const payload: EpisodesRemovedPayload = { libraryItemId: 'pod-1', libraryId: 'lib-1', episodes: [{ id: 'ep-1', libraryFileIno: null }] }
+
+    const next = applyEpisodesRemovedToLibraryItem(existing, payload) as PodcastLibraryItem
+
+    expect(next.media.episodes?.map((e) => e.id)).to.deep.equal(['ep-2'])
+    expect(next.libraryFiles).to.equal(existing.libraryFiles)
+  })
+
+  it('returns the same item when the episodes are not present, for another item, or for a minified item', () => {
+    const expanded = makeExpandedPodcast(['ep-1'])
+    const minified = makeMinifiedPodcast()
+
+    expect(applyEpisodesRemovedToLibraryItem(expanded, makeEpisodesRemovedPayload(['ep-9']))).to.equal(expanded)
+    expect(applyEpisodesRemovedToLibraryItem(expanded, makeEpisodesRemovedPayload(['ep-1'], 'pod-2'))).to.equal(expanded)
+    expect(applyEpisodesRemovedToLibraryItem(minified, makeEpisodesRemovedPayload(['ep-1']))).to.equal(minified)
+  })
+})
+
+describe('applyEpisodesUpdatedToLibraryItem', () => {
+  function makeEpisodesUpdatedPayload(episodeIds: string[], libraryItemId = 'pod-1'): EpisodesUpdatedPayload {
+    return {
+      libraryItemId,
+      libraryId: 'lib-1',
+      episodes: episodeIds.map((id) => ({ id, libraryItemId, title: `Updated ${id}` }) as PodcastEpisode)
+    }
+  }
+
+  it('replaces the updated episodes and keeps the others and their order', () => {
+    const existing = makeExpandedPodcast(['ep-1', 'ep-2', 'ep-3'])
+
+    const next = applyEpisodesUpdatedToLibraryItem(existing, makeEpisodesUpdatedPayload(['ep-3', 'ep-1'])) as PodcastLibraryItem
+
+    expect(next.media.episodes?.map((e) => e.id)).to.deep.equal(['ep-1', 'ep-2', 'ep-3'])
+    expect(next.media.episodes?.map((e) => e.title)).to.deep.equal(['Updated ep-1', existing.media.episodes?.[1].title, 'Updated ep-3'])
+    expect(next.media.episodes?.[1]).to.equal(existing.media.episodes?.[1])
+    expect(next.libraryFiles).to.equal(existing.libraryFiles)
+  })
+
+  it('returns the same item when the episodes are not present, for another item, or for a minified item', () => {
+    const expanded = makeExpandedPodcast(['ep-1'])
+    const minified = makeMinifiedPodcast()
+
+    expect(applyEpisodesUpdatedToLibraryItem(expanded, makeEpisodesUpdatedPayload(['ep-9']))).to.equal(expanded)
+    expect(applyEpisodesUpdatedToLibraryItem(expanded, makeEpisodesUpdatedPayload(['ep-1'], 'pod-2'))).to.equal(expanded)
+    expect(applyEpisodesUpdatedToLibraryItem(minified, makeEpisodesUpdatedPayload(['ep-1']))).to.equal(minified)
+  })
+})
+
 describe('mergeLibraryItemUpdate', () => {
   it('keeps minified podcast items minified and derives numEpisodes and numFiles from expanded updates', () => {
     const existing = makeMinifiedPodcast({ numEpisodesIncomplete: 1 })
@@ -74,6 +198,22 @@ describe('mergeLibraryItemUpdate', () => {
 
     expect(merged.media.episodes).to.have.length(2)
     expect(merged.libraryFiles).to.have.length(2)
+  })
+
+  it('keeps the existing episodes and libraryFiles when a minified update reaches an expanded podcast item', () => {
+    const existing = makeExpandedPodcast(['ep-1', 'ep-2'])
+    // v3 sockets send a minified item_updated for episode downloads
+    const updated = makeMinifiedPodcast({ updatedAt: 3000, numFiles: 3, size: 300, media: { ...makeMinifiedPodcast().media, numEpisodes: 3 } })
+
+    const merged = mergeLibraryItemUpdate(existing, updated) as PodcastLibraryItem
+
+    expect(merged.media.episodes).to.equal(existing.media.episodes)
+    expect(merged.libraryFiles).to.equal(existing.libraryFiles)
+    // Item-level fields come from the update
+    expect(merged.updatedAt).to.equal(3000)
+    expect(merged.size).to.equal(300)
+    expect(merged.numFiles).to.equal(3)
+    expect(merged.media.numEpisodes).to.equal(3)
   })
 
   it('still resolves and prunes recentEpisode on episode shelves before stripping episodes', () => {
