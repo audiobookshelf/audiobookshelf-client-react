@@ -1,4 +1,4 @@
-import type { Author, AuthorNumBooksUpdate, LibraryItem, PersonalizedShelf, Series } from '@/types/api'
+import type { Author, AuthorNumBooksUpdate, EpisodesUpdatedPayload, LibraryItem, PersonalizedShelf, Series } from '@/types/api'
 
 /** Drop series with no books, authors with no books, and shelves with no entities. */
 export function prunePersonalizedShelves(shelves: PersonalizedShelf[]): PersonalizedShelf[] {
@@ -32,6 +32,28 @@ export function applyEpisodeRemovalFromShelves(shelves: PersonalizedShelf[], lib
   })
 
   return prunePersonalizedShelves(nextShelves)
+}
+
+/** Refresh recent-episode cards on episode shelves with the episodes from a v3 `episodes_updated` payload. */
+export function applyEpisodesUpdatedToShelves(shelves: PersonalizedShelf[], payload: EpisodesUpdatedPayload): PersonalizedShelf[] {
+  const updatedById = new Map(payload.episodes.map((episode) => [episode.id, episode]))
+  let changed = false
+  const nextShelves = shelves.map((shelf) => {
+    if (shelf.type !== 'episode') return shelf
+
+    let shelfChanged = false
+    const nextEntities = (shelf.entities as LibraryItem[]).map((entity) => {
+      const updated = entity.id === payload.libraryItemId && entity.recentEpisode ? updatedById.get(entity.recentEpisode.id) : undefined
+      if (!updated) return entity
+      shelfChanged = true
+      return { ...entity, recentEpisode: { ...entity.recentEpisode, ...updated } }
+    })
+    if (!shelfChanged) return shelf
+    changed = true
+    return { ...shelf, entities: nextEntities }
+  })
+
+  return changed ? nextShelves : shelves
 }
 
 /** Remove a library item from book/podcast/episode shelves and from nested series books. */

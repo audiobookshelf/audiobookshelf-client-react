@@ -20,6 +20,7 @@ import {
   applyAuthorRemovalToShelves,
   applyAuthorUpdateToShelves,
   applyEpisodeRemovalFromShelves,
+  applyEpisodesUpdatedToShelves,
   applyLibraryItemRemovalToShelves,
   applyLibraryItemsAddedToRecentlyAddedShelf,
   prunePersonalizedShelves
@@ -32,6 +33,7 @@ import {
   BookshelfView,
   EpisodeAddedPayload,
   EpisodesRemovedPayload,
+  EpisodesUpdatedPayload,
   LibraryItem,
   LibraryItemRemovedPayload,
   MediaItemShare,
@@ -261,6 +263,15 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
     [library.id]
   )
 
+  // v3 sockets send episode edits as `episodes_updated` instead of an expanded `item_updated`
+  const handleEpisodesUpdated = useCallback(
+    (payload: EpisodesUpdatedPayload) => {
+      if (payload.libraryId !== library.id) return
+      setShelves((prev) => applyEpisodesUpdatedToShelves(prev, payload))
+    },
+    [library.id]
+  )
+
   const handleItemAdded = useCallback(
     (libraryItem: LibraryItem) => {
       if (libraryItem.libraryId !== library.id) return
@@ -341,6 +352,7 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
   useSocketEvent<LibraryItem[]>('items_added', handleItemsAdded)
   useSocketEvent<EpisodeAddedPayload>('episode_added', handleEpisodeAdded)
   useSocketEvent<EpisodesRemovedPayload>('episodes_removed', handleEpisodesRemoved)
+  useSocketEvent<EpisodesUpdatedPayload>('episodes_updated', handleEpisodesUpdated)
   useSocketEvent<Author>('author_added', handleAuthorAdded)
   useSocketEvent<Author>('author_updated', handleAuthorUpdated)
   useSocketEvent<AuthorsNumBooksUpdatedPayload>('authors_num_books_updated', handleAuthorsNumBooksUpdated)
