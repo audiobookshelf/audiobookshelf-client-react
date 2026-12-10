@@ -72,6 +72,10 @@ export async function getExpandedLibraryItemAction(libraryItemId: string) {
   return api.getLibraryItem(libraryItemId, true)
 }
 
+export async function getLibraryItemAction(libraryItemId: string) {
+  return api.getLibraryItem(libraryItemId, false)
+}
+
 export async function deleteLibraryItemMediaEpisodeAction(libraryItemId: string, episodeId: string, hardDelete = false) {
   return api.deleteLibraryItemMediaEpisode(libraryItemId, episodeId, hardDelete)
 }

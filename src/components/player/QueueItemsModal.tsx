@@ -69,8 +69,17 @@ function QueueItemCover({
 
 export default function QueueItemsModal({ isOpen, zIndexClass, onClose }: QueueItemsModalProps) {
   const t = useTypeSafeTranslations()
-  const { playerQueueItems, playerQueueAutoPlay, setPlayerQueueAutoPlay, isStreaming, isPlaying, playQueueItemAtIndex, removeItemFromQueue, playerControls } =
-    useMediaContext()
+  const {
+    playerQueueItems,
+    playerQueueAutoPlay,
+    setPlayerQueueAutoPlay,
+    isStreaming,
+    isPlaying,
+    playQueueItemAtIndex,
+    removeItemFromQueue,
+    playerControls,
+    streamLibraryItem
+  } = useMediaContext()
   const [viewEpisodeNavCtx, setViewEpisodeNavCtx] = useState<EpisodeNavigationContext | null>(null)
   const primaryInputCanHover = usePrimaryInputCanHover()
 
@@ -99,9 +108,9 @@ export default function QueueItemsModal({ isOpen, zIndexClass, onClose }: QueueI
   const handleOpenEpisode = useCallback(
     (item: PlayerQueueItem) => {
       if (!item.episodeId) return
-      setViewEpisodeNavCtx(getPlayerQueueEpisodeNavigationContext(playerQueueItems, item))
+      setViewEpisodeNavCtx(getPlayerQueueEpisodeNavigationContext(playerQueueItems, item, streamLibraryItem))
     },
-    [playerQueueItems]
+    [playerQueueItems, streamLibraryItem]
   )
 
   const handleCloseViewEpisodeModal = useCallback(() => {

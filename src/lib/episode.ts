@@ -42,7 +42,9 @@ function trimPodcastEpisodeForItemPage(episode: PodcastEpisode): PodcastEpisode 
         duration: audioFile.duration,
         metadata: {
           filename: audioFile.metadata?.filename ?? '',
-          path: audioFile.metadata?.path ?? ''
+          path: audioFile.metadata?.path ?? '',
+          // Shown in the view episode modal, which uses the table's episodes without fetching
+          size: audioFile.metadata?.size ?? 0
         }
       } as AudioFile
     })
