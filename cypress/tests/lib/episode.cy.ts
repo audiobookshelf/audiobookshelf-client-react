@@ -131,7 +131,7 @@ describe('episode helpers', () => {
       expect(trimmed.libraryFiles).to.deep.equal([coverFile])
     })
 
-    it('strips audioTrack, audioFile.metaTags, audioFile.chapters, and extra metadata while keeping ino, duration, filename, and path', () => {
+    it('strips audioTrack, audioFile.metaTags, audioFile.chapters, and extra metadata while keeping ino, duration, filename, path, and size', () => {
       const trimmed = trimLibraryItemForItemPage(makePodcast([makeEpisode()]))
       const ep = trimmed.media.episodes![0]
 
@@ -140,7 +140,8 @@ describe('episode helpers', () => {
       expect(ep.audioFile?.duration).to.equal(1845)
       expect(ep.audioFile?.metadata).to.deep.equal({
         filename: 'episode-1.mp3',
-        path: '/podcasts/show/episode-1.mp3'
+        path: '/podcasts/show/episode-1.mp3',
+        size: 123456
       })
       expect(ep.audioFile?.metaTags).to.equal(undefined)
       expect(ep.audioFile?.chapters).to.equal(undefined)
