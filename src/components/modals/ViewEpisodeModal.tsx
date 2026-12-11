@@ -1,9 +1,11 @@
 'use client'
 
+import { getExpandedLibraryItemAction } from '@/app/actions/mediaActions'
 import PreviewCover from '@/components/covers/PreviewCover'
 import EpisodeModal, { useEpisodeModal, type EpisodeModalItemSource } from '@/components/modals/EpisodeModal'
 import LoadingIndicator from '@/components/ui/LoadingIndicator'
 import { useMediaContext } from '@/contexts/MediaContext'
+import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getLibraryItemCoverUrl } from '@/lib/coverUtils'
 import { formatDuration } from '@/lib/formatDuration'
@@ -24,8 +26,26 @@ type ViewEpisodeModalBodyProps = {
 
 function ViewEpisodeModalBody({ onClose }: ViewEpisodeModalBodyProps) {
   const t = useTypeSafeTranslations()
-  const { playItem } = useMediaContext()
+  const { playItem, beginPlayRequest } = useMediaContext()
+  const { showToast } = useGlobalToast()
   const { resolvedEpisode, resolvedLibraryItem, fetchPending } = useEpisodeModal()
+
+  // The modal's podcast may be minified (shelves) or trimmed (item page), but the player needs the expanded item.
+  const playEpisodeAt = useCallback(
+    async (libraryItemId: string, episodeId: string, startTime: number) => {
+      const isCurrentRequest = beginPlayRequest()
+      try {
+        const fullLibraryItem = await getExpandedLibraryItemAction(libraryItemId)
+        // The user asked to play something else while we were fetching
+        if (!isCurrentRequest()) return
+        await playItem({ libraryItem: fullLibraryItem, episodeId, startTime, queueItems: [] })
+      } catch (error) {
+        console.error('Failed to load library item for playback', error)
+        showToast(t('ToastFailedToLoadData'), { type: 'error' })
+      }
+    },
+    [beginPlayRequest, playItem, showToast, t]
+  )
 
   const episode = resolvedEpisode
   const libraryItem = resolvedLibraryItem
@@ -77,19 +97,14 @@ function ViewEpisodeModalBody({ onClose }: ViewEpisodeModalBodyProps) {
         if (timeStr) {
           const time = parseInt(timeStr, 10)
           if (!isNaN(time) && episode && libraryItem) {
-            playItem({
-              libraryItem,
-              episodeId: episode.id,
-              startTime: time,
-              queueItems: []
-            })
+            playEpisodeAt(libraryItem.id, episode.id, time)
             onClose()
           }
         }
         e.preventDefault()
       }
     },
-    [episode, libraryItem, playItem, onClose]
+    [episode, libraryItem, playEpisodeAt, onClose]
   )
 
   if (fetchPending && !episode) {
