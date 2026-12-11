@@ -21,13 +21,16 @@ export async function startPlaybackSession(libraryItemId: string, payload: Start
   const headersList = await headers()
   const userAgent = headersList.get('user-agent') || ''
 
-  return api.apiRequest<PlaybackSession>(path, {
+  const session = await api.apiRequest<PlaybackSession>(path, {
     method: 'POST',
     body: JSON.stringify(payload),
     headers: {
       'User-Agent': userAgent
     }
   })
+  // The server embeds the whole expanded library item (every podcast episode), which the player never reads.
+  // Drop it here so it is not serialized to the browser.
+  return { ...session, libraryItem: null }
 }
 
 /**
