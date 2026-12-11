@@ -24,6 +24,9 @@ export function playerShellVariant(isPlayerFullscreen: boolean, isLandscapeCompa
 /** Above fullscreen player (`z-90`) and e-reader (`z-80`) */
 export const PLAYER_OVERLAY_Z_CLASS = 'z-100'
 
+/** Modals opened from a player overlay (e.g. the view episode modal from the queue) */
+export const PLAYER_OVERLAY_NESTED_Z_CLASS = 'z-110'
+
 export const SHELL: LayoutClasses = {
   root: 'player-shell bg-primary shadow-media-player fixed isolate w-full touch-none overflow-hidden',
   mini:

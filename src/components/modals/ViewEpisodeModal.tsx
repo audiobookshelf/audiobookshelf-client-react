@@ -18,6 +18,7 @@ import React, { useCallback, useMemo } from 'react'
 export type ViewEpisodeModalProps = {
   isOpen: boolean
   onClose: () => void
+  zIndexClass?: string
 } & EpisodeModalItemSource
 
 type ViewEpisodeModalBodyProps = {
@@ -182,13 +183,14 @@ function ViewEpisodeModalBody({ onClose }: ViewEpisodeModalBodyProps) {
  * Pass `navCtx` to load episodes and enable prev/next, or `libraryItem` + `episode` for direct mode.
  */
 export default function ViewEpisodeModal(props: ViewEpisodeModalProps) {
-  const { isOpen, onClose } = props
+  const { isOpen, onClose, zIndexClass } = props
   const navCtxMode = 'navCtx' in props
 
   return (
     <EpisodeModal
       isOpen={isOpen}
       onClose={onClose}
+      zIndexClass={zIndexClass}
       {...(navCtxMode ? { navCtx: props.navCtx } : { libraryItem: props.libraryItem, episode: props.episode })}
       className="bg-bg relative max-h-[80vh] w-[calc(var(--content-vw)-1rem)] overflow-y-auto rounded-lg p-4 text-sm shadow-lg sm:w-150 md:w-175 lg:w-200"
     >

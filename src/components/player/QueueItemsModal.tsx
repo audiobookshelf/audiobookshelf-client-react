@@ -3,6 +3,7 @@
 import Modal from '@/components/modals/Modal'
 import ModalOuterContent from '@/components/modals/ModalOuterContent'
 import ViewEpisodeModal from '@/components/modals/ViewEpisodeModal'
+import { PLAYER_OVERLAY_NESTED_Z_CLASS } from '@/components/player/playerShellClasses'
 import Checkbox from '@/components/ui/Checkbox'
 import IconBtn from '@/components/ui/IconBtn'
 import TruncatingTooltipText from '@/components/ui/TruncatingTooltipText'
@@ -289,7 +290,7 @@ export default function QueueItemsModal({ isOpen, zIndexClass, onClose }: QueueI
         </ul>
       </div>
 
-      {viewEpisodeNavCtx && <ViewEpisodeModal isOpen navCtx={viewEpisodeNavCtx} onClose={handleCloseViewEpisodeModal} />}
+      {viewEpisodeNavCtx && <ViewEpisodeModal isOpen navCtx={viewEpisodeNavCtx} zIndexClass={PLAYER_OVERLAY_NESTED_Z_CLASS} onClose={handleCloseViewEpisodeModal} />}
     </Modal>
   )
 }
