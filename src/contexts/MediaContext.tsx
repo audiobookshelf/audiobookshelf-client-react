@@ -1,6 +1,6 @@
 'use client'
 
-import { getExpandedLibraryItemAction } from '@/app/actions/mediaActions'
+import { getPlayableLibraryItemAction } from '@/app/actions/mediaActions'
 import MediaPlayerContainer from '@/components/player/MediaPlayerContainer'
 import { useChromecast } from '@/contexts/ChromecastContext'
 import { useSocketEvent } from '@/contexts/SocketContext'
@@ -355,7 +355,7 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
     async (item: PlayerQueueItem, queueItems: PlayerQueueItem[]) => {
       const isCurrentRequest = beginPlayRequest()
       try {
-        const libraryItem = await getExpandedLibraryItemAction(item.libraryItemId)
+        const libraryItem = await getPlayableLibraryItemAction(item.libraryItemId, item.episodeId)
         if (!isCurrentRequest()) return
         await playItem({
           libraryItem,

@@ -1,6 +1,6 @@
 'use client'
 
-import { getExpandedLibraryItemAction } from '@/app/actions/mediaActions'
+import { getPlayableLibraryItemAction } from '@/app/actions/mediaActions'
 import Btn from '@/components/ui/Btn'
 import DataTable, { DataTableColumn } from '@/components/ui/DataTable'
 import Dropdown from '@/components/ui/Dropdown'
@@ -242,7 +242,7 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
     try {
       const session = resumePlaybackSession
-      const libraryItem = await getExpandedLibraryItemAction(session.libraryItemId)
+      const libraryItem = await getPlayableLibraryItemAction(session.libraryItemId, session.episodeId)
 
       // The user asked to play something else while we were fetching: drop this request and close the prompt
       if (!isCurrentRequest()) {

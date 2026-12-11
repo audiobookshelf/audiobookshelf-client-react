@@ -4,7 +4,7 @@ import { removeBookFromCollectionAction } from '@/app/actions/collectionActions'
 import {
   deleteLibraryItemAction,
   deleteLibraryItemMediaEpisodeAction,
-  getExpandedLibraryItemAction,
+  getPlayableLibraryItemAction,
   removeFromContinueListeningAction,
   removeSeriesFromContinueListeningAction,
   rescanLibraryItemAction,
@@ -126,8 +126,8 @@ export function useMediaCardActions({
     try {
       setProcessing(true)
 
-      // Fetch the full library item via server action
-      const fullLibraryItem = await getExpandedLibraryItemAction(libraryItem.id)
+      // Fetch the item to play (a podcast keeps only this episode)
+      const playableLibraryItem = await getPlayableLibraryItemAction(libraryItem.id, episode?.id)
 
       // The user asked to play something else while we were fetching
       if (!isCurrentRequest()) return
@@ -162,7 +162,7 @@ export function useMediaCardActions({
       }
 
       playItem({
-        libraryItem: fullLibraryItem,
+        libraryItem: playableLibraryItem,
         episodeId: episode?.id ?? null,
         queueItems
       })
