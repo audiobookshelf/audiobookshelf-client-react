@@ -28,6 +28,8 @@ export async function startPlaybackSession(libraryItemId: string, payload: Start
       'User-Agent': userAgent
     }
   })
+  // An empty response stays empty, so the caller still sees that no session started
+  if (!session) return session
   // The server embeds the whole expanded library item (every podcast episode), which the player never reads.
   // Drop it here so it is not serialized to the browser.
   return { ...session, libraryItem: null }

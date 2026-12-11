@@ -262,11 +262,8 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
         const podcastLibraryItem = libraryItem as PodcastLibraryItem
         const episode = podcastLibraryItem.media.episodes?.find((ep) => ep.id === session.episodeId)
-        if (!episode) {
-          console.error('Episode not found in library item', session.episodeId, podcastLibraryItem.media.episodes)
-          showToast(t('ToastFailedToLoadData'), { type: 'error' })
-          return
-        }
+        // getPlayableLibraryItemAction already throws for a missing episode; this only narrows the type
+        if (!episode) throw new Error(`Episode ${session.episodeId} not found in library item ${session.libraryItemId}`)
 
         const podcastTitle = podcastLibraryItem.media.metadata.title || session.displayAuthor || ''
         const caption =

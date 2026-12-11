@@ -364,9 +364,11 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
         })
       } catch (error) {
         console.error('[MediaContext] Failed to play queue item', item, error)
+        // e.g. the episode was deleted; a request the user has since replaced fails quietly
+        if (isCurrentRequest()) showToast(t('ToastFailedToLoadData'), { type: 'error' })
       }
     },
-    [beginPlayRequest, playItem]
+    [beginPlayRequest, playItem, showToast, t]
   )
 
   const removeItemFromQueue = useCallback(
