@@ -1,6 +1,6 @@
 'use client'
 
-import { getExpandedLibraryItemAction, getPodcastEpisodeAction } from '@/app/actions/mediaActions'
+import { getLibraryItemAction, getPodcastEpisodeAction } from '@/app/actions/mediaActions'
 import type { ModalProps } from '@/components/modals/Modal'
 import Modal from '@/components/modals/Modal'
 import ModalOuterContent from '@/components/modals/ModalOuterContent'
@@ -10,7 +10,7 @@ import { useEpisodeNavigationContext } from '@/hooks/useEpisodeNavigationContext
 import { useLibraryItemUpdated } from '@/hooks/useLibraryItemUpdated'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { EpisodeNavigationContext } from '@/lib/episodeEditNavigation'
-import type { PodcastEpisode, PodcastLibraryItem } from '@/types/api'
+import { isPodcastLibraryItem, type PodcastEpisode, type PodcastLibraryItem } from '@/types/api'
 import { createContext, useCallback, useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 
 export type EpisodeModalContextValue = {
@@ -56,6 +56,10 @@ export default function EpisodeModal(props: EpisodeModalProps) {
   const [isNavPending, startNavTransition] = useTransition()
   const [navFetchPending, setNavFetchPending] = useState(false)
   const fetchGenRef = useRef(0)
+  // Latest known podcasts and episodes by id (fetched, saved here or from socket updates). They take precedence
+  // over the slot data, which is the caller's snapshot from when the modal opened.
+  const podcastCacheRef = useRef(new Map<string, PodcastLibraryItem>())
+  const episodeCacheRef = useRef(new Map<string, PodcastEpisode>())
 
   const { currentSlot, canGoPrev, canGoNext, goPrev, goNext } = useEpisodeNavigationContext(navCtx, isOpen)
 
@@ -68,26 +72,58 @@ export default function EpisodeModal(props: EpisodeModalProps) {
     onClose?.()
   })
 
+  // Effect event so new slot objects with the same ids (e.g. the caller re-renders) do not re-resolve the slot.
+  const getCurrentSlot = useEffectEvent(() => currentSlot)
+
   useLayoutEffect(() => {
     if (!isOpen || !navCtxMode) return
-    if (!currentLibraryItemId || !currentEpisodeId) {
+    const slot = getCurrentSlot()
+    if (!slot) {
       setFetchedEpisode(null)
       setFetchedLibraryItem(null)
       return
     }
 
-    const libraryItemId = currentLibraryItemId
-    const episodeId = currentEpisodeId
+    const { libraryItemId, episodeId } = slot
     const gen = ++fetchGenRef.current
+    const knownEpisode = episodeCacheRef.current.get(episodeId) ?? slot.episode
+    const knownLibraryItem = podcastCacheRef.current.get(libraryItemId) ?? slot.libraryItem
+
+    if (knownLibraryItem) {
+      setFetchedLibraryItem(knownLibraryItem)
+    }
+    if (knownEpisode && knownLibraryItem) {
+      setFetchedEpisode(knownEpisode)
+      setNavFetchPending(false)
+      return
+    }
+
     setNavFetchPending(true)
     setFetchedEpisode(null)
 
     startNavTransition(async () => {
       try {
-        const [episode, libraryItem] = await Promise.all([getPodcastEpisodeAction(libraryItemId, episodeId), getExpandedLibraryItemAction(libraryItemId)])
+        // Server actions run one at a time, so these requests are sequential; the podcast is fetched at most once per podcast.
+        const episode = knownEpisode ?? (await getPodcastEpisodeAction(libraryItemId, episodeId))
         if (fetchGenRef.current !== gen) return
+        episodeCacheRef.current.set(episode.id, episode)
+
+        let libraryItem = knownLibraryItem ?? podcastCacheRef.current.get(libraryItemId)
+        if (!libraryItem) {
+          const item = await getLibraryItemAction(libraryItemId)
+          if (!isPodcastLibraryItem(item)) throw new Error(`Library item ${libraryItemId} is not a podcast`)
+          podcastCacheRef.current.set(item.id, item)
+          // The podcast comes with all its episodes, so other slots in it need no episode fetch.
+          // Episodes already cached (saved here, or from a socket update during the fetch) are kept.
+          for (const ep of item.media.episodes ?? []) {
+            if (!episodeCacheRef.current.has(ep.id)) episodeCacheRef.current.set(ep.id, ep)
+          }
+          if (fetchGenRef.current !== gen) return
+          libraryItem = item
+        }
+
         setFetchedEpisode(episode)
-        setFetchedLibraryItem(libraryItem as PodcastLibraryItem)
+        setFetchedLibraryItem(libraryItem)
       } catch (error) {
         console.error('Failed to load podcast episode', error)
         if (fetchGenRef.current === gen) {
@@ -108,34 +144,31 @@ export default function EpisodeModal(props: EpisodeModalProps) {
   const syncResolvedEpisode = useCallback(
     (episode: PodcastEpisode, libraryItem?: PodcastLibraryItem) => {
       if (!navCtxMode) return
+      episodeCacheRef.current.set(episode.id, episode)
       setFetchedEpisode(episode)
       if (libraryItem) {
+        podcastCacheRef.current.set(libraryItem.id, libraryItem)
         setFetchedLibraryItem(libraryItem)
-      } else if (fetchedLibraryItem) {
-        const episodes = fetchedLibraryItem.media.episodes ?? []
-        const updatedEpisodes = episodes.map((ep) => (ep.id === episode.id ? { ...ep, ...episode } : ep))
-        setFetchedLibraryItem({
-          ...fetchedLibraryItem,
-          media: {
-            ...fetchedLibraryItem.media,
-            episodes: updatedEpisodes
-          }
-        })
       }
     },
-    [navCtxMode, fetchedLibraryItem]
+    [navCtxMode]
   )
 
   useLibraryItemUpdated(
     libraryId,
     useCallback(
       (libraryItem) => {
-        if (!libraryId || !navCtxMode || !isOpen || !resolvedEpisode) return
+        if (!libraryId || !navCtxMode || !isOpen || !isPodcastLibraryItem(libraryItem)) return
+        const episodes = libraryItem.media.episodes ?? []
+        podcastCacheRef.current.set(libraryItem.id, libraryItem)
+        for (const episode of episodes) {
+          episodeCacheRef.current.set(episode.id, episode)
+        }
         if (libraryItem.id !== resolvedLibraryItem?.id) return
-        const episode = (libraryItem as PodcastLibraryItem).media.episodes?.find((ep) => ep.id === resolvedEpisode.id)
+        setFetchedLibraryItem(libraryItem)
+        const episode = resolvedEpisode ? episodes.find((ep) => ep.id === resolvedEpisode.id) : undefined
         if (episode) {
           setFetchedEpisode(episode)
-          setFetchedLibraryItem(libraryItem as PodcastLibraryItem)
         }
       },
       [isOpen, libraryId, navCtxMode, resolvedEpisode, resolvedLibraryItem?.id]

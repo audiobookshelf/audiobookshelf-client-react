@@ -131,7 +131,7 @@ describe('episode helpers', () => {
       expect(trimmed.libraryFiles).to.deep.equal([coverFile])
     })
 
-    it('strips audioTrack, audioFile.metaTags, audioFile.chapters, and extra metadata while keeping ino, duration, filename, and path', () => {
+    it('strips audioTrack, audioFile.metaTags, audioFile.chapters, and extra metadata while keeping ino, duration, filename, path, and size', () => {
       const trimmed = trimLibraryItemForItemPage(makePodcast([makeEpisode()]))
       const ep = trimmed.media.episodes![0]
 
@@ -140,7 +140,8 @@ describe('episode helpers', () => {
       expect(ep.audioFile?.duration).to.equal(1845)
       expect(ep.audioFile?.metadata).to.deep.equal({
         filename: 'episode-1.mp3',
-        path: '/podcasts/show/episode-1.mp3'
+        path: '/podcasts/show/episode-1.mp3',
+        size: 123456
       })
       expect(ep.audioFile?.metaTags).to.equal(undefined)
       expect(ep.audioFile?.chapters).to.equal(undefined)
@@ -176,13 +177,13 @@ describe('episode helpers', () => {
       expect(trimmed.media.episodes![1].description).to.equal(longHtml)
     })
 
-    it('preserves guid, pubDate, and enclosure.url for feed matching', () => {
+    it('preserves guid, pubDate, and the full enclosure for feed and episode matching', () => {
       const trimmed = trimLibraryItemForItemPage(makePodcast([makeEpisode()]))
       const ep = trimmed.media.episodes![0]
 
       expect(ep.guid).to.equal('guid-1')
       expect(ep.pubDate).to.equal('Mon, 01 Jan 2024 00:00:00 GMT')
-      expect(ep.enclosure?.url).to.equal('https://example.com/ep1.mp3?token=abc')
+      expect(ep.enclosure).to.deep.equal({ url: 'https://example.com/ep1.mp3?token=abc', type: 'audio/mpeg', length: '123456' })
     })
 
     it('is idempotent when called twice', () => {

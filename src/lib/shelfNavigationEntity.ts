@@ -21,3 +21,9 @@ export function getShelfEntityEpisode(entity: ShelfNavigationEntity): PodcastEpi
   if (isLibraryItemEntity(entity)) return entity.recentEpisode ?? null
   return null
 }
+
+export function getShelfEntityLibraryItem(entity: ShelfNavigationEntity): LibraryItem | null {
+  if (isPlaylistItem(entity)) return entity.libraryItem ?? null
+  if (isLibraryItemEntity(entity)) return entity
+  return null
+}

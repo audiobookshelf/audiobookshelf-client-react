@@ -1,10 +1,10 @@
 import type { PlayerQueueItem } from '@/contexts/MediaContext'
 import { formatBookAuthorNames, getBookDuration, isPlayableBook } from '@/lib/book'
 import { getEpisodeDuration, isPlayableEpisode } from '@/lib/episode'
-import type { EpisodeNavigationContext } from '@/lib/episodeEditNavigation'
+import type { EpisodeNavigationContext, EpisodeNavigationSlot } from '@/lib/episodeEditNavigation'
 import type { UserMediaProgress } from '@/lib/mediaProgress'
 import type { LibraryItem, PodcastEpisode, PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
-import { isBookMedia, isBookMetadata } from '@/types/api'
+import { isBookMedia, isBookMetadata, isPodcastLibraryItem } from '@/types/api'
 
 /** Max items put in the player queue when playing from a list. */
 export const MAX_PLAYER_QUEUE_ITEMS = 100
@@ -56,19 +56,29 @@ export function buildEpisodeQueueItem(params: {
   }
 }
 
-/** Episode prev/next scope for the player queue modal, in queue order. */
-export function getPlayerQueueEpisodeNavigationContext(queueItems: PlayerQueueItem[], item: PlayerQueueItem): EpisodeNavigationContext {
-  const slots = queueItems
-    .filter((queueItem) => queueItem.episodeId)
-    .map((queueItem) => ({
-      episodeId: queueItem.episodeId!,
-      libraryItemId: queueItem.libraryItemId
-    }))
+/**
+ * Episode prev/next scope for the player queue modal, in queue order.
+ * Slots in `streamLibraryItem` (the expanded podcast playing now) carry its episode and podcast, so the modal need not fetch them.
+ */
+export function getPlayerQueueEpisodeNavigationContext(
+  queueItems: PlayerQueueItem[],
+  item: PlayerQueueItem,
+  streamLibraryItem?: LibraryItem | null
+): EpisodeNavigationContext {
+  const streamPodcast = streamLibraryItem && isPodcastLibraryItem(streamLibraryItem) ? streamLibraryItem : null
+  const streamEpisodesById = new Map((streamPodcast?.media.episodes ?? []).map((episode) => [episode.id, episode]))
+
+  const toSlot = (episodeId: string, libraryItemId: string): EpisodeNavigationSlot => {
+    const episode = libraryItemId === streamPodcast?.id ? streamEpisodesById.get(episodeId) : undefined
+    return episode && streamPodcast ? { episodeId, libraryItemId, episode, libraryItem: streamPodcast } : { episodeId, libraryItemId }
+  }
+
+  const slots = queueItems.filter((queueItem) => queueItem.episodeId).map((queueItem) => toSlot(queueItem.episodeId!, queueItem.libraryItemId))
 
   const initialIndex = slots.findIndex((slot) => slot.episodeId === item.episodeId && slot.libraryItemId === item.libraryItemId)
   if (initialIndex < 0) {
     return {
-      slots: [{ episodeId: item.episodeId!, libraryItemId: item.libraryItemId }],
+      slots: [toSlot(item.episodeId!, item.libraryItemId)],
       initialIndex: 0
     }
   }

@@ -158,8 +158,8 @@ function CompilationItemListRowBody({
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
 
   const handleEdit = useCallback(() => {
-    if (episode) {
-      const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+    if (episode && isPodcastLibraryItem(libraryItem)) {
+      const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
       setBoundModal(<EpisodeEditModal key={`episode-edit-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
       return
     }
@@ -168,14 +168,14 @@ function CompilationItemListRowBody({
   }, [clearBoundModal, entityIndex, episode, libraryItem, setBoundModal, shelfEntities])
 
   const handleMatch = useCallback(() => {
-    if (!episode) return
-    const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+    if (!episode || !isPodcastLibraryItem(libraryItem)) return
+    const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
     setBoundModal(<EpisodeMatchModal key={`episode-match-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
-  }, [clearBoundModal, entityIndex, episode, libraryItem.id, setBoundModal, shelfEntities])
+  }, [clearBoundModal, entityIndex, episode, libraryItem, setBoundModal, shelfEntities])
 
   const handleViewEpisode = useCallback(() => {
     if (!episode || !isPodcastLibraryItem(libraryItem)) return
-    const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+    const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
     setBoundModal(<ViewEpisodeModal key={`view-episode-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
   }, [clearBoundModal, entityIndex, episode, libraryItem, setBoundModal, shelfEntities])
 
