@@ -25,7 +25,7 @@ export function isFullAudioFile(audioFile: AudioFile | undefined): boolean {
 }
 
 function trimPodcastEpisodeForItemPage(episode: PodcastEpisode): PodcastEpisode {
-  const { chapters, numChapters, audioFile, enclosure, ...rest } = episode
+  const { chapters, numChapters, audioFile, ...rest } = episode
   delete rest.audioTrack
   const chapterCount = numChapters ?? chapters?.length ?? 0
 
@@ -33,7 +33,6 @@ function trimPodcastEpisodeForItemPage(episode: PodcastEpisode): PodcastEpisode 
     ...rest,
     chapters: [],
     ...(chapterCount > 0 && { numChapters: chapterCount }),
-    ...(enclosure?.url && { enclosure: { url: enclosure.url, type: '' } }),
     // Full AudioFile fields (metaTags, chapters, etc.) are omitted from the RSC payload
     // and fetched on demand in EpisodeTable when opening "More Info".
     ...(audioFile && {

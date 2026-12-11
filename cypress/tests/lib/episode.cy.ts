@@ -177,13 +177,13 @@ describe('episode helpers', () => {
       expect(trimmed.media.episodes![1].description).to.equal(longHtml)
     })
 
-    it('preserves guid, pubDate, and enclosure.url for feed matching', () => {
+    it('preserves guid, pubDate, and the full enclosure for feed and episode matching', () => {
       const trimmed = trimLibraryItemForItemPage(makePodcast([makeEpisode()]))
       const ep = trimmed.media.episodes![0]
 
       expect(ep.guid).to.equal('guid-1')
       expect(ep.pubDate).to.equal('Mon, 01 Jan 2024 00:00:00 GMT')
-      expect(ep.enclosure?.url).to.equal('https://example.com/ep1.mp3?token=abc')
+      expect(ep.enclosure).to.deep.equal({ url: 'https://example.com/ep1.mp3?token=abc', type: 'audio/mpeg', length: '123456' })
     })
 
     it('is idempotent when called twice', () => {
