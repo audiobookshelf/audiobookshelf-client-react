@@ -113,6 +113,11 @@ export default function EpisodeModal(props: EpisodeModalProps) {
           const item = await getLibraryItemAction(libraryItemId)
           if (!isPodcastLibraryItem(item)) throw new Error(`Library item ${libraryItemId} is not a podcast`)
           podcastCacheRef.current.set(item.id, item)
+          // The podcast comes with all its episodes, so other slots in it need no episode fetch.
+          // Episodes already cached (saved here, or from a socket update during the fetch) are kept.
+          for (const ep of item.media.episodes ?? []) {
+            if (!episodeCacheRef.current.has(ep.id)) episodeCacheRef.current.set(ep.id, ep)
+          }
           if (fetchGenRef.current !== gen) return
           libraryItem = item
         }
