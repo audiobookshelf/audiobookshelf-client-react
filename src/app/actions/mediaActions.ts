@@ -7,7 +7,9 @@ import {
   RssPodcastEpisode,
   UpdateLibraryItemMediaPayload,
   UpdatePodcastEpisodePayload,
-  type BatchUpdateLibraryItemPayload
+  isPodcastLibraryItem,
+  type BatchUpdateLibraryItemPayload,
+  type LibraryItem
 } from '@/types/api'
 import { revalidatePath } from 'next/cache'
 
@@ -70,6 +72,24 @@ export async function deleteLibraryItemAction(libraryItemId: string, hardDelete:
 
 export async function getExpandedLibraryItemAction(libraryItemId: string) {
   return api.getLibraryItem(libraryItemId, true)
+}
+
+/**
+ * The library item to hand to the player: expanded, but a podcast keeps only the episode being played (and only its image files).
+ * A podcast's expanded item carries every episode and a library file per episode (tens of MB for a large feed);
+ * the player needs just the one episode.
+ */
+export async function getPlayableLibraryItemAction(libraryItemId: string, episodeId?: string | null): Promise<LibraryItem> {
+  const libraryItem = await api.getLibraryItem(libraryItemId, true)
+  if (!episodeId || !isPodcastLibraryItem(libraryItem)) return libraryItem
+
+  const episode = libraryItem.media.episodes?.find((ep) => ep.id === episodeId)
+  if (!episode) throw new Error(`Episode ${episodeId} not found in library item ${libraryItemId}`)
+  return {
+    ...libraryItem,
+    libraryFiles: libraryItem.libraryFiles?.filter((file) => file.fileType === 'image'),
+    media: { ...libraryItem.media, episodes: [episode] }
+  }
 }
 
 export async function getLibraryItemAction(libraryItemId: string) {

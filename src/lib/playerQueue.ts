@@ -58,7 +58,8 @@ export function buildEpisodeQueueItem(params: {
 
 /**
  * Episode prev/next scope for the player queue modal, in queue order.
- * Slots in `streamLibraryItem` (the expanded podcast playing now) carry its episode and podcast, so the modal need not fetch them.
+ * Slots in `streamLibraryItem` (the podcast playing now) carry the podcast, so the modal need not fetch it, and the episode when the
+ * player has it (it keeps only the episode playing).
  */
 export function getPlayerQueueEpisodeNavigationContext(
   queueItems: PlayerQueueItem[],
@@ -69,8 +70,8 @@ export function getPlayerQueueEpisodeNavigationContext(
   const streamEpisodesById = new Map((streamPodcast?.media.episodes ?? []).map((episode) => [episode.id, episode]))
 
   const toSlot = (episodeId: string, libraryItemId: string): EpisodeNavigationSlot => {
-    const episode = libraryItemId === streamPodcast?.id ? streamEpisodesById.get(episodeId) : undefined
-    return episode && streamPodcast ? { episodeId, libraryItemId, episode, libraryItem: streamPodcast } : { episodeId, libraryItemId }
+    if (!streamPodcast || libraryItemId !== streamPodcast.id) return { episodeId, libraryItemId }
+    return { episodeId, libraryItemId, episode: streamEpisodesById.get(episodeId), libraryItem: streamPodcast }
   }
 
   const slots = queueItems.filter((queueItem) => queueItem.episodeId).map((queueItem) => toSlot(queueItem.episodeId!, queueItem.libraryItemId))

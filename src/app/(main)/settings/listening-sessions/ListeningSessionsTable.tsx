@@ -1,6 +1,6 @@
 'use client'
 
-import { getExpandedLibraryItemAction } from '@/app/actions/mediaActions'
+import { getPlayableLibraryItemAction } from '@/app/actions/mediaActions'
 import Btn from '@/components/ui/Btn'
 import DataTable, { DataTableColumn } from '@/components/ui/DataTable'
 import Dropdown from '@/components/ui/Dropdown'
@@ -242,7 +242,7 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
     try {
       const session = resumePlaybackSession
-      const libraryItem = await getExpandedLibraryItemAction(session.libraryItemId)
+      const libraryItem = await getPlayableLibraryItemAction(session.libraryItemId, session.episodeId)
 
       // The user asked to play something else while we were fetching: drop this request and close the prompt
       if (!isCurrentRequest()) {
@@ -262,11 +262,8 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
         const podcastLibraryItem = libraryItem as PodcastLibraryItem
         const episode = podcastLibraryItem.media.episodes?.find((ep) => ep.id === session.episodeId)
-        if (!episode) {
-          console.error('Episode not found in library item', session.episodeId, podcastLibraryItem.media.episodes)
-          showToast(t('ToastFailedToLoadData'), { type: 'error' })
-          return
-        }
+        // getPlayableLibraryItemAction already throws for a missing episode; this only narrows the type
+        if (!episode) throw new Error(`Episode ${session.episodeId} not found in library item ${session.libraryItemId}`)
 
         const podcastTitle = podcastLibraryItem.media.metadata.title || session.displayAuthor || ''
         const caption =
