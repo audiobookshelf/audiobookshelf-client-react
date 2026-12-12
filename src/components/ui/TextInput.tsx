@@ -157,7 +157,9 @@ export default function TextInput({
     }
   }
 
-  const togglePasswordVisibility = () => {
+  const togglePasswordVisibility = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // Keep InputWrapper's click handler from also handling this tap
+    e.stopPropagation()
     setShowPassword((prev) => !prev)
   }
 
@@ -238,11 +240,14 @@ export default function TextInput({
         )}
 
         {shouldShowPasswordToggle && (
-          // password visibility toggle button only show on hover and focus
-          <div className="pointer-events-none absolute inset-e-0 top-0 flex h-full items-center justify-center px-4 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+          // Password visibility toggle: shown on hover and focus, and always on touch devices (coarse-pointer)
+          <div className="coarse-pointer:pointer-events-auto coarse-pointer:opacity-100 pointer-events-none absolute inset-e-0 top-0 flex h-full items-center justify-center px-4 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
             <button
               type="button"
               className="text-foreground-muted hover:text-foreground focus:ring-foreground-muted flex cursor-pointer rounded text-lg focus:ring-2 focus:ring-offset-1 focus:outline-none"
+              // Keep focus in the input: Safari doesn't focus buttons on click, so the input would blur
+              // and drop focus-within (making this button non-interactive) before the click lands
+              onMouseDown={(e) => e.preventDefault()}
               onClick={togglePasswordVisibility}
               aria-label={showPassword ? t('ButtonHidePassword') : t('ButtonShowPassword')}
               aria-controls={inputId}

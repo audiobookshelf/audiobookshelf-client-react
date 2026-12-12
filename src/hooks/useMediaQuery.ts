@@ -30,6 +30,7 @@ const MEDIA_QUERIES = {
   'max-sm': () => `(max-width: 39.99rem), ${compactLandscapeQuery()}`,
   'max-md': () => `(max-width: 47.99rem), ${compactLandscapeQuery()}`,
   'landscape-compact': compactLandscapeQuery,
+  /** Keep in sync with the coarse-pointer variant in src/assets/globals.css. */
   'coarse-pointer': () => '(hover: none), (pointer: coarse)',
   hover: () => '(hover: hover)'
 }
