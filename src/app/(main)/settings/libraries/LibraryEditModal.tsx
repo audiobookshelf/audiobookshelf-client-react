@@ -28,6 +28,7 @@ const defaultLibrarySettings: LibrarySettings = {
   skipMatchingMediaWithAsin: false,
   skipMatchingMediaWithIsbn: false,
   audiobooksOnly: false,
+  ebooksOnly: false,
   hideSingleBookSeries: false,
   onlyShowLaterBooksInContinueSeries: false,
   epubsAllowScriptedContent: false,
