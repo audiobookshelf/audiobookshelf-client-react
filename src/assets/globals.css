@@ -20,6 +20,8 @@
 @custom-variant md (@media (min-width: 48rem) and (orientation: portrait), @media (min-width: 48rem) and (min-height: calc(theme(--compact-landscape-max-height) + 1px)));
 @custom-variant max-sm (@media (max-width: 39.99rem), @media (orientation: landscape) and (max-height: theme(--compact-landscape-max-height)));
 @custom-variant max-md (@media (max-width: 47.99rem), @media (orientation: landscape) and (max-height: theme(--compact-landscape-max-height)));
+/* Touch devices: no hover, or an imprecise pointer. Must match 'coarse-pointer' in src/hooks/useMediaQuery.ts. */
+@custom-variant coarse-pointer (@media (hover: none), @media (pointer: coarse));
 
 :root {
   --header-height: 64px;
