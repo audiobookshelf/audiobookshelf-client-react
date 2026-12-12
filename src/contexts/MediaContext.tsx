@@ -113,7 +113,10 @@ export function MediaProvider({ children }: { children: React.ReactNode }) {
 
     const canMorphCover = typeof document !== 'undefined' && document.querySelector('[data-cy="player-cover"]')
     if (canMorphCover) {
-      startViewTransition(apply)
+      startViewTransition(apply, {
+        selectors: ['[data-cy="player-cover"]', '.player-transport-jump-back', '.player-play-btn', '.player-transport-jump-forward'],
+        clipSelectors: ['.player-shell', '.player-right-column']
+      })
     } else {
       apply()
     }
