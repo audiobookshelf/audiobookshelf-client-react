@@ -14,7 +14,7 @@ import { formatJsDate } from '@/lib/datefns'
 import { sanitizeEpisodeDescriptionHtml } from '@/lib/episode'
 import { buildEpisodeQueueItem, buildPodcastEpisodesQueueFromIndex } from '@/lib/playerQueue'
 import { PodcastEpisode, PodcastLibraryItem } from '@/types/api'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 
 /** Fixed height of a single episode row (px). Used by EpisodeTable virtualizer and minHeight. */
 export const EPISODE_ROW_HEIGHT_PX = 176
@@ -59,7 +59,6 @@ export default function EpisodeRow({
   const t = useTypeSafeTranslations()
   const { setBoundModal } = useLibrary()
   const { userMediaProgress, userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
-  const [isHovering, setIsHovering] = useState(false)
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
 
   const libraryItemId = libraryItem.id
@@ -160,9 +159,10 @@ export default function EpisodeRow({
 
   return (
     <div
-      className="border-foreground/10 hover:bg-foreground/5 relative h-44 w-full overflow-hidden border-b px-2 py-2 transition-colors"
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      className="group border-foreground/10 hover:bg-foreground/5 relative h-44 w-full overflow-hidden border-b px-2 py-2 transition-colors"
+      // Reveal the checkbox with CSS hover rather than mouseenter state: on iPadOS 17, a tap whose synthesized
+      // mouseenter changes visible content is treated as a hover, so the first tap never clicks.
+      // Tailwind's hover variants only apply on hover-capable devices, and touch devices always show the checkbox.
     >
       <div className="flex h-full flex-col rounded-sm" onClick={handleRowClick}>
         <div className="flex min-h-0 w-full flex-1">
@@ -218,7 +218,7 @@ export default function EpisodeRow({
           </div>
 
           <div
-            className={`absolute top-1/2 right-2 z-10 flex shrink-0 -translate-y-1/2 items-center justify-center transition-opacity ${isHovering || isSelected || isSelectionMode ? 'opacity-100' : 'opacity-100 has-[:focus-visible]:opacity-100 md:opacity-0 md:has-[:focus-visible]:opacity-100'}`}
+            className={`absolute top-1/2 right-2 z-10 flex shrink-0 -translate-y-1/2 items-center justify-center transition-opacity ${isSelected || isSelectionMode ? 'opacity-100' : 'coarse-pointer:opacity-100 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:has-[:focus-visible]:opacity-100'}`}
             onKeyDown={(e) => {
               if (e.key === ' ') {
                 e.stopPropagation()
