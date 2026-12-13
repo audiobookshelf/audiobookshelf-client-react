@@ -269,7 +269,6 @@ describe('sanitizeEbookDocument', () => {
       'HREF="blob:https://example.com/p.xsl" type="text/css"',
       'href="blob:https://example.com/p.xsl" href="blob:https://example.com/q.xsl" type="text/css"',
       'type=text/css href="blob:https://example.com/p.xsl"',
-      'type="text/css"href="blob:https://example.com/p.xsl"',
       'type="text/css" href="blob:https://example.com/p.xsl" junk',
       'type="text/css" href="blob:https://example.com/p.xsl',
       // An honestly-declared XSLT invocation: the only route that would run a transform, so it must be dropped.
@@ -294,6 +293,19 @@ describe('sanitizeEbookDocument', () => {
     expect(keptResult!.data).to.include('blob:https://example.com/sheet')
     expect(keptResult!.data).to.match(/<\?xml-stylesheet[^?]*type="text\/css"/)
     expect(keptResult!.data).to.not.include('text/xsl')
+  })
+
+  it('keeps a CSS instruction that foliate rewrote without a space before href, written in canonical form', async () => {
+    // foliate's href rewrite drops the space before href: type="text/css" href="page.css" -> type="text/css"href="blob:..."
+    const input = `<?xml version="1.0"?><?xml-stylesheet type="text/css"href="blob:https://example.com/page.css"   media='print'?><svg xmlns="http://www.w3.org/2000/svg"><text>x</text></svg>`
+    const result = await sanitizeEbookDocument(input, 'image/svg+xml')
+    expect(result!.data).to.include('<?xml-stylesheet type="text/css" href="blob:https://example.com/page.css" media="print"?>')
+
+    const quoted = await sanitizeEbookDocument(
+      `<?xml-stylesheet type="text/css" href="blob:https://example.com/page.css" title='say "hi"'?><svg xmlns="http://www.w3.org/2000/svg"/>`,
+      'image/svg+xml'
+    )
+    expect(quoted!.data).to.include(`title='say "hi"'`)
   })
 
   it('empties XSLT stylesheets so a packaged transform cannot emit script', async () => {

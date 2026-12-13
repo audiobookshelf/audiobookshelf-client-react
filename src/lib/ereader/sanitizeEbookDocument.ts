@@ -327,6 +327,8 @@ function isDangerousSvgAnimation(el: Element): boolean {
  * Browsers disagree on input that is not well formed: Chromium matches names case-sensitively, Firefox keeps the
  * first of two equal names. Return null for any such input (a name that is not lower case, a repeated name,
  * an unquoted value or trailing text) so the caller drops the instruction.
+ * A value may end right before the next name: foliate drops the space before href when it rewrites it to blob:.
+ * That form is unambiguous, and the caller writes a kept instruction back out in canonical form.
  */
 function xmlStylesheetPseudoAttributes(data: string): Map<string, string> | null {
   // XML 1.0 S production. Not /\s/, which also matches NBSP, BOM and other Unicode spaces that browsers reject here.
@@ -359,7 +361,6 @@ function xmlStylesheetPseudoAttributes(data: string): Map<string, string> | null
     } else {
       return null
     }
-    if (index < data.length && !isXmlSpace(data[index])) return null
     attributes.set(name, value)
   }
   return attributes
@@ -369,14 +370,23 @@ function xmlStylesheetPseudoAttributes(data: string): Map<string, string> | null
  * xml-stylesheet is applied before the CSP meta exists.
  * Foliate rewrites a packaged sheet to blob: before this hook and leaves an external URL unchanged.
  * Keep the instruction only when href is missing or already a blob: URL.
+ * Returns the instruction data to keep, written in canonical form so the browser reads exactly the pseudo-attributes
+ * checked here, or null to drop it.
  */
-function isSafeCssStylesheetInstruction(data: string): boolean {
+function safeCssStylesheetData(data: string): string | null {
   const attributes = xmlStylesheetPseudoAttributes(data)
-  if (!attributes) return false
-  if (mediaTypeEssence(attributes.get('type')) !== MIME_CSS) return false
+  if (!attributes) return null
+  if (mediaTypeEssence(attributes.get('type')) !== MIME_CSS) return null
   const href = attributes.get('href')
-  if (!href) return true
-  return normalizeUrlForSchemeCheck(href).startsWith('blob:')
+  if (href && !normalizeUrlForSchemeCheck(href).startsWith('blob:')) return null
+
+  const parts: string[] = []
+  for (const [name, value] of attributes) {
+    if (!value.includes('"')) parts.push(`${name}="${value}"`)
+    else if (!value.includes("'")) parts.push(`${name}='${value}'`)
+    else return null
+  }
+  return parts.join(' ')
 }
 
 /** An XSLT stylesheet, embedded or simplified (xsl:version on a literal result element). Its output is never sanitized. */
@@ -413,9 +423,13 @@ function walkAndSanitize(root: Node): void {
 
     if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
       const pi = node as ProcessingInstruction
-      if (pi.target.toLowerCase() === 'xml-stylesheet' && !isSafeCssStylesheetInstruction(pi.data)) {
-        removeNode(pi)
-        continue
+      if (pi.target.toLowerCase() === 'xml-stylesheet') {
+        const safeData = safeCssStylesheetData(pi.data)
+        if (safeData === null) {
+          removeNode(pi)
+          continue
+        }
+        if (safeData !== pi.data) pi.data = safeData
       }
     }
 
