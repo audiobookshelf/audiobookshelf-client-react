@@ -66,7 +66,7 @@ export interface SanitizeEbookDocumentResult {
 export interface SanitizeEbookDocumentOptions {
   /**
    * The document is a spine item that the reader renders as a chapter.
-   * A CSP meta only applies in XHTML, so an SVG chapter is served inside an XHTML document that carries it.
+   * A CSP meta only applies in XHTML, so an SVG or generic XML chapter is served as an XHTML document that carries it.
    * Leave unset for an SVG a chapter embeds (img, CSS): an image context runs no script, and XHTML would not render there.
    */
   asSpineDocument?: boolean
@@ -168,7 +168,7 @@ function isInertMediaType(essence: string): boolean {
 export function immediateMediaType(type: string | undefined, options: SanitizeEbookDocumentOptions = {}): string | null {
   const essence = mediaTypeEssence(type)
   if (isInertMediaType(essence)) return null
-  if (essence === MIME_SVG && options.asSpineDocument) return MIME_XHTML
+  if (options.asSpineDocument && (essence === MIME_SVG || isGenericXmlEssence(essence))) return MIME_XHTML
   if (essence === MIME_HTML) return `${MIME_HTML};charset=utf-8`
   if (essence === MIME_XHTML || essence === MIME_SVG) return essence
   if (essence === MIME_TEXT_XSL) return MIME_XML
@@ -590,11 +590,8 @@ export async function sanitizeEbookDocument(
   const text = await readPayloadText(data)
   if (text === null) return null
 
-  const wrapSvg = sanitizeAs === MIME_SVG && options.asSpineDocument === true
-  if (wrapSvg) {
-    const result = sanitizeParsed(parseDocument(text, MIME_SVG))
-    const wrapped = result ? wrapSvgInXhtml(result) : null
-    return { data: wrapped ? serializeDocument(wrapped, MIME_XHTML) : EMPTY_XHTML, type: MIME_XHTML }
+  if (options.asSpineDocument === true && (sanitizeAs === MIME_SVG || sanitizeAs === MIME_XML)) {
+    return sanitizeXmlSpineDocument(text, sanitizeAs)
   }
 
   let outputType = canonicalOutputType(sanitizeAs, essence)
@@ -619,6 +616,22 @@ export async function sanitizeEbookDocument(
   if (sanitizeAs === MIME_HTML || sanitizeAs === MIME_XHTML) ensureCspMeta(doc)
 
   return { data: serializeDocument(doc, sanitizeAs), type: outputType }
+}
+
+/**
+ * Serve an SVG or generic XML spine document as XHTML, the only type in which the chapter CSP meta applies.
+ * The browser renders an XML document by its root element's namespace, so an SVG root labeled application/xml still
+ * fetches remote URLs. An SVG root is wrapped; a generic XML document with an XHTML <html> root gets the CSP;
+ * any other root is emptied (EPUB allows only XHTML and SVG content documents in the spine).
+ */
+function sanitizeXmlSpineDocument(text: string, parseAs: typeof MIME_SVG | typeof MIME_XML): SanitizeEbookDocumentResult {
+  const doc = sanitizeParsed(parseDocument(text, parseAs))
+  if (doc && parseAs === MIME_XML && isXhtmlHtmlRoot(doc)) {
+    ensureCspMeta(doc)
+    return { data: serializeDocument(doc, MIME_XHTML), type: MIME_XHTML }
+  }
+  const wrapped = doc ? wrapSvgInXhtml(doc) : null
+  return { data: wrapped ? serializeDocument(wrapped, MIME_XHTML) : EMPTY_XHTML, type: MIME_XHTML }
 }
 
 /** Sanitize a parsed document in place. Returns null when it must be replaced with an empty document. */

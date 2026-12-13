@@ -386,6 +386,45 @@ describe('sanitizeEbookDocument', () => {
     expect(Array.from(doc.getElementsByTagName('link')).map((link) => link.getAttribute('href'))).to.deep.equal(['blob:https://example.com/prolog.css'])
   })
 
+  it('routes a generic XML spine document by its root element and always serves XHTML with the chapter CSP', async () => {
+    for (const mime of ['application/xml', 'text/xml', 'application/foo+xml']) {
+      const svg = await sanitizeEbookDocument(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><script>${MARKER}</script><text>page</text></svg>`,
+        mime,
+        { asSpineDocument: true }
+      )
+      expect(svg!.type, mime).to.equal('application/xhtml+xml')
+      const svgDoc = new DOMParser().parseFromString(svg!.data, 'application/xhtml+xml')
+      expect(svgDoc.documentElement.namespaceURI, mime).to.equal('http://www.w3.org/1999/xhtml')
+      expect(svgDoc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content'), mime).to.equal(DOCUMENT_CSP)
+      expect(svgDoc.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'svg')[0]?.parentElement?.localName, mime).to.equal('body')
+      expect(svg!.data, mime).to.not.include('<script')
+
+      const xhtml = await sanitizeEbookDocument(`<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body><p>chapter</p></body></html>`, mime, {
+        asSpineDocument: true
+      })
+      expect(xhtml!.type, mime).to.equal('application/xhtml+xml')
+      const xhtmlDoc = new DOMParser().parseFromString(xhtml!.data, 'application/xhtml+xml')
+      const csp = xhtmlDoc.documentElement.firstElementChild?.firstElementChild
+      expect(csp?.getAttribute('http-equiv'), mime).to.equal('Content-Security-Policy')
+      expect(csp?.getAttribute('content'), mime).to.equal(DOCUMENT_CSP)
+      expect(xhtmlDoc.getElementsByTagName('p')[0]?.textContent, mime).to.equal('chapter')
+
+      for (const input of [
+        '<root><svg xmlns="http://www.w3.org/2000/svg"><rect/></svg></root>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><unclosed></svg>',
+        '<svg><rect/></svg>',
+        `<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"/>`
+      ]) {
+        const result = await sanitizeEbookDocument(input, mime, { asSpineDocument: true })
+        expect(result, `${mime} ${input}`).to.deep.equal({
+          data: '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body></body></html>',
+          type: 'application/xhtml+xml'
+        })
+      }
+    }
+  })
+
   it('serves an empty XHTML document for an SVG spine document that does not parse or holds XSLT', async () => {
     for (const input of [
       '<svg xmlns="http://www.w3.org/2000/svg"><unclosed></svg>',
@@ -437,6 +476,37 @@ describe('sanitizeEbookDocument', () => {
       hits.length = 0
       await loadInSandboxedIframe(withMiss, result!.type)
       expect(await trackerWasRequested(hits, 400), 'the wrapped SVG chapter enforces the CSP').to.equal(false)
+    })
+  })
+
+  // GHSA-3j22-g474-375m: the sanitizer misses presentation attributes, CSS escapes and image-set() strings, so only the CSP stops them
+  it('enforces the chapter CSP on an SVG spine document labeled as generic XML', () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+      <style>rect.a{fill:u\\72l(https://tracker.example/style-url-escaped)} rect.b{fill:image-set("https://tracker.example/image-set" 1x)}</style>
+      <rect width="50" height="50" mask="url(https://tracker.example/mask.svg#m)"/>
+      <rect x="60" width="50" height="50" fill="url(https://tracker.example/fill.svg#p)"/>
+      <rect class="a" y="60" width="50" height="50"/>
+      <rect class="b" x="60" y="60" width="50" height="50"/>
+    </svg>`
+    const hits: string[] = []
+    cy.intercept(TRACKER_URL_PATTERN, (req) => {
+      hits.push(req.url)
+      req.reply({ statusCode: 204, body: '' })
+    })
+
+    cy.then(async () => {
+      for (const mime of ['application/xml', 'text/xml']) {
+        // Sanitized as a resource, the document keeps its type and has no CSP: the browser renders the SVG root and fetches
+        const resource = await sanitizeEbookDocument(svg, mime)
+        hits.length = 0
+        await loadInSandboxedIframe(resource!.data, resource!.type)
+        expect(await trackerWasRequested(hits, 1000), `${mime} without the CSP requests the tracker`).to.equal(true)
+
+        const chapter = await sanitizeEbookDocument(svg, mime, { asSpineDocument: true })
+        hits.length = 0
+        await loadInSandboxedIframe(chapter!.data, chapter!.type)
+        expect(await trackerWasRequested(hits, 400), `${mime} spine document enforces the CSP`).to.equal(false)
+      }
     })
   })
 
@@ -768,6 +838,22 @@ describe('attachEpubSecurity data hook', () => {
     expect(embedded.immediateType).to.equal('image/svg+xml')
     expect(embedded.type).to.equal('image/svg+xml')
     expect(embedded.data as string).to.not.include('<html')
+  })
+
+  it('serves a generic XML spine section as XHTML and leaves other generic XML on its type', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect/></svg>'
+    const spine = ['OEBPS/page.xml']
+
+    const chapter = await runDataHook(svg, 'application/xml', { name: 'OEBPS/page.xml', spine })
+    expect(chapter.immediateType).to.equal('application/xhtml+xml')
+    expect(chapter.type).to.equal('application/xhtml+xml')
+    expect(chapter.data as string).to.include('Content-Security-Policy')
+    expect(chapter.data as string).to.include('<rect/>')
+
+    const resource = await runDataHook(svg, 'application/xml', { name: 'OEBPS/data.xml', spine })
+    expect(resource.immediateType).to.equal('application/xml')
+    expect(resource.type).to.equal('application/xml')
+    expect(resource.data as string).to.not.include('<html')
   })
 
   it('cancels external-link events for non-allowlisted schemes on both href_ and href details', () => {
