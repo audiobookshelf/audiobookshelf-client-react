@@ -1,4 +1,12 @@
-import { BASE_PATH_ATTRIBUTE, BASE_PATH_PLACEHOLDER, getBasePath, normalizeBasePath, replaceBasePathPlaceholder, withBasePath } from '@/lib/basePath'
+import {
+  BASE_PATH_ATTRIBUTE,
+  BASE_PATH_PLACEHOLDER,
+  getBasePath,
+  getSafeRedirectPath,
+  normalizeBasePath,
+  replaceBasePathPlaceholder,
+  withBasePath
+} from '@/lib/basePath'
 
 /** The browser reads the base path off the root element the server layout renders. */
 function serveFrom(basePath: string | null) {
@@ -85,6 +93,36 @@ describe('withBasePath', () => {
 const PLAIN = `assetPrefix:"${BASE_PATH_PLACEHOLDER}"`
 const REGEX_ESCAPED = `/^\\${BASE_PATH_PLACEHOLDER}/library$/`
 const JSON_ESCAPED = `{"matcher":"^\\\\${BASE_PATH_PLACEHOLDER}/library$"}`
+
+describe('getSafeRedirectPath', () => {
+  it('keeps in-app paths with their query and hash', () => {
+    expect(getSafeRedirectPath('/library')).to.equal('/library')
+    expect(getSafeRedirectPath('/library/abc?tab=series#top')).to.equal('/library/abc?tab=series#top')
+    expect(getSafeRedirectPath('/x?next=//elsewhere')).to.equal('/x?next=//elsewhere')
+  })
+
+  it('rejects empty, relative, absolute and protocol-relative values', () => {
+    expect(getSafeRedirectPath(null)).to.equal(null)
+    expect(getSafeRedirectPath('')).to.equal(null)
+    expect(getSafeRedirectPath('library')).to.equal(null)
+    expect(getSafeRedirectPath('https://evil.example/x')).to.equal(null)
+    expect(getSafeRedirectPath('//evil.example/x')).to.equal(null)
+    expect(getSafeRedirectPath('/\\evil.example/x')).to.equal(null)
+  })
+
+  it('rejects paths that normalize to a protocol-relative URL', () => {
+    for (const value of [
+      '/.//evil.example/x',
+      '/a/..//evil.example/x',
+      '/%2e//evil.example/x',
+      '/%2e%2e//evil.example/x',
+      '/.\\/evil.example/x',
+      '/./\\evil.example/x'
+    ]) {
+      expect(getSafeRedirectPath(value), value).to.equal(null)
+    }
+  })
+})
 
 describe('replaceBasePathPlaceholder', () => {
   it('substitutes a nested path into a plain literal', () => {
