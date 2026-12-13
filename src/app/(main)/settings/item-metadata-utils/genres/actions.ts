@@ -1,6 +1,7 @@
 'use server'
 
 import { apiRequest } from '@/lib/api'
+import { apiPath } from '@/lib/backendPath'
 import { revalidatePath } from 'next/cache'
 
 export type RemoveGenreApiResponse = {
@@ -9,9 +10,9 @@ export type RemoveGenreApiResponse = {
 
 // Server Action to remove a genre
 export async function removeGenre(genre: string) {
-  const encodedGenre = encodeURIComponent(Buffer.from(genre).toString('base64'))
+  const genreId = Buffer.from(genre).toString('base64')
 
-  const response = await apiRequest<RemoveGenreApiResponse>(`/api/genres/${encodedGenre}`, {
+  const response = await apiRequest<RemoveGenreApiResponse>(apiPath`/api/genres/${genreId}`, {
     method: 'DELETE'
   })
 

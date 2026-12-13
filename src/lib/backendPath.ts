@@ -1,3 +1,5 @@
+import { ApiError } from './apiErrors'
+
 /**
  * Encode one value from a route parameter for use as a single backend URL path segment.
  * Returns null for an empty value or a dot segment, which `fetch` would resolve against the path.
@@ -21,5 +23,19 @@ export function backendPath(strings: TemplateStringsArray, ...values: string[]):
     if (segment === null) return null
     path += segment + strings[i + 1]
   }
+  return path
+}
+
+/**
+ * Tagged template for a backend API path. Each interpolated value is encoded as one path segment
+ * (see `backendPath`), so an id from a decoded route param or a server action argument cannot
+ * steer the request to another endpoint. Put any query string after the tagged part.
+ * Throws a 404 ApiError for a value that is not a valid segment (empty, `.` or `..`).
+ *
+ * @example `${apiPath`/api/items/${itemId}`}?${params.toString()}`
+ */
+export function apiPath(strings: TemplateStringsArray, ...values: Array<string | number>): string {
+  const path = backendPath(strings, ...values.map(String))
+  if (path === null) throw new ApiError('Not Found', 404, 'Not Found')
   return path
 }

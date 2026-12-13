@@ -1,4 +1,5 @@
-import { backendPath, encodeBackendPathSegment } from '@/lib/backendPath'
+import { ApiError } from '@/lib/apiErrors'
+import { apiPath, backendPath, encodeBackendPathSegment } from '@/lib/backendPath'
 
 describe('encodeBackendPathSegment', () => {
   it('leaves ordinary ids unchanged', () => {
@@ -32,5 +33,25 @@ describe('backendPath', () => {
   it('returns null when any segment is invalid', () => {
     expect(backendPath`/api/libraries/${'..'}/opml`).to.equal(null)
     expect(backendPath`/api/items/${'abc'}/file/${''}`).to.equal(null)
+  })
+})
+
+describe('apiPath', () => {
+  it('encodes each value as one segment, numbers included', () => {
+    expect(apiPath`/api/items/${'abc'}/ffprobe/${'1'}`).to.equal('/api/items/abc/ffprobe/1')
+    expect(apiPath`/api/me/item/${'abc'}/bookmark/${12.5}`).to.equal('/api/me/item/abc/bookmark/12.5')
+    expect(apiPath`/api/libraries/${'../items/abc?x=1#y'}`).to.equal('/api/libraries/..%2Fitems%2Fabc%3Fx%3D1%23y')
+  })
+
+  it('throws a 404 ApiError when any segment is invalid', () => {
+    for (const id of ['', '.', '..']) {
+      try {
+        const path = apiPath`/api/libraries/${id}/stats`
+        expect.fail(`accepted ${JSON.stringify(id)} as ${path}`)
+      } catch (error) {
+        expect(error).to.be.instanceOf(ApiError)
+        expect((error as ApiError).status).to.equal(404)
+      }
+    }
   })
 })

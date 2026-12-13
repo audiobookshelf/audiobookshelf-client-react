@@ -108,6 +108,7 @@ import {
 } from '../types/api'
 
 import { ApiError, NetworkError, UnauthorizedError } from './apiErrors'
+import { apiPath } from './backendPath'
 import { getBasePath, getSafeRedirectPath, withBasePath } from './basePath'
 import { isNextRedirectError } from './nextErrors'
 import { getServerBaseUrl, serverFetch } from './serverFetch'
@@ -508,17 +509,17 @@ export async function getAuthSessions(page = 0, itemsPerPage = 10): Promise<GetA
 }
 
 export async function deleteAuthSession(sessionId: string): Promise<void> {
-  return apiRequest<void>(`/api/me/sessions/${encodeURIComponent(sessionId)}`, {
+  return apiRequest<void>(apiPath`/api/me/sessions/${sessionId}`, {
     method: 'DELETE'
   })
 }
 
 export async function getUserYearStats(year: number): Promise<UserYearStats> {
-  return apiRequest<UserYearStats>(`/api/me/stats/year/${year}`)
+  return apiRequest<UserYearStats>(apiPath`/api/me/stats/year/${year}`)
 }
 
 export async function getServerYearStats(year: number): Promise<ServerYearStats> {
-  return apiRequest<ServerYearStats>(`/api/stats/year/${year}`)
+  return apiRequest<ServerYearStats>(apiPath`/api/stats/year/${year}`)
 }
 
 export const getServerStatus = cache(async (): Promise<ServerStatus> => {
@@ -530,15 +531,15 @@ export const getLibraries = cache(async (): Promise<GetLibrariesResponse> => {
 })
 
 export const getLibrary = cache(async (libraryId: string): Promise<Library> => {
-  return apiRequest<Library>(`/api/libraries/${libraryId}`)
+  return apiRequest<Library>(apiPath`/api/libraries/${libraryId}`)
 })
 
 export const getLibraryPersonalized = cache(async (libraryId: string): Promise<PersonalizedShelf[]> => {
-  return apiRequest<PersonalizedShelf[]>(`/api/libraries/${libraryId}/personalized?include=rssfeed,share`)
+  return apiRequest<PersonalizedShelf[]>(`${apiPath`/api/libraries/${libraryId}/personalized`}?include=rssfeed,share`)
 })
 
 export const getLibraryItems = cache(async (libraryId: string, queryParams?: string): Promise<GetLibraryItemsResponse> => {
-  return apiRequest<GetLibraryItemsResponse>(`/api/libraries/${libraryId}/items${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<GetLibraryItemsResponse>(`${apiPath`/api/libraries/${libraryId}/items`}${queryParams ? `?${queryParams}` : ''}`)
 })
 
 /**
@@ -546,7 +547,7 @@ export const getLibraryItems = cache(async (libraryId: string, queryParams?: str
  * Used for populating filter dropdown menus
  */
 export async function getLibraryFilterData(libraryId: string): Promise<LibraryFilterData> {
-  return apiRequest<LibraryFilterData>(`/api/libraries/${libraryId}/filterdata`)
+  return apiRequest<LibraryFilterData>(apiPath`/api/libraries/${libraryId}/filterdata`)
 }
 
 /**
@@ -559,14 +560,14 @@ export const getLibraryItem = cache(async (itemId: string, expanded?: boolean, i
   const params = new URLSearchParams()
   params.set('expanded', expanded ? '1' : '0')
   if (include) params.set('include', include)
-  return apiRequest<LibraryItem>(`/api/items/${itemId}?${params.toString()}`)
+  return apiRequest<LibraryItem>(`${apiPath`/api/items/${itemId}`}?${params.toString()}`)
 })
 
 /**
  * Update chapters for a library item
  */
 export async function updateChapters(libraryItemId: string, chapters: Chapter[]): Promise<UpdateChaptersResponse> {
-  return apiRequest<UpdateChaptersResponse>(`/api/items/${libraryItemId}/chapters`, {
+  return apiRequest<UpdateChaptersResponse>(apiPath`/api/items/${libraryItemId}/chapters`, {
     method: 'POST',
     body: JSON.stringify({ chapters })
   })
@@ -576,7 +577,7 @@ export async function updateChapters(libraryItemId: string, chapters: Chapter[])
  * Update track order and exclude flags for a library item
  */
 export async function updateTracks(libraryItemId: string, orderedFileData: OrderedTrackFileData[]): Promise<void> {
-  await apiRequest(`/api/items/${libraryItemId}/tracks`, {
+  await apiRequest(apiPath`/api/items/${libraryItemId}/tracks`, {
     method: 'PATCH',
     body: JSON.stringify({ orderedFileData })
   })
@@ -598,7 +599,7 @@ export async function searchChapters(asin: string, region: string): Promise<Audi
  * Returns: FFProbe data object
  */
 export async function getAudioFileFFProbeData(itemId: string, fileIno: string): Promise<FFProbeData> {
-  return apiRequest<FFProbeData>(`/api/items/${itemId}/ffprobe/${fileIno}`)
+  return apiRequest<FFProbeData>(apiPath`/api/items/${itemId}/ffprobe/${fileIno}`)
 }
 
 export const getUsers = cache(async (queryParams?: string): Promise<GetUsersResponse> => {
@@ -606,11 +607,11 @@ export const getUsers = cache(async (queryParams?: string): Promise<GetUsersResp
 })
 
 export const getUser = cache(async (userId: string): Promise<User> => {
-  return apiRequest<User>(`/api/users/${userId}`)
+  return apiRequest<User>(apiPath`/api/users/${userId}`)
 })
 
 export const deleteUser = cache(async (userId: string): Promise<void> => {
-  return apiRequest<void>(`/api/users/${userId}`, {
+  return apiRequest<void>(apiPath`/api/users/${userId}`, {
     method: 'DELETE'
   })
 })
@@ -623,24 +624,24 @@ export async function createUser(payload: UserAccountPayload): Promise<CreateUse
 }
 
 export async function updateUser(userId: string, payload: UserAccountPayload): Promise<UpdateUserResponse> {
-  return apiRequest<UpdateUserResponse>(`/api/users/${userId}`, {
+  return apiRequest<UpdateUserResponse>(apiPath`/api/users/${userId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
 }
 
 export async function unlinkUserOpenId(userId: string): Promise<void> {
-  return apiRequest<void>(`/api/users/${userId}/openid-unlink`, {
+  return apiRequest<void>(apiPath`/api/users/${userId}/openid-unlink`, {
     method: 'PATCH'
   })
 }
 
 export async function getUserListeningStats(userId: string): Promise<ListeningStats> {
-  return apiRequest<ListeningStats>(`/api/users/${userId}/listening-stats`)
+  return apiRequest<ListeningStats>(apiPath`/api/users/${userId}/listening-stats`)
 }
 
 export async function getUserListeningSessions(userId: string, queryParams?: string): Promise<GetListeningSessionsResponse> {
-  return apiRequest<GetListeningSessionsResponse>(`/api/users/${userId}/listening-sessions${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<GetListeningSessionsResponse>(`${apiPath`/api/users/${userId}/listening-sessions`}${queryParams ? `?${queryParams}` : ''}`)
 }
 
 /**
@@ -651,7 +652,7 @@ export async function uploadCover(libraryItemId: string, file: File): Promise<Up
   const formData = new FormData()
   formData.append('cover', file, file.name)
 
-  return apiRequest<UploadCoverResponse>(`/api/items/${libraryItemId}/cover`, {
+  return apiRequest<UploadCoverResponse>(apiPath`/api/items/${libraryItemId}/cover`, {
     method: 'POST',
     body: formData
   })
@@ -662,7 +663,7 @@ export async function uploadCover(libraryItemId: string, file: File): Promise<Up
  * Returns: 200 status with no body
  */
 export async function removeCover(libraryItemId: string): Promise<void> {
-  return apiRequest<void>(`/api/items/${libraryItemId}/cover`, {
+  return apiRequest<void>(apiPath`/api/items/${libraryItemId}/cover`, {
     method: 'DELETE'
   })
 }
@@ -672,7 +673,7 @@ export async function removeCover(libraryItemId: string): Promise<void> {
  * Returns: 200 status with no body
  */
 export async function deleteLibraryFile(libraryItemId: string, fileIno: string): Promise<void> {
-  return apiRequest<void>(`/api/items/${libraryItemId}/file/${fileIno}`, {
+  return apiRequest<void>(apiPath`/api/items/${libraryItemId}/file/${fileIno}`, {
     method: 'DELETE'
   })
 }
@@ -686,7 +687,7 @@ export async function updateCoverFromUrl(libraryItemId: string, coverUrl: string
     throw new ApiError('Invalid URL', 400, 'Bad Request')
   }
 
-  return apiRequest<UploadCoverResponse>(`/api/items/${libraryItemId}/cover`, {
+  return apiRequest<UploadCoverResponse>(apiPath`/api/items/${libraryItemId}/cover`, {
     method: 'POST',
     body: JSON.stringify({ url: coverUrl })
   })
@@ -697,7 +698,7 @@ export async function updateCoverFromUrl(libraryItemId: string, coverUrl: string
  * Returns: { success: true, cover: coverPath }
  */
 export async function setCoverFromLocalFile(libraryItemId: string, filePath: string): Promise<UploadCoverResponse> {
-  return apiRequest<UploadCoverResponse>(`/api/items/${libraryItemId}/cover`, {
+  return apiRequest<UploadCoverResponse>(apiPath`/api/items/${libraryItemId}/cover`, {
     method: 'PATCH',
     body: JSON.stringify({ cover: filePath })
   })
@@ -720,7 +721,7 @@ export async function searchLibrary(libraryId: string, query: string, limit?: nu
     params.set('limit', limit.toString())
   }
 
-  return apiRequest<SearchLibraryResponse>(`/api/libraries/${libraryId}/search?${params.toString()}`)
+  return apiRequest<SearchLibraryResponse>(`${apiPath`/api/libraries/${libraryId}/search`}?${params.toString()}`)
 }
 
 //
@@ -744,48 +745,48 @@ export const getGenres = cache(async () => {
 })
 
 export const getNarrators = cache(async (libraryId: string) => {
-  return apiRequest<GetNarratorsResponse>(`/api/libraries/${libraryId}/narrators`)
+  return apiRequest<GetNarratorsResponse>(apiPath`/api/libraries/${libraryId}/narrators`)
 })
 
 export const getAuthor = cache(async (authorId: string, queryParams?: string): Promise<Author> => {
-  return apiRequest<Author>(`/api/authors/${authorId}${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<Author>(`${apiPath`/api/authors/${authorId}`}${queryParams ? `?${queryParams}` : ''}`)
 })
 
 export const getPlaylist = cache(async (playlistId: string): Promise<Playlist> => {
-  return apiRequest<Playlist>(`/api/playlists/${playlistId}`)
+  return apiRequest<Playlist>(apiPath`/api/playlists/${playlistId}`)
 })
 
 export const getCollection = cache(async (collectionId: string): Promise<Collection> => {
-  return apiRequest<Collection>(`/api/collections/${collectionId}?include=rssfeed`)
+  return apiRequest<Collection>(`${apiPath`/api/collections/${collectionId}`}?include=rssfeed`)
 })
 
 export const getSeries = cache(async (libraryId: string, seriesId: string): Promise<Series> => {
-  return apiRequest<Series>(`/api/libraries/${libraryId}/series/${seriesId}?include=progress,rssfeed`)
+  return apiRequest<Series>(`${apiPath`/api/libraries/${libraryId}/series/${seriesId}`}?include=progress,rssfeed`)
 })
 
 // Paginated entity list functions for bookshelf views
 export const getLibrarySeries = cache(async (libraryId: string, queryParams?: string): Promise<GetSeriesResponse> => {
-  return apiRequest<GetSeriesResponse>(`/api/libraries/${libraryId}/series${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<GetSeriesResponse>(`${apiPath`/api/libraries/${libraryId}/series`}${queryParams ? `?${queryParams}` : ''}`)
 })
 
 export const getLibraryAuthors = cache(async (libraryId: string, queryParams?: string): Promise<GetAuthorsResponse> => {
-  return apiRequest<GetAuthorsResponse>(`/api/libraries/${libraryId}/authors${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<GetAuthorsResponse>(`${apiPath`/api/libraries/${libraryId}/authors`}${queryParams ? `?${queryParams}` : ''}`)
 })
 
 export const getLibraryCollections = cache(async (libraryId: string, queryParams?: string): Promise<GetCollectionsResponse> => {
-  return apiRequest<GetCollectionsResponse>(`/api/libraries/${libraryId}/collections${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<GetCollectionsResponse>(`${apiPath`/api/libraries/${libraryId}/collections`}${queryParams ? `?${queryParams}` : ''}`)
 })
 
 export const getLibraryPlaylists = cache(async (libraryId: string, queryParams?: string): Promise<GetPlaylistsResponse> => {
-  return apiRequest<GetPlaylistsResponse>(`/api/libraries/${libraryId}/playlists${queryParams ? `?${queryParams}` : ''}`)
+  return apiRequest<GetPlaylistsResponse>(`${apiPath`/api/libraries/${libraryId}/playlists`}${queryParams ? `?${queryParams}` : ''}`)
 })
 
 export const getRecentEpisodes = cache(async (libraryId: string, limit = 50, page = 0): Promise<GetRecentEpisodesResponse> => {
-  return apiRequest<GetRecentEpisodesResponse>(`/api/libraries/${libraryId}/recent-episodes?limit=${limit}&page=${page}`)
+  return apiRequest<GetRecentEpisodesResponse>(`${apiPath`/api/libraries/${libraryId}/recent-episodes`}?limit=${limit}&page=${page}`)
 })
 
 export const getEpisodeDownloadQueue = cache(async (libraryId: string): Promise<GetEpisodeDownloadQueueResponse> => {
-  return apiRequest<GetEpisodeDownloadQueueResponse>(`/api/libraries/${libraryId}/episode-downloads`)
+  return apiRequest<GetEpisodeDownloadQueueResponse>(apiPath`/api/libraries/${libraryId}/episode-downloads`)
 })
 
 export const getApiKeys = cache(async (): Promise<GetApiKeysResponse> => {
@@ -793,7 +794,7 @@ export const getApiKeys = cache(async (): Promise<GetApiKeysResponse> => {
 })
 
 export const deleteApiKey = cache(async (apiKeyId: string): Promise<void> => {
-  return apiRequest<void>(`/api/api-keys/${apiKeyId}`, {
+  return apiRequest<void>(apiPath`/api/api-keys/${apiKeyId}`, {
     method: 'DELETE'
   })
 })
@@ -806,7 +807,7 @@ export async function createApiKey(payload: CreateApiKeyPayload): Promise<Create
 }
 
 export async function updateApiKey(apiKeyId: string, payload: CreateApiKeyPayload): Promise<CreateUpdateApiKeyResponse> {
-  return apiRequest<CreateUpdateApiKeyResponse>(`/api/api-keys/${apiKeyId}`, {
+  return apiRequest<CreateUpdateApiKeyResponse>(apiPath`/api/api-keys/${apiKeyId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -821,7 +822,7 @@ export const getCustomMetadataProviders = cache(async (): Promise<GetCustomMetad
 })
 
 export const deleteCustomMetadataProvider = cache(async (providerId: string): Promise<void> => {
-  return apiRequest<void>(`/api/custom-metadata-providers/${providerId}`, {
+  return apiRequest<void>(apiPath`/api/custom-metadata-providers/${providerId}`, {
     method: 'DELETE'
   })
 })
@@ -834,7 +835,7 @@ export async function createCustomMetadataProvider(payload: CreateCustomMetadata
 }
 
 export const closeRssFeed = cache(async (feedId: string): Promise<void> => {
-  return apiRequest<void>(`/api/feeds/${feedId}/close`, {
+  return apiRequest<void>(apiPath`/api/feeds/${feedId}/close`, {
     method: 'POST'
   })
 })
@@ -845,7 +846,7 @@ export async function openEntityRssFeed(
   entityId: string,
   payload: OpenRssFeedPayload
 ): Promise<OpenRssFeedResponse> {
-  return apiRequest<OpenRssFeedResponse>(`/api/feeds/${entityType}/${entityId}/open`, {
+  return apiRequest<OpenRssFeedResponse>(apiPath`/api/feeds/${entityType}/${entityId}/open`, {
     method: 'POST',
     body: JSON.stringify(payload)
   })
@@ -859,7 +860,7 @@ export async function openMediaItemShare(payload: OpenMediaItemSharePayload): Pr
 }
 
 export async function closeMediaItemShare(shareId: string): Promise<void> {
-  return apiRequest<void>(`/api/share/mediaitem/${shareId}`, {
+  return apiRequest<void>(apiPath`/api/share/mediaitem/${shareId}`, {
     method: 'DELETE'
   })
 }
@@ -875,13 +876,13 @@ export async function createBackup(): Promise<MutateBackupsResponse> {
 }
 
 export async function deleteBackup(backupId: string): Promise<MutateBackupsResponse> {
-  return apiRequest<MutateBackupsResponse>(`/api/backups/${backupId}`, {
+  return apiRequest<MutateBackupsResponse>(apiPath`/api/backups/${backupId}`, {
     method: 'DELETE'
   })
 }
 
 export async function applyBackup(backupId: string): Promise<void> {
-  await apiRequest<void>(`/api/backups/${backupId}/apply`, {
+  await apiRequest<void>(apiPath`/api/backups/${backupId}/apply`, {
     method: 'GET'
   })
 }
@@ -895,13 +896,13 @@ export const getOpenListeningSessions = cache(async (): Promise<GetOpenListening
 })
 
 export async function deleteListeningSession(sessionId: string): Promise<void> {
-  return apiRequest<void>(`/api/sessions/${sessionId}`, {
+  return apiRequest<void>(apiPath`/api/sessions/${sessionId}`, {
     method: 'DELETE'
   })
 }
 
 export async function closeListeningSession(sessionId: string): Promise<void> {
-  return apiRequest<void>(`/api/session/${sessionId}/close`, {
+  return apiRequest<void>(apiPath`/api/session/${sessionId}/close`, {
     method: 'POST'
   })
 }
@@ -961,7 +962,7 @@ export async function searchPodcasts(term: string, country = 'us'): Promise<Podc
  * Get podcast titles in a library (for add-podcast duplicate detection)
  */
 export async function getPodcastTitles(libraryId: string): Promise<GetPodcastTitlesResponse> {
-  return apiRequest<GetPodcastTitlesResponse>(`/api/libraries/${libraryId}/podcast-titles`)
+  return apiRequest<GetPodcastTitlesResponse>(apiPath`/api/libraries/${libraryId}/podcast-titles`)
 }
 
 /**
@@ -991,7 +992,7 @@ export async function createPodcastsFromOpml(payload: CreatePodcastsFromOpmlPayl
  * Returns: { updated: boolean, libraryItem?: LibraryItem }
  */
 export async function updateLibraryItemMedia(libraryItemId: string, updatePayload: UpdateLibraryItemMediaPayload): Promise<UpdateLibraryItemMediaResponse> {
-  return apiRequest<UpdateLibraryItemMediaResponse>(`/api/items/${libraryItemId}/media`, {
+  return apiRequest<UpdateLibraryItemMediaResponse>(apiPath`/api/items/${libraryItemId}/media`, {
     method: 'PATCH',
     body: JSON.stringify(updatePayload)
   })
@@ -1015,10 +1016,7 @@ export async function batchUpdateLibraryItems(payload: BatchUpdateLibraryItemPay
  * Update media finished state for a library item (and optional episode)
  */
 export async function updateMediaFinished(libraryItemId: string, payload: { isFinished: boolean; episodeId?: string }): Promise<void> {
-  let endpoint = `/api/me/progress/${libraryItemId}`
-  if (payload.episodeId) {
-    endpoint += `/${payload.episodeId}`
-  }
+  const endpoint = payload.episodeId ? apiPath`/api/me/progress/${libraryItemId}/${payload.episodeId}` : apiPath`/api/me/progress/${libraryItemId}`
 
   return apiRequest<void>(endpoint, {
     method: 'PATCH',
@@ -1030,7 +1028,7 @@ export async function updateMediaFinished(libraryItemId: string, payload: { isFi
  * Toggle primary/supplementary status for an ebook file
  */
 export async function updateEbookFileStatus(libraryItemId: string, fileIno: string): Promise<void> {
-  return apiRequest<void>(`/api/items/${libraryItemId}/ebook/${fileIno}/status`, {
+  return apiRequest<void>(apiPath`/api/items/${libraryItemId}/ebook/${fileIno}/status`, {
     method: 'PATCH'
   })
 }
@@ -1039,7 +1037,7 @@ export async function updateEbookFileStatus(libraryItemId: string, fileIno: stri
  * Update ebook reading progress for a library item
  */
 export async function updateEbookProgress(libraryItemId: string, payload: { ebookLocation?: string | number; ebookProgress?: number }): Promise<void> {
-  return apiRequest<void>(`/api/me/progress/${libraryItemId}`, {
+  return apiRequest<void>(apiPath`/api/me/progress/${libraryItemId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -1049,7 +1047,7 @@ export async function updateEbookProgress(libraryItemId: string, payload: { eboo
  * Remove media progress for the current user (reset progress)
  */
 export async function deleteMediaProgress(progressId: string): Promise<void> {
-  return apiRequest<void>(`/api/me/progress/${progressId}`, {
+  return apiRequest<void>(apiPath`/api/me/progress/${progressId}`, {
     method: 'DELETE'
   })
 }
@@ -1102,7 +1100,7 @@ export async function batchEmbedMetadata(libraryItemIds: string[]): Promise<void
  * Create a bookmark at a specific time for a library item
  */
 export async function createBookmark(libraryItemId: string, payload: { time: number; title: string }): Promise<AudioBookmark> {
-  return apiRequest<AudioBookmark>(`/api/me/item/${libraryItemId}/bookmark`, {
+  return apiRequest<AudioBookmark>(apiPath`/api/me/item/${libraryItemId}/bookmark`, {
     method: 'POST',
     body: JSON.stringify(payload)
   })
@@ -1112,7 +1110,7 @@ export async function createBookmark(libraryItemId: string, payload: { time: num
  * Update a bookmark title for a library item
  */
 export async function updateBookmark(libraryItemId: string, payload: { time: number; title: string }): Promise<AudioBookmark> {
-  return apiRequest<AudioBookmark>(`/api/me/item/${libraryItemId}/bookmark`, {
+  return apiRequest<AudioBookmark>(apiPath`/api/me/item/${libraryItemId}/bookmark`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -1122,7 +1120,7 @@ export async function updateBookmark(libraryItemId: string, payload: { time: num
  * Remove a bookmark at a specific time for a library item
  */
 export async function removeBookmark(libraryItemId: string, time: number): Promise<void> {
-  return apiRequest<void>(`/api/me/item/${libraryItemId}/bookmark/${time}`, {
+  return apiRequest<void>(apiPath`/api/me/item/${libraryItemId}/bookmark/${time}`, {
     method: 'DELETE'
   })
 }
@@ -1131,7 +1129,7 @@ export async function removeBookmark(libraryItemId: string, time: number): Promi
  * Trigger a rescan for a library item
  */
 export async function rescanLibraryItem(libraryItemId: string): Promise<{ result: 'UPDATED' | 'UPTODATE' | 'REMOVED' | null }> {
-  return apiRequest<{ result: 'UPDATED' | 'UPTODATE' | 'REMOVED' | null }>(`/api/items/${libraryItemId}/scan`, {
+  return apiRequest<{ result: 'UPDATED' | 'UPTODATE' | 'REMOVED' | null }>(apiPath`/api/items/${libraryItemId}/scan`, {
     method: 'POST'
   })
 }
@@ -1207,21 +1205,21 @@ export async function createNotification(payload: NotificationFormPayload): Prom
 }
 
 export async function updateNotification(id: string, payload: NotificationUpdatePayload): Promise<NotificationSettings> {
-  return apiRequest<NotificationSettings>(`/api/notifications/${id}`, {
+  return apiRequest<NotificationSettings>(apiPath`/api/notifications/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
 }
 
 export async function deleteNotification(id: string): Promise<NotificationSettings> {
-  return apiRequest<NotificationSettings>(`/api/notifications/${id}`, {
+  return apiRequest<NotificationSettings>(apiPath`/api/notifications/${id}`, {
     method: 'DELETE'
   })
 }
 
 /** Send test data through a notification config */
 export async function testNotification(id: string): Promise<void> {
-  return apiRequest<void>(`/api/notifications/${id}/test`)
+  return apiRequest<void>(apiPath`/api/notifications/${id}/test`)
 }
 
 /** Trigger the onTest event (optional ?fail=1) */
@@ -1233,7 +1231,7 @@ export async function triggerOnTestEvent(fail = false): Promise<void> {
  * Remove a series from the "continue series" shelf
  */
 export async function removeSeriesFromContinueListening(seriesId: string): Promise<void> {
-  return apiRequest<void>(`/api/me/series/${seriesId}/remove-from-continue-listening`, {
+  return apiRequest<void>(apiPath`/api/me/series/${seriesId}/remove-from-continue-listening`, {
     method: 'GET'
   })
 }
@@ -1242,7 +1240,7 @@ export async function removeSeriesFromContinueListening(seriesId: string): Promi
  * Re-add a series to the "continue series" shelf
  */
 export async function readdSeriesToContinueListening(seriesId: string): Promise<void> {
-  return apiRequest<void>(`/api/me/series/${seriesId}/readd-to-continue-listening`, {
+  return apiRequest<void>(apiPath`/api/me/series/${seriesId}/readd-to-continue-listening`, {
     method: 'GET'
   })
 }
@@ -1251,7 +1249,7 @@ export async function readdSeriesToContinueListening(seriesId: string): Promise<
  * Remove a single progress entry from the continue listening/reading shelf
  */
 export async function removeFromContinueListening(progressId: string): Promise<void> {
-  return apiRequest<void>(`/api/me/progress/${progressId}/remove-from-continue-listening`, {
+  return apiRequest<void>(apiPath`/api/me/progress/${progressId}/remove-from-continue-listening`, {
     method: 'GET'
   })
 }
@@ -1261,7 +1259,7 @@ export async function removeFromContinueListening(progressId: string): Promise<v
  */
 export async function deleteLibraryItem(libraryItemId: string, hardDelete: boolean): Promise<void> {
   const hard = hardDelete ? '1' : '0'
-  return apiRequest<void>(`/api/items/${libraryItemId}?hard=${hard}`, {
+  return apiRequest<void>(`${apiPath`/api/items/${libraryItemId}`}?hard=${hard}`, {
     method: 'DELETE'
   })
 }
@@ -1272,7 +1270,7 @@ export async function deleteLibraryItem(libraryItemId: string, hardDelete: boole
  */
 export async function deleteLibraryItemMediaEpisode(libraryItemId: string, episodeId: string, hardDelete = false): Promise<void> {
   const hard = hardDelete ? '?hard=1' : ''
-  return apiRequest<void>(`/api/podcasts/${libraryItemId}/episode/${episodeId}${hard}`, {
+  return apiRequest<void>(`${apiPath`/api/podcasts/${libraryItemId}/episode/${episodeId}`}${hard}`, {
     method: 'DELETE'
   })
 }
@@ -1281,14 +1279,14 @@ export async function deleteLibraryItemMediaEpisode(libraryItemId: string, episo
  * Fetch a single podcast episode with full details.
  */
 export async function getPodcastEpisode(libraryItemId: string, episodeId: string): Promise<PodcastEpisode> {
-  return apiRequest<PodcastEpisode>(`/api/podcasts/${libraryItemId}/episode/${episodeId}`)
+  return apiRequest<PodcastEpisode>(apiPath`/api/podcasts/${libraryItemId}/episode/${episodeId}`)
 }
 
 /**
  * Update podcast episode metadata.
  */
 export async function updatePodcastEpisode(libraryItemId: string, episodeId: string, payload: UpdatePodcastEpisodePayload): Promise<PodcastLibraryItem> {
-  return apiRequest<PodcastLibraryItem>(`/api/podcasts/${libraryItemId}/episode/${episodeId}`, {
+  return apiRequest<PodcastLibraryItem>(apiPath`/api/podcasts/${libraryItemId}/episode/${episodeId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -1329,7 +1327,7 @@ export async function batchDeletePodcastEpisodes(episodes: BatchGetPodcastEpisod
  */
 export async function searchPodcastEpisode(libraryItemId: string, title: string): Promise<{ episodes: SearchPodcastEpisodeResult[] }> {
   const params = new URLSearchParams({ title })
-  const response = await apiRequest<SearchPodcastEpisodeResponse>(`/api/podcasts/${libraryItemId}/search-episode?${params.toString()}`)
+  const response = await apiRequest<SearchPodcastEpisodeResponse>(`${apiPath`/api/podcasts/${libraryItemId}/search-episode`}?${params.toString()}`)
   return {
     episodes: (response.episodes || []).map((item) => item.episode)
   }
@@ -1362,7 +1360,7 @@ export async function createPodcast(payload: CreatePodcastPayload): Promise<Libr
  * @param episodes - Array of episodes to download
  */
 export async function downloadPodcastEpisodes(libraryItemId: string, episodes: RssPodcastEpisode[]): Promise<void> {
-  return apiRequest<void>(`/api/podcasts/${libraryItemId}/download-episodes`, {
+  return apiRequest<void>(apiPath`/api/podcasts/${libraryItemId}/download-episodes`, {
     method: 'POST',
     body: JSON.stringify(episodes)
   })
@@ -1373,7 +1371,7 @@ export async function downloadPodcastEpisodes(libraryItemId: string, episodes: R
  * @param libraryItemId - Library item ID
  */
 export async function clearPodcastDownloadQueue(libraryItemId: string): Promise<void> {
-  return apiRequest<void>(`/api/podcasts/${libraryItemId}/clear-queue`, {
+  return apiRequest<void>(apiPath`/api/podcasts/${libraryItemId}/clear-queue`, {
     method: 'GET'
   })
 }
@@ -1384,14 +1382,14 @@ export async function clearPodcastDownloadQueue(libraryItemId: string): Promise<
  * @param limit - Max number of new episodes to download
  */
 export async function checkPodcastNewEpisodes(libraryItemId: string, limit: number): Promise<{ episodes: RssPodcastEpisode[] }> {
-  return apiRequest<{ episodes: RssPodcastEpisode[] }>(`/api/podcasts/${libraryItemId}/checknew?limit=${limit}`)
+  return apiRequest<{ episodes: RssPodcastEpisode[] }>(`${apiPath`/api/podcasts/${libraryItemId}/checknew`}?limit=${limit}`)
 }
 
 /**
  * Quick match all podcast episodes against the RSS feed.
  */
 export async function quickMatchPodcastEpisodes(libraryItemId: string): Promise<{ numEpisodesUpdated: number }> {
-  return apiRequest<{ numEpisodesUpdated: number }>(`/api/podcasts/${libraryItemId}/match-episodes?override=1`, {
+  return apiRequest<{ numEpisodesUpdated: number }>(`${apiPath`/api/podcasts/${libraryItemId}/match-episodes`}?override=1`, {
     method: 'POST'
   })
 }
@@ -1402,7 +1400,7 @@ export async function quickMatchPodcastEpisodes(libraryItemId: string): Promise<
  * Returns: void (success) or throws error
  */
 export async function embedMetadataQuick(libraryItemId: string): Promise<void> {
-  return apiRequest<void>(`/api/tools/item/${libraryItemId}/embed-metadata`, {
+  return apiRequest<void>(apiPath`/api/tools/item/${libraryItemId}/embed-metadata`, {
     method: 'POST'
   })
 }
@@ -1412,7 +1410,7 @@ export async function embedMetadataQuick(libraryItemId: string): Promise<void> {
  * @param libraryItemId - Library item ID
  */
 export async function getMetadataObject(libraryItemId: string): Promise<MetadataObject> {
-  return apiRequest<MetadataObject>(`/api/items/${libraryItemId}/metadata-object`)
+  return apiRequest<MetadataObject>(apiPath`/api/items/${libraryItemId}/metadata-object`)
 }
 
 /**
@@ -1421,7 +1419,7 @@ export async function getMetadataObject(libraryItemId: string): Promise<Metadata
  * @param backup - Whether to backup audio files before embedding
  */
 export async function embedMetadata(libraryItemId: string, backup: boolean): Promise<void> {
-  return apiRequest<void>(`/api/tools/item/${libraryItemId}/embed-metadata?backup=${backup ? 1 : 0}`, {
+  return apiRequest<void>(`${apiPath`/api/tools/item/${libraryItemId}/embed-metadata`}?backup=${backup ? 1 : 0}`, {
     method: 'POST'
   })
 }
@@ -1437,7 +1435,7 @@ export async function encodeM4b(libraryItemId: string, options: M4bEncodeOptions
     channels: String(options.channels),
     codec: options.codec
   })
-  return apiRequest<void>(`/api/tools/item/${libraryItemId}/encode-m4b?${params.toString()}`, {
+  return apiRequest<void>(`${apiPath`/api/tools/item/${libraryItemId}/encode-m4b`}?${params.toString()}`, {
     method: 'POST'
   })
 }
@@ -1447,7 +1445,7 @@ export async function encodeM4b(libraryItemId: string, options: M4bEncodeOptions
  * @param libraryItemId - Library item ID
  */
 export async function cancelM4bEncode(libraryItemId: string): Promise<void> {
-  return apiRequest<void>(`/api/tools/item/${libraryItemId}/encode-m4b`, {
+  return apiRequest<void>(apiPath`/api/tools/item/${libraryItemId}/encode-m4b`, {
     method: 'DELETE'
   })
 }
@@ -1483,7 +1481,7 @@ export async function createLibrary(newLibrary: Library): Promise<Library> {
  * Returns: Library object
  */
 export async function updateLibrary(libraryId: string, updatedLibrary: Library): Promise<Library> {
-  return apiRequest<Library>(`/api/libraries/${libraryId}`, {
+  return apiRequest<Library>(apiPath`/api/libraries/${libraryId}`, {
     method: 'PATCH',
     body: JSON.stringify(updatedLibrary)
   })
@@ -1496,7 +1494,7 @@ export async function updateLibrary(libraryId: string, updatedLibrary: Library):
  * Returns: Library object
  */
 export async function deleteLibrary(libraryId: string): Promise<Library> {
-  return apiRequest<Library>(`/api/libraries/${libraryId}`, {
+  return apiRequest<Library>(apiPath`/api/libraries/${libraryId}`, {
     method: 'DELETE'
   })
 }
@@ -1508,7 +1506,7 @@ export async function deleteLibrary(libraryId: string): Promise<Library> {
  * Returns: void (success) or throws error
  */
 export async function scanLibrary(libraryId: string, force: boolean = false): Promise<void> {
-  return apiRequest<void>(`/api/libraries/${libraryId}/scan?force=${force ? 1 : 0}`, {
+  return apiRequest<void>(`${apiPath`/api/libraries/${libraryId}/scan`}?force=${force ? 1 : 0}`, {
     method: 'POST'
   })
 }
@@ -1517,7 +1515,7 @@ export async function scanLibrary(libraryId: string, force: boolean = false): Pr
  * Remove all library items that are missing or invalid
  */
 export async function removeLibraryItemsWithIssues(libraryId: string): Promise<void> {
-  return apiRequest<void>(`/api/libraries/${libraryId}/issues`, {
+  return apiRequest<void>(apiPath`/api/libraries/${libraryId}/issues`, {
     method: 'DELETE'
   })
 }
@@ -1540,7 +1538,7 @@ export async function saveLibraryOrder(reorderObjects: { id: string; newOrder: n
  * Returns: void (success) or throws error
  */
 export async function matchAll(libraryId: string): Promise<void> {
-  return apiRequest<void>(`/api/libraries/${libraryId}/matchall`, {
+  return apiRequest<void>(apiPath`/api/libraries/${libraryId}/matchall`, {
     method: 'GET'
   })
 }
@@ -1563,7 +1561,7 @@ export async function createCollection(payload: { libraryId: string; name: strin
  * Add a book library item to a collection
  */
 export async function addBookToCollection(collectionId: string, libraryItemId: string): Promise<Collection> {
-  return apiRequest<Collection>(`/api/collections/${collectionId}/book`, {
+  return apiRequest<Collection>(apiPath`/api/collections/${collectionId}/book`, {
     method: 'POST',
     body: JSON.stringify({ id: libraryItemId })
   })
@@ -1573,20 +1571,20 @@ export async function addBookToCollection(collectionId: string, libraryItemId: s
  * Remove a book library item from a collection
  */
 export async function removeBookFromCollection(collectionId: string, libraryItemId: string): Promise<Collection> {
-  return apiRequest<Collection>(`/api/collections/${collectionId}/book/${libraryItemId}`, {
+  return apiRequest<Collection>(apiPath`/api/collections/${collectionId}/book/${libraryItemId}`, {
     method: 'DELETE'
   })
 }
 
 export async function batchAddBooksToCollection(collectionId: string, books: string[]): Promise<Collection> {
-  return apiRequest<Collection>(`/api/collections/${collectionId}/batch/add`, {
+  return apiRequest<Collection>(apiPath`/api/collections/${collectionId}/batch/add`, {
     method: 'POST',
     body: JSON.stringify({ books })
   })
 }
 
 export async function batchRemoveBooksFromCollection(collectionId: string, books: string[]): Promise<Collection> {
-  return apiRequest<Collection>(`/api/collections/${collectionId}/batch/remove`, {
+  return apiRequest<Collection>(apiPath`/api/collections/${collectionId}/batch/remove`, {
     method: 'POST',
     body: JSON.stringify({ books })
   })
@@ -1599,7 +1597,7 @@ export async function batchRemoveBooksFromCollection(collectionId: string, books
  * Returns: Updated collection
  */
 export async function updateCollection(collectionId: string, payload: { name?: string; description?: string | null; books?: string[] }): Promise<Collection> {
-  return apiRequest<Collection>(`/api/collections/${collectionId}`, {
+  return apiRequest<Collection>(apiPath`/api/collections/${collectionId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -1611,7 +1609,7 @@ export async function updateCollection(collectionId: string, payload: { name?: s
  * Returns: void (success) or throws error
  */
 export async function deleteCollection(collectionId: string): Promise<void> {
-  return apiRequest<void>(`/api/collections/${collectionId}`, {
+  return apiRequest<void>(apiPath`/api/collections/${collectionId}`, {
     method: 'DELETE'
   })
 }
@@ -1622,7 +1620,7 @@ export async function deleteCollection(collectionId: string): Promise<void> {
  * Returns: The created playlist with id
  */
 export async function createPlaylistFromCollection(collectionId: string): Promise<{ id: string }> {
-  return apiRequest<{ id: string }>(`/api/playlists/collection/${collectionId}`, {
+  return apiRequest<{ id: string }>(apiPath`/api/playlists/collection/${collectionId}`, {
     method: 'POST'
   })
 }
@@ -1638,7 +1636,7 @@ export async function updatePlaylist(
     items?: PlaylistItemPayload[]
   }
 ): Promise<Playlist> {
-  return apiRequest<Playlist>(`/api/playlists/${playlistId}`, {
+  return apiRequest<Playlist>(apiPath`/api/playlists/${playlistId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -1650,7 +1648,7 @@ export async function updatePlaylist(
  * Returns: void (success) or throws error
  */
 export async function deletePlaylist(playlistId: string): Promise<void> {
-  return apiRequest<void>(`/api/playlists/${playlistId}`, {
+  return apiRequest<void>(apiPath`/api/playlists/${playlistId}`, {
     method: 'DELETE'
   })
 }
@@ -1674,7 +1672,7 @@ export async function createPlaylist(payload: {
  * Batch add items to a playlist
  */
 export async function batchAddToPlaylist(playlistId: string, items: PlaylistItemPayload[]): Promise<Playlist> {
-  return apiRequest<Playlist>(`/api/playlists/${playlistId}/batch/add`, {
+  return apiRequest<Playlist>(apiPath`/api/playlists/${playlistId}/batch/add`, {
     method: 'POST',
     body: JSON.stringify({ items })
   })
@@ -1684,7 +1682,7 @@ export async function batchAddToPlaylist(playlistId: string, items: PlaylistItem
  * Batch remove items from a playlist
  */
 export async function batchRemoveFromPlaylist(playlistId: string, items: PlaylistItemPayload[]): Promise<Playlist> {
-  return apiRequest<Playlist>(`/api/playlists/${playlistId}/batch/remove`, {
+  return apiRequest<Playlist>(apiPath`/api/playlists/${playlistId}/batch/remove`, {
     method: 'POST',
     body: JSON.stringify({ items })
   })
@@ -1701,7 +1699,7 @@ export async function batchRemoveFromPlaylist(playlistId: string, items: Playlis
  * Returns: Updated author response
  */
 export async function quickMatchAuthor(authorId: string, payload: AuthorQuickMatchPayload): Promise<AuthorUpdateResponse> {
-  return apiRequest<AuthorUpdateResponse>(`/api/authors/${authorId}/match`, {
+  return apiRequest<AuthorUpdateResponse>(apiPath`/api/authors/${authorId}/match`, {
     method: 'POST',
     body: JSON.stringify(payload)
   })
@@ -1714,7 +1712,7 @@ export async function quickMatchAuthor(authorId: string, payload: AuthorQuickMat
  * Returns: Updated author response
  */
 export async function updateAuthor(authorId: string, payload: UpdateAuthorPayload): Promise<AuthorUpdateResponse> {
-  return apiRequest<AuthorUpdateResponse>(`/api/authors/${authorId}`, {
+  return apiRequest<AuthorUpdateResponse>(apiPath`/api/authors/${authorId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload)
   })
@@ -1726,7 +1724,7 @@ export async function updateAuthor(authorId: string, payload: UpdateAuthorPayloa
  * Returns: void (success) or throws error
  */
 export async function deleteAuthor(authorId: string): Promise<void> {
-  return apiRequest<void>(`/api/authors/${authorId}`, {
+  return apiRequest<void>(apiPath`/api/authors/${authorId}`, {
     method: 'DELETE'
   })
 }
@@ -1754,7 +1752,7 @@ export async function checkFilesystemPathExists(directory: string, folderPath: s
  * Returns: @AuthorResponse
  */
 export async function submitAuthorImage(authorId: string, payload: AuthorImagePayload): Promise<AuthorResponse> {
-  return apiRequest<AuthorResponse>(`/api/authors/${authorId}/image`, {
+  return apiRequest<AuthorResponse>(apiPath`/api/authors/${authorId}/image`, {
     method: 'POST',
     body: JSON.stringify(payload)
   })
@@ -1765,7 +1763,7 @@ export async function submitAuthorImage(authorId: string, payload: AuthorImagePa
  * Returns: @AuthorResponse
  */
 export async function removeAuthorImage(authorId: string): Promise<AuthorResponse> {
-  return apiRequest<AuthorResponse>(`/api/authors/${authorId}/image`, {
+  return apiRequest<AuthorResponse>(apiPath`/api/authors/${authorId}/image`, {
     method: 'DELETE'
   })
 }
@@ -1775,5 +1773,5 @@ export async function removeAuthorImage(authorId: string): Promise<AuthorRespons
  * Returns: @LibraryStatsResponse with counts of items, authors, genres, etc.
  */
 export async function getLibraryStats(libraryId: string): Promise<LibraryStatsResponse> {
-  return apiRequest<LibraryStatsResponse>(`/api/libraries/${libraryId}/stats`)
+  return apiRequest<LibraryStatsResponse>(apiPath`/api/libraries/${libraryId}/stats`)
 }

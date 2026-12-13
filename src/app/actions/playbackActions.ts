@@ -1,6 +1,7 @@
 'use server'
 
 import * as api from '@/lib/api'
+import { apiPath } from '@/lib/backendPath'
 import type { PlaybackSession, StartSessionPayload } from '@/types/api'
 import { headers } from 'next/headers'
 
@@ -16,7 +17,7 @@ interface SessionSyncData {
  * @param episodeId - Optional episode ID for podcasts
  */
 export async function startPlaybackSession(libraryItemId: string, payload: StartSessionPayload, episodeId?: string): Promise<PlaybackSession> {
-  const path = episodeId ? `/api/items/${libraryItemId}/play/${episodeId}` : `/api/items/${libraryItemId}/play`
+  const path = episodeId ? apiPath`/api/items/${libraryItemId}/play/${episodeId}` : apiPath`/api/items/${libraryItemId}/play`
 
   const headersList = await headers()
   const userAgent = headersList.get('user-agent') || ''
@@ -44,7 +45,7 @@ export async function syncPlaybackSession(sessionId: string, syncData: SessionSy
   const headersList = await headers()
   const userAgent = headersList.get('user-agent') || ''
 
-  await api.apiRequest<void>(`/api/session/${sessionId}/sync`, {
+  await api.apiRequest<void>(apiPath`/api/session/${sessionId}/sync`, {
     method: 'POST',
     body: JSON.stringify(syncData),
     headers: {
@@ -62,7 +63,7 @@ export async function closePlaybackSession(sessionId: string, syncData: SessionS
   const headersList = await headers()
   const userAgent = headersList.get('user-agent') || ''
 
-  await api.apiRequest<void>(`/api/session/${sessionId}/close`, {
+  await api.apiRequest<void>(apiPath`/api/session/${sessionId}/close`, {
     method: 'POST',
     body: syncData ? JSON.stringify(syncData) : undefined,
     headers: {
