@@ -102,7 +102,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
     },
     handleContextMenuAction: (action, { updateSetting, library }) => {
       if (action === 'export-opml') {
-        downloadLibraryOpml(library.id)
+        downloadLibraryOpml(library.id, library.name)
       } else if (action === 'show-subtitles') {
         updateSetting('showSubtitles', true)
       } else if (action === 'hide-subtitles') {

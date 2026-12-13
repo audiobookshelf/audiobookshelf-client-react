@@ -41,6 +41,16 @@ export function getProxiedFileSecurityHeaders(contentType: string | null | undef
   }
 }
 
+/**
+ * Content-Disposition for a proxied download. Always `attachment`, so the browser never renders it on the app origin.
+ * An upstream `attachment` header is kept for its filename; anything else (`inline`, missing, malformed) is replaced.
+ */
+export function getDownloadContentDisposition(upstream: string | null | undefined): string {
+  const value = upstream?.trim()
+  if (value && /^attachment[ \t]*(;|$)/i.test(value) && !/[\x00-\x08\x0a-\x1f\x7f]/.test(value)) return value
+  return ATTACHMENT_DISPOSITION
+}
+
 function isInlineSafeMediaType(essence: string): boolean {
   if (essence === 'image/svg+xml') return false
   return INLINE_PREFIXES.some((prefix) => essence.startsWith(prefix))
