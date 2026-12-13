@@ -1,4 +1,4 @@
-import { getServerBaseUrl } from '@/lib/api'
+import { buildBackendUrl, invalidPathParamResponse } from '@/lib/serverBackendProxy'
 import { proxyMultipartUploadRoute } from '@/lib/proxyMultipartUpload'
 import { cookies } from 'next/headers'
 import { NextRequest } from 'next/server'
@@ -11,7 +11,8 @@ import { NextRequest } from 'next/server'
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const cookieStore = await cookies()
-  const backendUrl = `${getServerBaseUrl()}/api/items/${id}/cover`
+  const backendUrl = buildBackendUrl`/api/items/${id}/cover`
+  if (!backendUrl) return invalidPathParamResponse()
 
   return proxyMultipartUploadRoute(request, backendUrl, cookieStore, {
     forwardJsonResponse: true,
