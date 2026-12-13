@@ -261,6 +261,59 @@ describe('sanitizeEbookDocument', () => {
     expect(result!.data.toLowerCase()).to.not.include('http-equiv="refresh"')
   })
 
+  it('drops xml-stylesheet instructions whose pseudo-attributes browsers read differently', async () => {
+    const instructions = [
+      'href="blob:https://example.com/p.xsl" type="text/xsl" TYPE="text/css"',
+      'href="blob:https://example.com/p.xsl" type="text/xsl" type="text/css"',
+      'href="blob:https://example.com/p.xsl" Type="text/css"',
+      'HREF="blob:https://example.com/p.xsl" type="text/css"',
+      'href="blob:https://example.com/p.xsl" href="blob:https://example.com/q.xsl" type="text/css"',
+      'type=text/css href="blob:https://example.com/p.xsl"',
+      'type="text/css"href="blob:https://example.com/p.xsl"',
+      'type="text/css" href="blob:https://example.com/p.xsl" junk',
+      'type="text/css" href="blob:https://example.com/p.xsl',
+      // An honestly-declared XSLT invocation: the only route that would run a transform, so it must be dropped.
+      'type="text/xsl" href="blob:https://example.com/p.xsl"',
+      'type="application/xslt+xml" href="blob:https://example.com/p.xsl"',
+      // Non-XML whitespace (NBSP) that /\s/ would accept but XML's S production rejects: fail closed.
+      'type="text/css" href="blob:https://example.com/p.xsl"',
+      '﻿type="text/css" href="blob:https://example.com/p.xsl"'
+    ]
+    for (const pi of instructions) {
+      const svg = `<?xml version="1.0"?><?xml-stylesheet ${pi}?><svg xmlns="http://www.w3.org/2000/svg"><text>x</text></svg>`
+      const result = await sanitizeEbookDocument(svg, 'image/svg+xml')
+      expect(result, pi).to.not.equal(null)
+      expect(result!.data, pi).to.not.include('xml-stylesheet')
+      expect(result!.data, pi).to.include('<text>x</text>')
+    }
+
+    // A kept instruction is always CSS-typed, so a blob of XSLT bytes relabeled (e.g. text/plain in the manifest)
+    // cannot be invoked as a transform through a surviving PI. This is the invariant containsXslt sits on top of.
+    const kept = `<?xml version="1.0"?><?xml-stylesheet type="text/css" href="blob:https://example.com/sheet" title="t"?><svg xmlns="http://www.w3.org/2000/svg"/>`
+    const keptResult = await sanitizeEbookDocument(kept, 'image/svg+xml')
+    expect(keptResult!.data).to.include('blob:https://example.com/sheet')
+    expect(keptResult!.data).to.match(/<\?xml-stylesheet[^?]*type="text\/css"/)
+    expect(keptResult!.data).to.not.include('text/xsl')
+  })
+
+  it('empties XSLT stylesheets so a packaged transform cannot emit script', async () => {
+    const xsl = `<?xml version="1.0"?><xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><svg xmlns="http://www.w3.org/2000/svg"><xsl:element name="script" namespace="http://www.w3.org/2000/svg">${MARKER}</xsl:element></svg></xsl:template></xsl:stylesheet>`
+    for (const mime of ['application/xslt+xml', 'text/xsl', 'application/xml', 'text/xml']) {
+      const result = await sanitizeEbookDocument(xsl, mime)
+      expect(result, mime).to.not.equal(null)
+      expect(result!.data, mime).to.not.include('XSL/Transform')
+      expect(result!.data, mime).to.not.include(MARKER)
+    }
+
+    const simplified = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xsl:version="1.0"><text>x</text></svg>`
+    const simplifiedResult = await sanitizeEbookDocument(simplified, 'image/svg+xml')
+    expect(simplifiedResult!.data).to.not.include('XSL/Transform')
+
+    const embedded = `<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body><xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0"/></body></html>`
+    const embeddedResult = await sanitizeEbookDocument(embedded, 'application/xhtml+xml')
+    expect(embeddedResult!.data).to.not.include('XSL/Transform')
+  })
+
   it('drops links that are not a stylesheet or an icon', async () => {
     const input = `<html xmlns="http://www.w3.org/1999/xhtml"><head>
       <link rel="preconnect" href="https://tracker.example"/>

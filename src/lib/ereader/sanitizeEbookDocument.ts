@@ -10,6 +10,7 @@ const MIME_CSS = 'text/css'
 const MIME_PLAIN = 'text/plain'
 
 const XHTML_NS = 'http://www.w3.org/1999/xhtml'
+const XSLT_NS = 'http://www.w3.org/1999/XSL/Transform'
 
 const EMPTY_HTML = '<!DOCTYPE html><html><head></head><body></body></html>'
 const EMPTY_XHTML = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body></body></html>'
@@ -321,36 +322,44 @@ function isDangerousSvgAnimation(el: Element): boolean {
   return ['from', 'by', 'to', 'values'].some((attribute) => animationAttributeHasDangerousUrl(el.getAttribute(attribute)))
 }
 
-/** Top-level pseudo-attributes only, so type=text/css inside another quoted value does not count. */
-function xmlStylesheetPseudoAttributes(data: string): Map<string, string> {
+/**
+ * Top-level pseudo-attributes only, so type=text/css inside another quoted value does not count.
+ * Browsers disagree on input that is not well formed: Chromium matches names case-sensitively, Firefox keeps the
+ * first of two equal names. Return null for any such input (a name that is not lower case, a repeated name,
+ * an unquoted value or trailing text) so the caller drops the instruction.
+ */
+function xmlStylesheetPseudoAttributes(data: string): Map<string, string> | null {
+  // XML 1.0 S production. Not /\s/, which also matches NBSP, BOM and other Unicode spaces that browsers reject here.
+  const isXmlSpace = (ch: string) => ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n'
   const attributes = new Map<string, string>()
   let index = 0
   while (index < data.length) {
-    while (index < data.length && /\s/.test(data[index])) index++
-    if (index >= data.length || !/[A-Za-z_:]/.test(data[index])) break
+    while (index < data.length && isXmlSpace(data[index])) index++
+    if (index >= data.length) break
+    if (!/[A-Za-z_:]/.test(data[index])) return null
 
     const nameStart = index
     index++
     while (index < data.length && /[\w:.-]/.test(data[index])) index++
-    const name = data.slice(nameStart, index).toLowerCase()
+    const name = data.slice(nameStart, index)
+    if (name !== name.toLowerCase() || attributes.has(name)) return null
 
-    while (index < data.length && /\s/.test(data[index])) index++
-    if (data[index] !== '=') break
+    while (index < data.length && isXmlSpace(data[index])) index++
+    if (data[index] !== '=') return null
     index++
-    while (index < data.length && /\s/.test(data[index])) index++
+    while (index < data.length && isXmlSpace(data[index])) index++
 
     const quote = data[index]
     let value = ''
     if (quote === '"' || quote === "'") {
       const end = data.indexOf(quote, index + 1)
-      if (end < 0) break
+      if (end < 0) return null
       value = data.slice(index + 1, end)
       index = end + 1
     } else {
-      const start = index
-      while (index < data.length && !/\s/.test(data[index])) index++
-      value = data.slice(start, index)
+      return null
     }
+    if (index < data.length && !isXmlSpace(data[index])) return null
     attributes.set(name, value)
   }
   return attributes
@@ -363,10 +372,18 @@ function xmlStylesheetPseudoAttributes(data: string): Map<string, string> {
  */
 function isSafeCssStylesheetInstruction(data: string): boolean {
   const attributes = xmlStylesheetPseudoAttributes(data)
+  if (!attributes) return false
   if (mediaTypeEssence(attributes.get('type')) !== MIME_CSS) return false
   const href = attributes.get('href')
   if (!href) return true
   return normalizeUrlForSchemeCheck(href).startsWith('blob:')
+}
+
+/** An XSLT stylesheet, embedded or simplified (xsl:version on a literal result element). Its output is never sanitized. */
+function containsXslt(doc: Document): boolean {
+  if (doc.getElementsByTagNameNS(XSLT_NS, '*').length > 0) return true
+  const root = doc.documentElement
+  return !!root && Array.from(root.attributes).some((attr) => attr.namespaceURI === XSLT_NS)
 }
 
 function walkAndSanitize(root: Node): void {
@@ -482,6 +499,8 @@ export async function sanitizeEbookDocument(data: string | Blob, type: string | 
   if ((sanitizeAs === MIME_HTML || sanitizeAs === MIME_XHTML) && !isXhtmlHtmlRoot(doc)) {
     return { data: EMPTY_XHTML, type: MIME_XHTML }
   }
+
+  if (containsXslt(doc)) return { data: emptyDocumentFor(sanitizeAs), type: outputType }
 
   walkAndSanitize(doc)
 
