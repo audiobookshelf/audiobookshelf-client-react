@@ -5,6 +5,7 @@ import TextInput from '@/components/ui/TextInput'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getSafeRedirectPath, withBasePath } from '@/lib/basePath'
 import { sanitizeHtml } from '@/lib/html-utils'
+import { clearInitServerLanguage, readInitServerLanguage } from '@/lib/initServerLanguage'
 import { getUserDefaultUrlPath } from '@/lib/userPermissions'
 import { AuthFormData } from '@/types/api'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -69,7 +70,7 @@ export default function LoginForm({ authMethods, authFormData, serverUrl }: Logi
           const res = await fetch(withBasePath('/internal-api/login'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password, initServerLanguage: readInitServerLanguage() })
           })
           if (!res.ok) {
             const data = await res.json()
@@ -77,6 +78,7 @@ export default function LoginForm({ authMethods, authFormData, serverUrl }: Logi
             setError(data?.error || t('ErrorLoginFailed'))
             return
           }
+          clearInitServerLanguage()
           const userResponse = await res.json()
           if (safeRedirect) {
             router.replace(safeRedirect)

@@ -6,6 +6,7 @@ import ConfirmDialog from '@/components/widgets/ConfirmDialog'
 import LanguageDropdown from '@/components/widgets/LanguageDropdown'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { withBasePath } from '@/lib/basePath'
+import { storeInitServerLanguage } from '@/lib/initServerLanguage'
 import { useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState, useTransition } from 'react'
@@ -74,6 +75,8 @@ export default function ServerInitForm() {
           setError(data?.error || t('ErrorServerInitUnknown'))
           return
         }
+        // The first login saves this as the server default language.
+        storeInitServerLanguage(language)
         // Navigate to login with a one-time redirect to library settings after first root login.
         // reload() would keep query params like ?error=Token+refresh+failed from a stale-session redirect before init.
         window.location.replace(withBasePath('/login?redirect=/settings/libraries'))
@@ -81,7 +84,7 @@ export default function ServerInitForm() {
         setError(t('ErrorNetwork'))
       }
     })
-  }, [username, password, t])
+  }, [username, password, language, t])
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {

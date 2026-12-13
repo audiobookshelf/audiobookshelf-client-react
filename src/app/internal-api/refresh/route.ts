@@ -3,6 +3,7 @@ import { getSafeRedirectPath, withBasePath } from '@/lib/basePath'
 import { getUserDefaultUrlPath } from '@/lib/userPermissions'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 
 const rscMap = new Map<string, boolean>()
 
@@ -31,6 +32,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rejected = rejectCrossOriginRequest(request)
+  if (rejected) return rejected
+
   return handleRefresh(request)
 }
 

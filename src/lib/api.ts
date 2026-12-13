@@ -1,5 +1,6 @@
 import { cookies, headers } from 'next/headers'
 import { COOKIE_NAMES, PreferenceCookieOptions, setPreferenceCookie } from '@/lib/cookies'
+import { getClientOriginFromHeaders } from '@/lib/sameOriginRequest'
 import { redirect } from 'next/navigation'
 import { NextResponse } from 'next/server'
 import { cache } from 'react'
@@ -117,16 +118,6 @@ export { getServerBaseUrl, serverFetch }
 const PUBLIC_ENDPOINTS = ['/status']
 const refreshTokenExpiry = parseInt(process.env.REFRESH_TOKEN_EXPIRY || '') || 7 * 24 * 60 * 60 // 7 days
 const accessTokenExpiry = parseInt(process.env.ACCESS_TOKEN_EXPIRY || '') || 12 * 60 * 60 // 12 hours
-
-/**
- * Client-facing origin from request headers (protocol + host, no ROUTER_BASE_PATH).
- * The server may use an internal hostname; the browser must be sent to the URL it used.
- */
-function getClientOriginFromHeaders(headerStore: { get(name: string): string | null }): string {
-  const host = headerStore.get('x-forwarded-host') || headerStore.get('host') || 'localhost'
-  const protocol = headerStore.get('x-forwarded-proto') || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
-  return `${protocol}://${host}`
-}
 
 export function getClientBaseUrlFromRequest(request: Request): string {
   return getClientOriginFromHeaders(request.headers)

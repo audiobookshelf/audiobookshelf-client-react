@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server'
 import { COOKIE_NAMES, setPreferenceCookie } from '@/lib/cookies'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 
 export async function POST(request: Request) {
+  const rejected = rejectCrossOriginRequest(request, { requireJson: true })
+  if (rejected) return rejected
+
   try {
     const { language, scope = 'server' } = await request.json()
 

@@ -2,6 +2,7 @@ import { buildBackendUrl, invalidPathParamResponse } from '@/lib/serverBackendPr
 import { proxyMultipartUploadRoute } from '@/lib/proxyMultipartUpload'
 import { cookies } from 'next/headers'
 import { NextRequest } from 'next/server'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 
 /**
  * Proxy endpoint for cover uploads.
@@ -9,6 +10,9 @@ import { NextRequest } from 'next/server'
  * Uses httpOnly cookies for auth and pipes multipart data to the backend.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const rejected = rejectCrossOriginRequest(request)
+  if (rejected) return rejected
+
   const { id } = await params
   const cookieStore = await cookies()
   const backendUrl = buildBackendUrl`/api/items/${id}/cover`

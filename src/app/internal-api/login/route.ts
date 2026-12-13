@@ -1,25 +1,30 @@
-import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { getServerBaseUrl, serverFetch, setLanguageCookie, setTokenCookies } from '../../../lib/api'
-import { COOKIE_NAMES } from '../../../lib/cookies'
 import { getTypeSafeTranslations } from '../../../lib/getTypeSafeTranslations'
 import { isSupportedLanguageCode } from '../../../lib/languages'
 import { isUserAdminOrUp } from '../../../lib/userPermissions'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 import { UpdateServerSettingsResponse, UserLoginWithTokensResponse } from '../../../types/api'
 
 /**
- * After init, the language cookie reflects the admin's choice but the DB default is still en-us.
- * Persist via PATCH /api/settings on first login (no /init server change required).
+ * The language picked on the init form, persisted with PATCH /api/settings on the first login
+ * after init (POST /init takes no language). It comes only from the login request body, which the
+ * init form fills in. Never from the language cookie: another site can set that cookie.
  */
-async function syncServerLanguageFromCookie(
+async function applyInitServerLanguage(
   audiobookshelfServerUrl: string,
   accessToken: string,
-  data: UserLoginWithTokensResponse
+  data: UserLoginWithTokensResponse,
+  initServerLanguage: unknown
 ): Promise<string | undefined> {
-  const languageCookie = (await cookies()).get(COOKIE_NAMES.language)?.value
   const serverLanguage = data.serverSettings?.language
 
-  if (!languageCookie || !isSupportedLanguageCode(languageCookie) || languageCookie === serverLanguage || !isUserAdminOrUp(data.user?.type ?? 'user')) {
+  if (
+    typeof initServerLanguage !== 'string' ||
+    !isSupportedLanguageCode(initServerLanguage) ||
+    initServerLanguage === serverLanguage ||
+    !isUserAdminOrUp(data.user?.type ?? 'user')
+  ) {
     return serverLanguage
   }
 
@@ -29,12 +34,12 @@ async function syncServerLanguageFromCookie(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`
     },
-    body: JSON.stringify({ language: languageCookie })
+    body: JSON.stringify({ language: initServerLanguage })
   })
 
   if (!patchResponse.ok) {
-    console.error('Failed to sync server language from cookie:', patchResponse.status, patchResponse.statusText)
-    return languageCookie
+    console.error('Failed to set server language from init:', patchResponse.status, patchResponse.statusText)
+    return initServerLanguage
   }
 
   const patchData: UpdateServerSettingsResponse = await patchResponse.json()
@@ -42,14 +47,17 @@ async function syncServerLanguageFromCookie(
     data.serverSettings = patchData.serverSettings
   }
 
-  return patchData.serverSettings?.language ?? languageCookie
+  return patchData.serverSettings?.language ?? initServerLanguage
 }
 
 export async function POST(request: Request) {
+  const rejected = rejectCrossOriginRequest(request, { requireJson: true })
+  if (rejected) return rejected
+
   const t = await getTypeSafeTranslations()
 
   try {
-    const { username, password } = await request.json()
+    const { username, password, initServerLanguage } = await request.json()
 
     const audiobookshelfServerUrl = getServerBaseUrl()
     // Pass through the browser's user agent so the Abs server can store it on the auth session at login.
@@ -87,7 +95,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('ErrorNoAccessTokenFound') }, { status: 401 })
     }
 
-    const effectiveLanguage = await syncServerLanguageFromCookie(audiobookshelfServerUrl, newAccessToken, data)
+    const effectiveLanguage = await applyInitServerLanguage(audiobookshelfServerUrl, newAccessToken, data, initServerLanguage)
 
     // Cookies are the only copy the browser should have
     delete data.user.accessToken
