@@ -87,7 +87,11 @@ async function handleRefresh(request: Request) {
     // Only follow an in-app path. Anything else falls back to the user's library.
     const redirectUrlPath = getSafeRedirectPath(url.searchParams.get('redirect')) || getUserDefaultUrlPath(session.userDefaultLibraryId)
     // A root-relative path would drop the base path from clientBaseUrl, so add it explicitly.
-    const redirectUrl = new URL(withBasePath(redirectUrlPath), clientBaseUrl)
+    let redirectUrl = new URL(withBasePath(redirectUrlPath), clientBaseUrl)
+    // Never leave the client's origin, whatever the path turned into.
+    if (redirectUrl.origin !== new URL(clientBaseUrl).origin) {
+      redirectUrl = new URL(withBasePath(getUserDefaultUrlPath(session.userDefaultLibraryId)), clientBaseUrl)
+    }
 
     const response = NextResponse.redirect(redirectUrl)
     setTokenCookies(response, newAccessToken, newRefreshToken)
