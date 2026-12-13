@@ -306,6 +306,12 @@ describe('sanitizeEbookDocument', () => {
       'image/svg+xml'
     )
     expect(quoted!.data).to.include(`title='say "hi"'`)
+
+    const wrapped = await sanitizeEbookDocument(input, 'image/svg+xml', { asSpineDocument: true })
+    const doc = new DOMParser().parseFromString(wrapped!.data, 'application/xhtml+xml')
+    const link = doc.getElementsByTagName('link')[0]
+    expect(link?.getAttribute('href')).to.equal('blob:https://example.com/page.css')
+    expect(link?.getAttribute('media')).to.equal('print')
   })
 
   it('empties XSLT stylesheets so a packaged transform cannot emit script', async () => {
@@ -324,6 +330,114 @@ describe('sanitizeEbookDocument', () => {
     const embedded = `<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body><xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0"/></body></html>`
     const embeddedResult = await sanitizeEbookDocument(embedded, 'application/xhtml+xml')
     expect(embeddedResult!.data).to.not.include('XSL/Transform')
+  })
+
+  it('serves an SVG spine document inside XHTML with the chapter CSP', async () => {
+    const input = `<?xml version="1.0"?><?xml-stylesheet type="text/css" href="blob:https://example.com/page.css" media="screen"?><?xml-stylesheet type="text/css" href="blob:https://example.com/alt.css" alternate="yes"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 600 800"><script>${MARKER}</script><text x="10" y="20">page</text><image xlink:href="blob:https://example.com/cover.png" width="600" height="800"/></svg>`
+    const result = await sanitizeEbookDocument(input, 'image/svg+xml', { asSpineDocument: true })
+    expect(result).to.not.equal(null)
+    expect(result!.type).to.equal('application/xhtml+xml')
+
+    const doc = new DOMParser().parseFromString(result!.data, 'application/xhtml+xml')
+    expect(doc.getElementsByTagName('parsererror').length).to.equal(0)
+    expect(doc.documentElement.namespaceURI).to.equal('http://www.w3.org/1999/xhtml')
+    const head = doc.documentElement.firstElementChild!
+    expect(head.localName).to.equal('head')
+    const csp = head.firstElementChild!
+    expect(csp.getAttribute('http-equiv')).to.equal('Content-Security-Policy')
+    expect(csp.getAttribute('content')).to.equal(DOCUMENT_CSP)
+    expect(head.querySelector('meta[name="viewport"]')?.getAttribute('content')).to.equal('width=600, height=800')
+
+    const links = Array.from(head.getElementsByTagName('link'))
+    expect(links.map((link) => link.getAttribute('href'))).to.deep.equal(['blob:https://example.com/page.css'])
+    expect(links[0].getAttribute('media')).to.equal('screen')
+
+    const svg = doc.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'svg')[0]
+    expect(svg.parentElement?.localName).to.equal('body')
+    expect(svg.getAttribute('viewBox')).to.equal('0 0 600 800')
+    expect(svg.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'text')[0]?.textContent).to.equal('page')
+    expect(svg.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'image')[0]?.getAttributeNS('http://www.w3.org/1999/xlink', 'href')).to.equal(
+      'blob:https://example.com/cover.png'
+    )
+    expect(result!.data).to.not.include('<script')
+    expect(result!.data).to.not.include('xml-stylesheet')
+    expect(await loadInSandboxedIframe(result!.data, result!.type)).to.equal(false)
+  })
+
+  it('takes the wrapped page size from width and height when the SVG has no viewBox', async () => {
+    const result = await sanitizeEbookDocument('<svg xmlns="http://www.w3.org/2000/svg" width="1200px" height="1600"/>', 'image/svg+xml', {
+      asSpineDocument: true
+    })
+    const doc = new DOMParser().parseFromString(result!.data, 'application/xhtml+xml')
+    expect(doc.querySelector('meta[name="viewport"]')?.getAttribute('content')).to.equal('width=1200, height=1600')
+
+    const unsized = await sanitizeEbookDocument('<svg xmlns="http://www.w3.org/2000/svg" width="100%"/>', 'image/svg+xml', { asSpineDocument: true })
+    expect(unsized!.data).to.not.include('name="viewport"')
+    // Without a width or height the root fills the page, as it does as a standalone SVG, not the 300x150 inline default
+    const css = new DOMParser().parseFromString(unsized!.data, 'application/xhtml+xml').getElementsByTagName('style')[0]?.textContent
+    expect(css).to.include('body>svg:not([width]){width:100%}')
+    expect(css).to.include('body>svg:not([height]){height:100%}')
+  })
+
+  it('turns only prolog xml-stylesheet instructions with the exact target into links', async () => {
+    const input = `<?xml-stylesheet type="text/css" href="blob:https://example.com/prolog.css"?><?XML-STYLESHEET type="text/css" href="blob:https://example.com/upper.css"?><svg xmlns="http://www.w3.org/2000/svg"/><?xml-stylesheet type="text/css" href="blob:https://example.com/trailing.css"?>`
+    const result = await sanitizeEbookDocument(input, 'image/svg+xml', { asSpineDocument: true })
+    const doc = new DOMParser().parseFromString(result!.data, 'application/xhtml+xml')
+    expect(Array.from(doc.getElementsByTagName('link')).map((link) => link.getAttribute('href'))).to.deep.equal(['blob:https://example.com/prolog.css'])
+  })
+
+  it('serves an empty XHTML document for an SVG spine document that does not parse or holds XSLT', async () => {
+    for (const input of [
+      '<svg xmlns="http://www.w3.org/2000/svg"><unclosed></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xsl:version="1.0"/>',
+      // A root that is not an SVG <svg> is not wrapped, as an XHTML chapter whose root is not <html> is emptied
+      '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>x</p></body></html>',
+      '<svg><rect/></svg>'
+    ]) {
+      const result = await sanitizeEbookDocument(input, 'image/svg+xml', { asSpineDocument: true })
+      expect(result, input).to.deep.equal({
+        data: '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body></body></html>',
+        type: 'application/xhtml+xml'
+      })
+    }
+  })
+
+  it('keeps an SVG that is not a spine document as SVG', async () => {
+    const result = await sanitizeEbookDocument(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>${MARKER}</script><rect/></svg>`,
+      'image/svg+xml'
+    )
+    expect(result!.type).to.equal('image/svg+xml')
+    expect(result!.data).to.not.include('<script')
+    expect(result!.data).to.not.include('<html')
+    expect(result!.data).to.include('<rect/>')
+  })
+
+  it('enforces the chapter CSP on a wrapped SVG where the sanitizer missed a remote URL', () => {
+    const hits: string[] = []
+    cy.intercept(TRACKER_URL_PATTERN, (req) => {
+      hits.push(req.url)
+      req.reply({ statusCode: 204, body: '' })
+    })
+
+    cy.then(async () => {
+      const remoteImage = '<image xmlns="http://www.w3.org/2000/svg" href="https://tracker.example/svg-chapter.png" width="1" height="1"/>'
+      hits.length = 0
+      await loadInSandboxedIframe(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${remoteImage}</svg>`, 'image/svg+xml')
+      expect(await trackerWasRequested(hits, 1000), 'a bare SVG chapter has no CSP').to.equal(true)
+
+      const result = await sanitizeEbookDocument('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>', 'image/svg+xml', { asSpineDocument: true })
+      // Put the remote image back after sanitizing, as if the sanitizer had missed it, so only the CSP stands in the way
+      const doc = new DOMParser().parseFromString(result!.data, 'application/xhtml+xml')
+      const svg = doc.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'svg')[0]
+      svg.appendChild(doc.importNode(new DOMParser().parseFromString(remoteImage, 'image/svg+xml').documentElement, true))
+      const withMiss = new XMLSerializer().serializeToString(doc)
+      expect(withMiss).to.include('tracker.example')
+
+      hits.length = 0
+      await loadInSandboxedIframe(withMiss, result!.type)
+      expect(await trackerWasRequested(hits, 400), 'the wrapped SVG chapter enforces the CSP').to.equal(false)
+    })
   })
 
   it('drops links that are not a stylesheet or an icon', async () => {
@@ -597,15 +711,20 @@ describe('sanitizeEbookDocument', () => {
 })
 
 describe('attachEpubSecurity data hook', () => {
-  async function runDataHook(data: string | Blob, type: string) {
+  async function runDataHook(data: string | Blob, type: string, { name, spine = [] }: { name?: string; spine?: string[] } = {}) {
     const transformTarget = new EventTarget()
-    const view = Object.assign(new EventTarget(), { book: { transformTarget } }) as unknown as FoliateViewElement
+    const sections = spine.map((id) => ({ id }))
+    const view = Object.assign(new EventTarget(), { book: { transformTarget, sections } }) as unknown as FoliateViewElement
     const detach = attachEpubSecurity(view)
     const detail: { data: string | Blob | Promise<string | Blob>; type?: string } = { data, type }
+    // foliate defines name read-only on the detail
+    if (name !== undefined) Object.defineProperty(detail, 'name', { value: name })
     transformTarget.dispatchEvent(new CustomEvent('data', { detail }))
+    // What a synchronous reader of the event would see before the payload settles
+    const immediateType = detail.type
     const result = await Promise.resolve(detail.data)
     detach()
-    return { data: result, type: detail.type }
+    return { data: result, type: detail.type, immediateType }
   }
 
   it('serves unrecognized and missing types as plain text without rewriting the bytes', async () => {
@@ -633,6 +752,22 @@ describe('attachEpubSecurity data hook', () => {
     expect(overlay.type).to.equal('application/smil+xml')
     expect(overlay.data as string).to.not.include('<script')
     expect(overlay.data as string).to.include('<seq/>')
+  })
+
+  it('wraps an SVG in XHTML only when its href is a spine section', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect/></svg>'
+    const spine = ['OEBPS/page.svg', 'OEBPS/chapter.xhtml']
+
+    const chapter = await runDataHook(svg, 'image/svg+xml', { name: 'OEBPS/page.svg', spine })
+    expect(chapter.immediateType).to.equal('application/xhtml+xml')
+    expect(chapter.type).to.equal('application/xhtml+xml')
+    expect(chapter.data as string).to.include('Content-Security-Policy')
+    expect(chapter.data as string).to.include('<rect/>')
+
+    const embedded = await runDataHook(svg, 'image/svg+xml', { name: 'OEBPS/images/figure.svg', spine })
+    expect(embedded.immediateType).to.equal('image/svg+xml')
+    expect(embedded.type).to.equal('image/svg+xml')
+    expect(embedded.data as string).to.not.include('<html')
   })
 
   it('cancels external-link events for non-allowlisted schemes on both href_ and href details', () => {

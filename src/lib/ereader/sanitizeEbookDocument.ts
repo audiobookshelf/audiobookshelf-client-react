@@ -11,6 +11,7 @@ const MIME_PLAIN = 'text/plain'
 
 const XHTML_NS = 'http://www.w3.org/1999/xhtml'
 const XSLT_NS = 'http://www.w3.org/1999/XSL/Transform'
+const SVG_NS = 'http://www.w3.org/2000/svg'
 
 const EMPTY_HTML = '<!DOCTYPE html><html><head></head><body></body></html>'
 const EMPTY_XHTML = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body></body></html>'
@@ -60,6 +61,15 @@ const SCRIPTABLE_ELEMENTS = new Set(['script', 'noscript', 'handler', 'listener'
 export interface SanitizeEbookDocumentResult {
   data: string
   type: string
+}
+
+export interface SanitizeEbookDocumentOptions {
+  /**
+   * The document is a spine item that the reader renders as a chapter.
+   * A CSP meta only applies in XHTML, so an SVG chapter is served inside an XHTML document that carries it.
+   * Leave unset for an SVG a chapter embeds (img, CSS): an image context runs no script, and XHTML would not render there.
+   */
+  asSpineDocument?: boolean
 }
 
 function isGenericXmlEssence(essence: string): boolean {
@@ -155,9 +165,10 @@ function isInertMediaType(essence: string): boolean {
  * Type to publish on the data event before the payload promise settles.
  * Foliate awaits the payload first, then the type; setting this up front still covers a synchronous read.
  */
-export function immediateMediaType(type: string | undefined): string | null {
+export function immediateMediaType(type: string | undefined, options: SanitizeEbookDocumentOptions = {}): string | null {
   const essence = mediaTypeEssence(type)
   if (isInertMediaType(essence)) return null
+  if (essence === MIME_SVG && options.asSpineDocument) return MIME_XHTML
   if (essence === MIME_HTML) return `${MIME_HTML};charset=utf-8`
   if (essence === MIME_XHTML || essence === MIME_SVG) return essence
   if (essence === MIME_TEXT_XSL) return MIME_XML
@@ -455,11 +466,89 @@ function ensureCspMeta(doc: Document): void {
   if (!root || !isXhtmlHtmlRoot(doc)) return
 
   const head = doc.createElementNS(XHTML_NS, 'head')
+  head.appendChild(createCspMeta(doc))
+  root.insertBefore(head, root.firstChild)
+}
+
+function createCspMeta(doc: Document): Element {
   const meta = doc.createElementNS(XHTML_NS, 'meta')
   meta.setAttribute('http-equiv', 'Content-Security-Policy')
   meta.setAttribute('content', DOCUMENT_CSP)
-  head.appendChild(meta)
-  root.insertBefore(head, root.firstChild)
+  return meta
+}
+
+function positiveLength(value: string | null | undefined): number | null {
+  const match = value ? /^\s*(\d*\.?\d+)\s*(?:px)?\s*$/i.exec(value) : null
+  if (!match) return null
+  const length = Number(match[1])
+  return Number.isFinite(length) && length > 0 ? length : null
+}
+
+/** foliate sizes a fixed-layout SVG page from the root viewBox, which it reads only while the root is <svg>. */
+function svgPageSize(svg: Element): { width: number; height: number } | null {
+  const viewBox = svg
+    .getAttribute('viewBox')
+    ?.trim()
+    .split(/[\s,]+/)
+  if (viewBox?.length === 4) {
+    const width = positiveLength(viewBox[2])
+    const height = positiveLength(viewBox[3])
+    if (width && height) return { width, height }
+  }
+  const width = positiveLength(svg.getAttribute('width'))
+  const height = positiveLength(svg.getAttribute('height'))
+  return width && height ? { width, height } : null
+}
+
+/**
+ * Serve an SVG chapter inside an XHTML document so the CSP meta applies to it, as it does to XHTML chapters.
+ * The page size moves to a viewport meta, and the CSS xml-stylesheet instructions that survived sanitizing become links.
+ * Returns null for a root that is not an SVG <svg>, as an XHTML chapter whose root is not <html> is emptied.
+ */
+function wrapSvgInXhtml(svgDoc: Document): Document | null {
+  const svg = svgDoc.documentElement
+  if (svg?.namespaceURI !== SVG_NS || svg.localName !== 'svg') return null
+  const doc = parseDocument(EMPTY_XHTML, MIME_XHTML)
+  const head = doc?.getElementsByTagNameNS(XHTML_NS, 'head')[0]
+  const body = doc?.getElementsByTagNameNS(XHTML_NS, 'body')[0]
+  if (!doc || !head || !body) return null
+
+  head.appendChild(createCspMeta(doc))
+
+  const size = svgPageSize(svg)
+  if (size) {
+    const viewport = doc.createElementNS(XHTML_NS, 'meta')
+    viewport.setAttribute('name', 'viewport')
+    viewport.setAttribute('content', `width=${size.width}, height=${size.height}`)
+    head.appendChild(viewport)
+  }
+
+  // Before the book's own sheets, so they win at equal specificity.
+  // A root <svg> fills the page where it has no width or height; inside HTML it would fall back to 300x150.
+  const style = doc.createElementNS(XHTML_NS, 'style')
+  style.textContent = 'html,body{margin:0;padding:0;height:100%}body>svg{display:block}body>svg:not([width]){width:100%}body>svg:not([height]){height:100%}'
+  head.appendChild(style)
+
+  // Only the prolog: the browser applies no xml-stylesheet instruction after the root element, and matches the target exactly
+  for (const node of Array.from(svgDoc.childNodes)) {
+    if (node === svg) break
+    if (node.nodeType !== Node.PROCESSING_INSTRUCTION_NODE) continue
+    const pi = node as ProcessingInstruction
+    if (pi.target !== 'xml-stylesheet') continue
+    // walkAndSanitize kept only well-formed text/css instructions with a blob: href or none
+    const attributes = xmlStylesheetPseudoAttributes(pi.data)
+    const href = attributes?.get('href')
+    if (!href || attributes?.get('alternate') === 'yes') continue
+    const link = doc.createElementNS(XHTML_NS, 'link')
+    link.setAttribute('rel', 'stylesheet')
+    link.setAttribute('href', href)
+    const media = attributes?.get('media')
+    if (media) link.setAttribute('media', media)
+    head.appendChild(link)
+  }
+
+  body.appendChild(doc.importNode(svg, true))
+  return doc
 }
 
 function serializeDocument(doc: Document, type: EbookDocumentType): string {
@@ -487,7 +576,11 @@ async function readPayloadText(data: string | Blob): Promise<string | null> {
  * Sanitize an ebook document payload before foliate turns it into a blob URL.
  * Returns null when the payload should pass through unchanged (inert or unrecognized types).
  */
-export async function sanitizeEbookDocument(data: string | Blob, type: string | undefined): Promise<SanitizeEbookDocumentResult | null> {
+export async function sanitizeEbookDocument(
+  data: string | Blob,
+  type: string | undefined,
+  options: SanitizeEbookDocumentOptions = {}
+): Promise<SanitizeEbookDocumentResult | null> {
   const essence = mediaTypeEssence(type)
   if (isInertMediaType(essence)) return null
 
@@ -496,6 +589,13 @@ export async function sanitizeEbookDocument(data: string | Blob, type: string | 
 
   const text = await readPayloadText(data)
   if (text === null) return null
+
+  const wrapSvg = sanitizeAs === MIME_SVG && options.asSpineDocument === true
+  if (wrapSvg) {
+    const result = sanitizeParsed(parseDocument(text, MIME_SVG))
+    const wrapped = result ? wrapSvgInXhtml(result) : null
+    return { data: wrapped ? serializeDocument(wrapped, MIME_XHTML) : EMPTY_XHTML, type: MIME_XHTML }
+  }
 
   let outputType = canonicalOutputType(sanitizeAs, essence)
 
@@ -514,11 +614,17 @@ export async function sanitizeEbookDocument(data: string | Blob, type: string | 
     return { data: EMPTY_XHTML, type: MIME_XHTML }
   }
 
-  if (containsXslt(doc)) return { data: emptyDocumentFor(sanitizeAs), type: outputType }
-
-  walkAndSanitize(doc)
+  if (!sanitizeParsed(doc)) return { data: emptyDocumentFor(sanitizeAs), type: outputType }
 
   if (sanitizeAs === MIME_HTML || sanitizeAs === MIME_XHTML) ensureCspMeta(doc)
 
   return { data: serializeDocument(doc, sanitizeAs), type: outputType }
+}
+
+/** Sanitize a parsed document in place. Returns null when it must be replaced with an empty document. */
+function sanitizeParsed(doc: Document | null): Document | null {
+  if (!doc || hasParserError(doc)) return null
+  if (containsXslt(doc)) return null
+  walkAndSanitize(doc)
+  return doc
 }
