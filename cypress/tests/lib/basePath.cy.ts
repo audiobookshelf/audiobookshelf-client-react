@@ -85,15 +85,6 @@ describe('withBasePath', () => {
   })
 })
 
-/**
- * These strings mirror the three shapes the placeholder takes in a production build: a plain
- * literal in client chunks, a regex-escaped path in route matchers, and that same regex escaped
- * again inside a JSON manifest.
- */
-const PLAIN = `assetPrefix:"${BASE_PATH_PLACEHOLDER}"`
-const REGEX_ESCAPED = `/^\\${BASE_PATH_PLACEHOLDER}/library$/`
-const JSON_ESCAPED = `{"matcher":"^\\\\${BASE_PATH_PLACEHOLDER}/library$"}`
-
 describe('getSafeRedirectPath', () => {
   it('keeps in-app paths with their query and hash', () => {
     expect(getSafeRedirectPath('/library')).to.equal('/library')
@@ -117,12 +108,22 @@ describe('getSafeRedirectPath', () => {
       '/%2e//evil.example/x',
       '/%2e%2e//evil.example/x',
       '/.\\/evil.example/x',
-      '/./\\evil.example/x'
+      '/./\\evil.example/x',
+      '/.\t//evil.example/x'
     ]) {
       expect(getSafeRedirectPath(value), value).to.equal(null)
     }
   })
 })
+
+/**
+ * These strings mirror the three shapes the placeholder takes in a production build: a plain
+ * literal in client chunks, a regex-escaped path in route matchers, and that same regex escaped
+ * again inside a JSON manifest.
+ */
+const PLAIN = `assetPrefix:"${BASE_PATH_PLACEHOLDER}"`
+const REGEX_ESCAPED = `/^\\${BASE_PATH_PLACEHOLDER}/library$/`
+const JSON_ESCAPED = `{"matcher":"^\\\\${BASE_PATH_PLACEHOLDER}/library$"}`
 
 describe('replaceBasePathPlaceholder', () => {
   it('substitutes a nested path into a plain literal', () => {
