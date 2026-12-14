@@ -56,7 +56,6 @@ export class CastPlayer {
   private libraryItem: LibraryItem | null = null
   private audioTracks: AudioTrack[] = []
   private currentTrackIndex = 0
-  private playWhenReady = false
   private defaultPlaybackRate = 1
   private coverUrl = ''
   private castPlayerState = 'IDLE'
@@ -117,7 +116,6 @@ export class CastPlayer {
   async set(libraryItem: LibraryItem, tracks: AudioTrack[], _isHlsTranscode: boolean, startTime: number, playWhenReady = false): Promise<void> {
     this.libraryItem = libraryItem
     this.audioTracks = tracks
-    this.playWhenReady = playWhenReady
     this.coverUrl = getCastCoverUrl(libraryItem)
 
     const request = buildCastLoadRequest(libraryItem, this.coverUrl, tracks, startTime, playWhenReady, this.defaultPlaybackRate)
@@ -166,7 +164,6 @@ export class CastPlayer {
   }
 
   async seek(time: number, playWhenReady: boolean): Promise<void> {
-    this.playWhenReady = playWhenReady
     const currentTrack = this.currentTrack
     if (!currentTrack || !this.libraryItem) return
 

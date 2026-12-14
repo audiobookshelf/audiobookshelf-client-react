@@ -13,7 +13,6 @@ export class AudioTrack {
   readonly mimeType: string
   readonly metadata: Record<string, unknown>
 
-  private readonly sessionId: string | undefined
   private readonly sessionTrackUrl: string
 
   constructor(track: AudioTrackData, sessionId?: string) {
@@ -24,8 +23,6 @@ export class AudioTrack {
     this.contentUrl = track.contentUrl ?? ''
     this.mimeType = track.mimeType ?? ''
     this.metadata = track.metadata ?? {}
-
-    this.sessionId = sessionId
 
     if (!sessionId) {
       // Share pages: ShareController embeds RouterBasePath in contentUrl (Vue uses it as-is).

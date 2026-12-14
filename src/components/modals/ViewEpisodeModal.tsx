@@ -76,7 +76,7 @@ function ViewEpisodeModalBody({ onClose }: ViewEpisodeModalBodyProps) {
     }
 
     return description
-      .replace(timeMarkerLinkRegex, (match, href, displayTime) => {
+      .replace(timeMarkerLinkRegex, (match, _href, displayTime) => {
         const timeMatch = displayTime.match(timeMarkerRegex)
         if (!timeMatch) return match
         const time = timeMatch[0]

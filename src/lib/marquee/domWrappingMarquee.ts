@@ -34,13 +34,11 @@ export function wrappingMarqueeCycleDistance(segmentStart: number, cloneStart: n
  */
 export class DomWrappingMarquee {
   private container: HTMLElement
-  private track: HTMLElement
   private segment: HTMLElement
   private loopCopy: HTMLElement
 
-  constructor(container: HTMLElement, track: HTMLElement, segment: HTMLElement, loopCopy: HTMLElement) {
+  constructor(container: HTMLElement, segment: HTMLElement, loopCopy: HTMLElement) {
     this.container = container
-    this.track = track
     this.segment = segment
     this.loopCopy = loopCopy
     this.setLoopVisible(false)

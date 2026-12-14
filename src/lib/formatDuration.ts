@@ -95,7 +95,7 @@ export function formatDuration(seconds: number, t: TypeSafeTranslations, options
 /**
  * Compact sleep-timer label for the player control (single largest unit)
  */
-export function formatSleepTimerRemaining(remaining: number, timerType: 'countdown' | 'chapter' | null, t: TypeSafeTranslations): string {
+export function formatSleepTimerRemaining(remaining: number, t: TypeSafeTranslations): string {
   const rounded = Math.round(remaining)
   if (rounded < 90) {
     return t(COMPACT_KEYS.seconds, { count: rounded })

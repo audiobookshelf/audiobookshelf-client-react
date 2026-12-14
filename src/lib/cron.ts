@@ -145,7 +145,7 @@ export const getHumanReadableCronExpression = (cronExpr: string, locale: string)
 }
 
 // Helper function to check if a value matches a cron field
-const matchesCronField = (value: number, field: string, min: number, max: number): boolean => {
+const matchesCronField = (value: number, field: string, max: number): boolean => {
   // Handle wildcard
   if (field === '*') return true
 
@@ -189,11 +189,11 @@ const matchesCronExpression = (date: Date, minute: string, hour: string, day: st
   const dateWeekday = date.getDay() // 0 = Sunday, 1 = Monday, etc.
 
   return (
-    matchesCronField(dateMinute, minute, 0, 59) &&
-    matchesCronField(dateHour, hour, 0, 23) &&
-    matchesCronField(dateDay, day, 1, 31) &&
-    matchesCronField(dateMonth, month, 1, 12) &&
-    matchesCronField(dateWeekday, weekday, 0, 7) // 0 and 7 both represent Sunday
+    matchesCronField(dateMinute, minute, 59) &&
+    matchesCronField(dateHour, hour, 23) &&
+    matchesCronField(dateDay, day, 31) &&
+    matchesCronField(dateMonth, month, 12) &&
+    matchesCronField(dateWeekday, weekday, 7) // 0 and 7 both represent Sunday
   )
 }
 

@@ -157,7 +157,7 @@ export function useSleepTimer({ pause, currentChapter, playbackRate, onTimerEnd 
 
   const displayRemaining = sleepTimerType === 'chapter' && sleepTimerSet && currentChapter ? chapterRemaining : sleepTimerRemaining
 
-  const remainingString = formatSleepTimerRemaining(displayRemaining, sleepTimerType, t)
+  const remainingString = formatSleepTimerRemaining(displayRemaining, t)
 
   return {
     sleepTimerSet,
