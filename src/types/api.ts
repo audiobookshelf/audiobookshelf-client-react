@@ -503,46 +503,6 @@ export interface PodcastMetadata {
   type?: string
 }
 
-export interface AudioMetaTags {
-  tagAlbum?: string
-  tagAlbumSort?: string
-  tagArtist?: string
-  tagArtistSort?: string
-  tagGenre?: string
-  tagTitle?: string
-  tagTitleSort?: string
-  tagSeries?: string
-  tagSeriesPart?: string
-  tagGrouping?: string
-  tagTrack?: string
-  tagDisc?: string
-  tagSubtitle?: string
-  tagAlbumArtist?: string
-  tagDate?: string
-  tagComposer?: string
-  tagPublisher?: string
-  tagComment?: string
-  tagDescription?: string
-  tagEncoder?: string
-  tagEncodedBy?: string
-  tagIsbn?: string
-  tagLanguage?: string
-  tagASIN?: string
-  tagItunesId?: string
-  tagPodcastType?: string
-  tagEpisodeType?: string
-  tagOverdriveMediaMarker?: string
-  tagOriginalYear?: string
-  tagReleaseCountry?: string
-  tagReleaseType?: string
-  tagReleaseStatus?: string
-  tagISRC?: string
-  tagMusicBrainzTrackId?: string
-  tagMusicBrainzAlbumId?: string
-  tagMusicBrainzAlbumArtistId?: string
-  tagMusicBrainzArtistId?: string
-}
-
 // ============================================================================
 // MEDIA FILES
 // ============================================================================
@@ -836,12 +796,6 @@ export interface BookLibraryItem extends LibraryItem {
 export interface PodcastLibraryItem extends LibraryItem {
   mediaType: 'podcast'
   media: PodcastMedia
-}
-
-export interface LibraryItemQueryParams {
-  include?: string // Comma-separated list: progress, rssfeed, share, downloads
-  expanded?: number // 1 for expanded view
-  episode?: string // Episode ID for progress
 }
 
 export interface GetLibraryItemsResponse {
@@ -1375,10 +1329,6 @@ export interface MetadataProvidersResponse {
 // TYPE UTILITIES
 // ============================================================================
 
-export type MediaType<T extends LibraryItem> = T['mediaType']
-
-export type MediaByType<T extends LibraryItem['mediaType']> = T extends 'book' ? BookMedia : T extends 'podcast' ? PodcastMedia : never
-
 export function isBookMedia(media: BookMedia | PodcastMedia): media is BookMedia {
   return 'audioFiles' in media || 'numTracks' in media
 }
@@ -1603,10 +1553,6 @@ export interface TasksResponse {
   queuedTaskData?: {
     embedMetadata?: Array<{ libraryItemId: string }>
   }
-}
-
-export interface LibraryTaskPayload {
-  libraryId: string
 }
 
 export interface GetNarratorsResponse {

@@ -68,16 +68,6 @@ export const getLinkUrl = (editor: Editor): string => {
   return ''
 }
 
-export const getActiveLinkEntry = (editor: Editor): NodeEntry<Element> | undefined => {
-  const { selection } = editor
-  if (!selection || !Range.isCollapsed(selection)) return
-  const entry = Editor.above(editor, {
-    at: selection,
-    match: (n) => Element.isElement(n) && n.type === 'link'
-  }) as NodeEntry<Element> | undefined
-  return entry
-}
-
 export const upsertLink = (editor: Editor, text: string, url: string) => {
   const trimmedText = text.trim()
   const { selection } = editor

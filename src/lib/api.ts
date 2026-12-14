@@ -530,10 +530,6 @@ export const getLibraries = cache(async (): Promise<GetLibrariesResponse> => {
   return apiRequest<GetLibrariesResponse>('/api/libraries')
 })
 
-export const getLibrary = cache(async (libraryId: string): Promise<Library> => {
-  return apiRequest<Library>(apiPath`/api/libraries/${libraryId}`)
-})
-
 export const getLibraryPersonalized = cache(async (libraryId: string): Promise<PersonalizedShelf[]> => {
   return apiRequest<PersonalizedShelf[]>(`${apiPath`/api/libraries/${libraryId}/personalized`}?include=rssfeed,share`)
 })
@@ -642,20 +638,6 @@ export async function getUserListeningStats(userId: string): Promise<ListeningSt
 
 export async function getUserListeningSessions(userId: string, queryParams?: string): Promise<GetListeningSessionsResponse> {
   return apiRequest<GetListeningSessionsResponse>(`${apiPath`/api/users/${userId}/listening-sessions`}${queryParams ? `?${queryParams}` : ''}`)
-}
-
-/**
- * Upload a cover image file for a library item
- * Returns: { success: true, cover: coverPath }
- */
-export async function uploadCover(libraryItemId: string, file: File): Promise<UploadCoverResponse> {
-  const formData = new FormData()
-  formData.append('cover', file, file.name)
-
-  return apiRequest<UploadCoverResponse>(apiPath`/api/items/${libraryItemId}/cover`, {
-    method: 'POST',
-    body: formData
-  })
 }
 
 /**
@@ -1395,17 +1377,6 @@ export async function quickMatchPodcastEpisodes(libraryItemId: string): Promise<
 }
 
 /**
- * Quick embed metadata into audio files for a library item
- * @param libraryItemId - Library item ID
- * Returns: void (success) or throws error
- */
-export async function embedMetadataQuick(libraryItemId: string): Promise<void> {
-  return apiRequest<void>(apiPath`/api/tools/item/${libraryItemId}/embed-metadata`, {
-    method: 'POST'
-  })
-}
-
-/**
  * Get the metadata object that would be embedded into audio files
  * @param libraryItemId - Library item ID
  */
@@ -1554,16 +1525,6 @@ export async function createCollection(payload: { libraryId: string; name: strin
   return apiRequest<Collection>('/api/collections', {
     method: 'POST',
     body: JSON.stringify(payload)
-  })
-}
-
-/**
- * Add a book library item to a collection
- */
-export async function addBookToCollection(collectionId: string, libraryItemId: string): Promise<Collection> {
-  return apiRequest<Collection>(apiPath`/api/collections/${collectionId}/book`, {
-    method: 'POST',
-    body: JSON.stringify({ id: libraryItemId })
   })
 }
 

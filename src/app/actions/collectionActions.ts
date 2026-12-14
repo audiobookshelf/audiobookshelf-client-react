@@ -20,15 +20,6 @@ export async function createCollectionAction(payload: { libraryId: string; name:
 }
 
 /**
- * Add a library item to a collection
- */
-export async function addBookToCollectionAction(collectionId: string, libraryItemId: string): Promise<Collection> {
-  const updated = await api.addBookToCollection(collectionId, libraryItemId)
-  revalidateCollectionDetailPage(updated)
-  return updated
-}
-
-/**
  * Remove a library item from a collection
  */
 export async function removeBookFromCollectionAction(collectionId: string, libraryItemId: string): Promise<Collection> {

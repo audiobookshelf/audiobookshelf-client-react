@@ -2,21 +2,6 @@ import type { SearchLibraryResponse } from '@/types/api'
 import type { SearchShelf } from '@/types/search'
 import type { TypeSafeTranslations } from '@/types/translations'
 
-export function searchResultsHasResults(results: SearchLibraryResponse | null): boolean {
-  if (!results) return false
-
-  return !!(
-    results.book?.length ||
-    results.podcast?.length ||
-    results.episodes?.length ||
-    results.authors?.length ||
-    results.series?.length ||
-    results.tags?.length ||
-    results.genres?.length ||
-    results.narrators?.length
-  )
-}
-
 export function searchResultsToShelves(results: SearchLibraryResponse | null, t: TypeSafeTranslations): SearchShelf[] {
   if (!results) return []
 

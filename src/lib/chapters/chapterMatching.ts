@@ -159,20 +159,3 @@ export function buildChapterMatchDebugByIncomingIndex(existing: ChapterMatchInpu
 
   return debug
 }
-
-/** Debug keyed by output row index when output follows existing order (map titles). */
-export function buildChapterMatchDebugByExistingIndex(existing: ChapterMatchInput[], matchResult: ChapterMatchResult): Map<number, ChapterMatchDebug> {
-  const debug = new Map<number, ChapterMatchDebug>()
-
-  for (const [incomingIndex, existingIndex] of matchResult.matches) {
-    const old = existing[existingIndex]
-    if (!old) continue
-    debug.set(existingIndex, {
-      oldStart: old.start,
-      oldTitle: (old.title || '').trim(),
-      matchCost: matchResult.costs.get(incomingIndex) ?? 0
-    })
-  }
-
-  return debug
-}
