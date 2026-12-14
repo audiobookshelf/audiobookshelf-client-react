@@ -3,6 +3,7 @@
 @source "../../cypress/tests/**/*.cy.tsx";
 
 @import './app.css';
+@import './buttons.css';
 @import './themes.css';
 
 /*

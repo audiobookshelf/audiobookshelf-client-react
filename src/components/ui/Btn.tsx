@@ -55,7 +55,8 @@ export default function Btn({
 }: BtnProps) {
   const t = useTypeSafeTranslations()
 
-  const textClass = loading ? 'text-button-foreground/0 disabled:text-disabled/0' : 'text-button-foreground disabled:text-disabled'
+  // Loading hides the label behind the spinner; important so it also beats the disabled text color in buttons.css
+  const textClass = loading ? 'text-transparent!' : 'text-button-foreground'
   const sizeClass = size === 'small' ? 'text-sm px-4 py-1' : 'px-8 py-2'
   const classList = mergeClasses('inline-flex', textClass, color, sizeClass, className)
 

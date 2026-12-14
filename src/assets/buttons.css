@@ -1,0 +1,48 @@
+/*
+ * Shared button styles for ButtonBase / Btn / IconBtn.
+ *
+ * Base look lives in the components layer, so any utility a caller passes (bg-*, h-*, border-0, hidden, ...) overrides it
+ * without tailwind-merge.
+ *
+ * State rules (hover, disabled) live in the utilities layer with two-class specificity, matching the old
+ * `disabled:*` / `hover:not-disabled:*` utilities: they beat a plain caller utility such as `text-foreground` or Btn's
+ * `color`, while a caller's own `hover:not-disabled:*` variant (three classes) still beats the hover rule.
+ */
+@layer components {
+  .btn {
+    @apply border-border bg-primary relative flex h-10 cursor-pointer items-center justify-center overflow-hidden rounded-md border shadow-md;
+    @apply focus-visible:outline-foreground-muted focus-visible:outline-1 focus-visible:outline-offset-0;
+  }
+  .btn::before {
+    @apply pointer-events-none absolute inset-0 content-[''];
+  }
+  .btn-sm {
+    @apply h-9;
+  }
+  .btn-lg {
+    @apply h-11;
+  }
+  .btn-auto {
+    @apply h-auto min-h-10;
+  }
+  .btn-custom {
+    height: auto;
+  }
+  .btn-borderless {
+    @apply text-button-foreground-muted border-0 bg-transparent shadow-none;
+  }
+}
+
+@layer utilities {
+  @media (hover: hover) {
+    .btn:not(.btn-borderless):hover:where(:not(:disabled))::before {
+      @apply bg-bg-hover;
+    }
+    .btn-borderless:hover:where(:not(:disabled)) {
+      @apply text-button-foreground;
+    }
+  }
+  .btn:disabled {
+    @apply bg-bg-disabled text-disabled cursor-not-allowed border-none;
+  }
+}

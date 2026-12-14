@@ -28,7 +28,7 @@ describe('<Btn />', () => {
   it('shows loading spinner when loading is true', () => {
     cy.mount(<Btn loading>Loading Button</Btn>)
     cy.get('svg.animate-spin').should('exist')
-    cy.get('button').should('have.class', 'text-button-foreground/0')
+    cy.get('button').should('have.class', 'text-transparent!')
   })
 
   it('shows progress text when progress is provided', () => {
@@ -44,8 +44,7 @@ describe('<Btn />', () => {
   it('is disabled when disabled prop is true', () => {
     cy.mount(<Btn disabled>Disabled Button</Btn>)
     cy.get('button').should('be.disabled')
-    cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
-    cy.get('button').should('have.class', 'disabled:text-disabled')
+    cy.get('button').should('have.css', 'cursor', 'not-allowed')
   })
 
   it('calls onClick handler when clicked', () => {
@@ -227,8 +226,7 @@ describe('<Btn />', () => {
       </Btn>
     )
     cy.get('button').should('be.disabled')
-    cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
-    cy.get('button').should('have.class', 'disabled:text-disabled')
+    cy.get('button').should('have.css', 'cursor', 'not-allowed')
   })
 
   it('handles click event with event object', () => {
