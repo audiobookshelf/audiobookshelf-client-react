@@ -26,9 +26,9 @@ export default function PodcastEpisodeCard(props: PodcastEpisodeCardProps) {
   }, [recentEpisode])
 
   const renderBadges = useMemo(() => {
-    const EpisodeBadges = ({ isHovering, isSelectionMode }: { isHovering: boolean; isSelectionMode: boolean; processing: boolean }) => {
+    const EpisodeBadges = ({ isHovering, isSelectionMode, processing }: { isHovering: boolean; isSelectionMode: boolean; processing: boolean }) => {
       // Episode number badge
-      if (recentEpisodeNumber !== null && !isHovering && !isSelectionMode) {
+      if (recentEpisodeNumber !== null && !isHovering && !isSelectionMode && !processing) {
         return (
           <div
             cy-id="episodeNumber"
