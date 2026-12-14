@@ -52,14 +52,11 @@
     "undici": "^8.14.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@types/sanitize-html": "^2.16.1",
-    "@typescript-eslint/eslint-plugin": "^8.44.1",
-    "@typescript-eslint/parser": "^8.44.1",
     "cypress": "^16.5.0",
     "cypress-plugin-tab": "^1.0.5",
     "cypress-real-events": "^1.15.0",
