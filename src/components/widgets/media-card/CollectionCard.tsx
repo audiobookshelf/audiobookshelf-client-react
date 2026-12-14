@@ -177,10 +177,7 @@ function CollectionCard(props: CollectionCardProps) {
                 {!isSelectionMode && moreMenuItems.length > 0 && (
                   <div
                     cy-id="moreButton"
-                    className={mergeClasses(
-                      'absolute inset-e-[0.375em] bottom-[0.375em] cursor-pointer md:block',
-                      'hover:scale-125 hover:[&_.material-symbols]:text-yellow-300!'
-                    )}
+                    className="absolute inset-e-0 bottom-0 cursor-pointer hover:scale-125 md:block hover:[&_.material-symbols]:text-yellow-300!"
                   >
                     <MediaCardMoreMenu
                       items={moreMenuItems}
