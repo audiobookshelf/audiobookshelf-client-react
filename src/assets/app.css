@@ -163,45 +163,12 @@ input[type='number'] {
   appearance: textfield;
 }
 
-.arrow-down {
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid white;
-}
-
-.arrow-down-small {
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 4px solid currentColor;
-}
-
-.triangle-right {
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  border-top: 8px solid rgb(34, 127, 35);
-  border-right: 8px solid rgb(34, 127, 35);
-}
-
-.box-shadow-sm-up {
-  box-shadow: 0px -5px 8px #11111122;
-}
-
 .box-shadow-md-up {
   box-shadow: 0px -8px 8px #11111144;
 }
 
 .box-shadow-lg-up {
   box-shadow: 0px -12px 8px #111111ee;
-}
-
-.box-shadow-xl {
-  box-shadow: 2px 14px 8px #111111aa;
 }
 
 .box-shadow-book {
@@ -213,16 +180,6 @@ input[type='number'] {
 
 .box-shadow-progressbar {
   box-shadow: 0px -1px 4px rgb(62, 50, 2, 0.5);
-}
-
-.shadow-height {
-  height: calc(100% - 4px);
-}
-
-.box-shadow-book3d {
-  box-shadow:
-    4px 1px 8px #11111166,
-    1px -4px 8px #11111166;
 }
 
 .box-shadow-side {
@@ -261,39 +218,6 @@ Bookshelf Label
   background-position: center;
   opacity: 1;
   filter: blur(20px);
-}
-
-/* Padding for toastification toasts in the top right to not cover appbar/toolbar */
-.app-bar-and-toolbar .Vue-Toastification__container.top-right {
-  padding-top: 104px;
-}
-
-.app-bar .Vue-Toastification__container.top-right {
-  padding-top: 64px;
-}
-
-.no-bars .Vue-Toastification__container.top-right {
-  padding-top: 8px;
-}
-
-.abs-btn::before {
-  content: '';
-  position: absolute;
-  border-radius: 6px;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(255, 255, 255, 0);
-  transition: all 0.1s ease-in-out;
-}
-
-.abs-btn:hover:not(:disabled)::before {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.abs-btn:disabled::before {
-  background-color: rgba(0, 0, 0, 0.2);
 }
 
 .categorizedBookshelfRow {
