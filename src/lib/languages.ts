@@ -1,4 +1,4 @@
-export const languageCodeMap: Record<string, { label: string; dateFnsLocale: string }> = {
+const languageCodeMap: Record<string, { label: string; dateFnsLocale: string }> = {
   ar: { label: 'عربي', dateFnsLocale: 'ar' },
   be: { label: 'Беларуская', dateFnsLocale: 'be' },
   bg: { label: 'Български', dateFnsLocale: 'bg' },

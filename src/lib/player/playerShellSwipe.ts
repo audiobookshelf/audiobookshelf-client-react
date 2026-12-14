@@ -34,7 +34,7 @@ export function shouldLockPlayerShellHorizontalSeek(dx: number, dy: number): boo
   return Math.abs(dx) >= PLAYER_SWIPE_LOCK_PX && Math.abs(dx) > Math.abs(dy)
 }
 
-export function isVerticalPlayerShellSwipe(dx: number, dy: number): boolean {
+function isVerticalPlayerShellSwipe(dx: number, dy: number): boolean {
   return Math.abs(dy) > Math.abs(dx)
 }
 

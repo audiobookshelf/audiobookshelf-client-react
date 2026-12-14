@@ -43,7 +43,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItemDef[] = [
   { messageKey: 'HeaderAuthentication', href: '/settings/authentication' }
 ]
 
-export const SETTINGS_HUB_PATH = '/settings'
+const SETTINGS_HUB_PATH = '/settings'
 
 const USER_LISTENING_SESSIONS_PATH_PREFIX = '/settings/listening-sessions/'
 
@@ -67,7 +67,7 @@ const SETTINGS_DRILL_DOWN_ROUTES: SettingsDrillDownDef[] = [
   }
 ]
 
-export function getLibraryBackHref(lastCurrentLibraryId: string | null, userDefaultLibraryId: string | undefined): string {
+function getLibraryBackHref(lastCurrentLibraryId: string | null, userDefaultLibraryId: string | undefined): string {
   const libraryId = lastCurrentLibraryId || userDefaultLibraryId
   if (libraryId) {
     return `/library/${libraryId}`
@@ -75,7 +75,7 @@ export function getLibraryBackHref(lastCurrentLibraryId: string | null, userDefa
   return '/library'
 }
 
-export function isUserScopedListeningSessionsPath(pathname: string): boolean {
+function isUserScopedListeningSessionsPath(pathname: string): boolean {
   return pathname.startsWith(USER_LISTENING_SESSIONS_PATH_PREFIX)
 }
 
@@ -97,7 +97,7 @@ export interface SettingsAppBarMeta {
   moreInfoUrl?: string
 }
 
-export function getSettingsBackHref(lastNonSettingsPath: string | null, lastCurrentLibraryId: string | null, userDefaultLibraryId: string | undefined): string {
+function getSettingsBackHref(lastNonSettingsPath: string | null, lastCurrentLibraryId: string | null, userDefaultLibraryId: string | undefined): string {
   if (lastNonSettingsPath) {
     return lastNonSettingsPath
   }

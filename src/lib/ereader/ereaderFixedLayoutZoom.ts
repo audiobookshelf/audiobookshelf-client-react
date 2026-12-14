@@ -1,4 +1,4 @@
-export const FIXED_LAYOUT_ZOOM_STEP = 0.1
+const FIXED_LAYOUT_ZOOM_STEP = 0.1
 export const FIXED_LAYOUT_ZOOM_MAX = 5
 
 export type FixedLayoutPageSize = { width: number; height: number }
@@ -31,11 +31,11 @@ export function getFixedLayoutPageSize(doc: Document): FixedLayoutPageSize | nul
 }
 
 /** Same fit-page formula foliate uses for a single centered page */
-export function computeFitPageScale(container: DOMRectReadOnly, page: FixedLayoutPageSize): number {
+function computeFitPageScale(container: DOMRectReadOnly, page: FixedLayoutPageSize): number {
   return roundScale(Math.min(container.width / page.width, container.height / page.height) || 1)
 }
 
-export function applyFixedLayoutZoom(renderer: HTMLElement, scale: number | null): void {
+function applyFixedLayoutZoom(renderer: HTMLElement, scale: number | null): void {
   if (scale === null) renderer.removeAttribute('zoom')
   else renderer.setAttribute('zoom', String(roundScale(scale)))
 }

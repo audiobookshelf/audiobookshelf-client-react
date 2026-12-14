@@ -29,7 +29,7 @@ export interface DataTableColumn<T> {
   hiddenBelow?: TailwindBreakpoint
 }
 
-export interface DataTablePaginationProps {
+interface DataTablePaginationProps {
   /** Current page (1-indexed) */
   currentPage: number
   /** Total number of pages */
@@ -48,7 +48,7 @@ export interface DataTablePaginationProps {
   pageLabel?: string
 }
 
-export interface DataTableSelectionProps<T> {
+interface DataTableSelectionProps<T> {
   /** Selected row keys for controlled selection state */
   selectedRowKeys: Array<string | number>
   /** Toggle a single row selection state */
@@ -63,7 +63,7 @@ export interface DataTableSelectionProps<T> {
   hideCheckboxBelow?: TailwindBreakpoint
 }
 
-export interface DataTableBulkActionsProps {
+interface DataTableBulkActionsProps {
   /** Optional selected label" */
   selectedLabel?: ReactNode | ((selectedCount: number) => ReactNode)
   /** Actions rendered on the right side of the bulk header */
@@ -72,7 +72,7 @@ export interface DataTableBulkActionsProps {
   className?: string
 }
 
-export interface DataTableSortingProps {
+interface DataTableSortingProps {
   /** Currently active sort key */
   sortBy: string
   /** Sort direction */

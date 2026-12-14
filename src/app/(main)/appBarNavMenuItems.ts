@@ -1,6 +1,6 @@
 import type { TypeSafeTranslations } from '@/types/translations'
 
-export type AppBarNavMenuItemType = 'link' | 'logout'
+type AppBarNavMenuItemType = 'link' | 'logout'
 
 export interface AppBarNavMenuItemConfig {
   id: string

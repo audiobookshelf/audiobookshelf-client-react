@@ -22,7 +22,7 @@ export function userCanUpdate(user: UserWithPermissions): boolean {
   return hasUserPermission(user, 'update')
 }
 
-export function userCanDelete(user: UserWithPermissions): boolean {
+function userCanDelete(user: UserWithPermissions): boolean {
   return hasUserPermission(user, 'delete')
 }
 

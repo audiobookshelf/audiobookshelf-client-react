@@ -10,7 +10,7 @@ export interface ChapterMatchOptions {
   titleWeight: number
 }
 
-export const DEFAULT_CHAPTER_MATCH_OPTIONS: ChapterMatchOptions = {
+const DEFAULT_CHAPTER_MATCH_OPTIONS: ChapterMatchOptions = {
   maxStartDeltaSec: 45,
   /** Start time is the identity signal; titles are often unrelated (filename vs Audible). */
   maxCost: 1,
@@ -39,7 +39,7 @@ function normalizeTitle(title: string): string {
 }
 
 /** Case-insensitive Levenshtein distance for short chapter titles. */
-export function levenshteinDistance(a: string, b: string): number {
+function levenshteinDistance(a: string, b: string): number {
   if (a === b) return 0
   if (a.length === 0) return b.length
   if (b.length === 0) return a.length
@@ -67,7 +67,7 @@ export function levenshteinDistance(a: string, b: string): number {
   return prev[b.length]
 }
 
-export function computeChapterMatchCost(
+function computeChapterMatchCost(
   existing: ChapterMatchInput,
   incoming: ChapterMatchInput,
   options: ChapterMatchOptions = DEFAULT_CHAPTER_MATCH_OPTIONS

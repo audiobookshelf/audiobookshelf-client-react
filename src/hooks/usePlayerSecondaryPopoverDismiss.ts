@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-export const PLAYER_CLOSE_SECONDARY_POPOVERS_EVENT = 'abs:close-player-secondary-popovers'
+const PLAYER_CLOSE_SECONDARY_POPOVERS_EVENT = 'abs:close-player-secondary-popovers'
 
 export function closePlayerSecondaryPopovers() {
   window.dispatchEvent(new CustomEvent(PLAYER_CLOSE_SECONDARY_POPOVERS_EVENT))

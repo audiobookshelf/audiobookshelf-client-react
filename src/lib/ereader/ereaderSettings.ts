@@ -52,7 +52,7 @@ export function supportsReflowableSettings(ebookFormat: string): boolean {
   return !usesPageBasedProgress(ebookFormat)
 }
 
-export function getThemeColors(theme: EreaderTheme): { background: string; color: string } {
+function getThemeColors(theme: EreaderTheme): { background: string; color: string } {
   switch (theme) {
     case 'sepia':
       return { background: 'rgb(244, 236, 216)', color: '#5b4636' }

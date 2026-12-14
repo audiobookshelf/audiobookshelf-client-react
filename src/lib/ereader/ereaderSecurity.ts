@@ -14,7 +14,7 @@ interface FoliateDataDetail {
 }
 
 /** Block foliate from opening external links outside the http/https/mailto allowlist */
-export function attachEpubExternalLinkGuard(view: FoliateViewElement): () => void {
+function attachEpubExternalLinkGuard(view: FoliateViewElement): () => void {
   const onExternalLink = (event: Event) => {
     const detail = (event as CustomEvent<{ href_?: string; href?: string }>).detail
     const href = detail?.href_ ?? detail?.href ?? ''

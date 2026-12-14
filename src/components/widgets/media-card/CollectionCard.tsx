@@ -21,7 +21,7 @@ import { useRouter } from 'next/navigation'
 import { memo, useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import LoadingSpinner from '../LoadingSpinner'
 
-export interface CollectionCardProps {
+interface CollectionCardProps {
   /** The collection to display */
   collection: Collection
   /** View mode (standard or detail) */
@@ -251,7 +251,5 @@ function CollectionCard(props: CollectionCardProps) {
  * Memoized CollectionCard component to prevent unnecessary re-renders.
  */
 const MemoizedCollectionCard = memo(CollectionCard)
-
-export { MemoizedCollectionCard as CollectionCard }
 
 export default MemoizedCollectionCard

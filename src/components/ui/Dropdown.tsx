@@ -12,7 +12,7 @@ import Label from './Label'
 
 const CLEAR_ITEM_VALUE = '__dropdown_clear__'
 
-export interface DropdownSubitem {
+interface DropdownSubitem {
   text: string
   value: string | number
 }

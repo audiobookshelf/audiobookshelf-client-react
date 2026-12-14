@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import Tooltip from './Tooltip'
 
-export interface ContextMenuSubitem<T = string> {
+interface ContextMenuSubitem<T = string> {
   text: string
   action: string
   data?: Record<string, T>

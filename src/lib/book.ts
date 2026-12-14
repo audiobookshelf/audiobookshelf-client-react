@@ -11,7 +11,7 @@ export function formatBookAuthorNames(media: BookMedia): string {
   return (media.metadata.authors ?? []).map((author) => author.name).join(', ')
 }
 
-export function bookHasPlayableAudio(media: BookMedia): boolean {
+function bookHasPlayableAudio(media: BookMedia): boolean {
   return (media.tracks ?? []).length > 0 || (media.numTracks ?? 0) > 0
 }
 

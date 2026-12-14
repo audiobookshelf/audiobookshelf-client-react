@@ -8,7 +8,7 @@ import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
 import type { EReaderDevice, LibraryItem, MediaProgress, UserPermissions } from '@/types/api'
 import { BookshelfView } from '@/types/api'
 
-export type SelectableShelfMediaCardType = 'book' | 'podcast' | 'episode'
+type SelectableShelfMediaCardType = 'book' | 'podcast' | 'episode'
 
 interface SelectableShelfMediaCardProps {
   scopeId: string

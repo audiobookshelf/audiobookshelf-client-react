@@ -69,7 +69,7 @@ const ChapterTitleInput = memo(function ChapterTitleInput({ title, baselineTitle
   )
 })
 
-export interface ChapterEditTableRowProps {
+interface ChapterEditTableRowProps {
   chapter: EditableChapter
   chapterCount: number
   mediaDuration: number

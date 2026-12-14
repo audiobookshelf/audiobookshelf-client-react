@@ -44,7 +44,7 @@ const restrictSortableListToVerticalAxis: Modifier = ({ transform }) => ({
 })
 
 /** Attributes to spread on the drag handle (dnd-kit’s `DraggableAttributes` plus DOM props we set). */
-export type SortableListDragHandleAttributes = DraggableAttributes & {
+type SortableListDragHandleAttributes = DraggableAttributes & {
   style?: CSSProperties
   className?: string
 }

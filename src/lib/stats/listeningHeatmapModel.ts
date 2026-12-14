@@ -5,7 +5,7 @@ export type HeatmapIntensity = 0 | 1 | 2 | 3 | 4
 export const HEATMAP_INTENSITY_LEVELS: HeatmapIntensity[] = [0, 1, 2, 3, 4]
 
 export const HEATMAP_BLOCK_PX = 13
-export const HEATMAP_INNER_ROWS = 7
+const HEATMAP_INNER_ROWS = 7
 export const HEATMAP_INNER_HEIGHT = HEATMAP_BLOCK_PX * HEATMAP_INNER_ROWS
 
 export interface HeatmapMonthLabelModel {

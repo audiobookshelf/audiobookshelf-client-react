@@ -13,7 +13,7 @@ interface JWTPayload {
  * This is safe for checking expiration since we only use it for client-side routing
  * The server will still verify the signature when making API calls
  */
-export function decodeJWT(token: string): JWTPayload | null {
+function decodeJWT(token: string): JWTPayload | null {
   try {
     const parts = token.split('.')
     if (parts.length !== 3) {
@@ -51,7 +51,7 @@ export function isTokenExpired(token: string, bufferSeconds: number = 0): boolea
 }
 
 /** Treat tokens as expired this many seconds before JWT exp (proxy middleware + internal-api). */
-export const SESSION_TOKEN_EXPIRY_BUFFER_SECONDS = 5
+const SESSION_TOKEN_EXPIRY_BUFFER_SECONDS = 5
 
 export function isSessionTokenValid(token: string | null | undefined, bufferSeconds: number = SESSION_TOKEN_EXPIRY_BUFFER_SECONDS): boolean {
   return !!token && !isTokenExpired(token, bufferSeconds)

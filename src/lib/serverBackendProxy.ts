@@ -237,7 +237,7 @@ export async function fetchBackendWithCookieRefresh(backendUrl: string, cookieSt
  * For browser navigation (`<a href>` downloads), 401 → redirect to login like internal-api/refresh.
  * Clients that send `Accept: application/json` keep a JSON body (e.g. programmatic use).
  */
-export function respondProxyFailure(request: NextRequest, result: Extract<BackendProxyFetchResult, { ok: false }>): NextResponse {
+function respondProxyFailure(request: NextRequest, result: Extract<BackendProxyFetchResult, { ok: false }>): NextResponse {
   if (result.status === 401 && request.headers.get('accept') !== 'application/json') {
     return redirectToLogin(request, 'Session expired')
   }

@@ -16,7 +16,7 @@ import type { Author } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { memo, useCallback, useId, useState } from 'react'
 
-export interface AuthorCardProps {
+interface AuthorCardProps {
   /** The author to display */
   author: Author
   /** Cover configuration */

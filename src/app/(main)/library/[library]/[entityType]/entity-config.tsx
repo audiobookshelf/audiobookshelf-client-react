@@ -24,7 +24,7 @@ import { Author, BookshelfEntity, BookshelfView, Collection, EntityType, Library
 import { TranslationKey } from '@/types/translations'
 import React, { type ReactNode } from 'react'
 
-export interface SkeletonComponentProps {
+interface SkeletonComponentProps {
   bookshelfView: BookshelfView
   seriesSortBy?: string
   showSubtitles?: boolean
@@ -52,7 +52,7 @@ export interface CardComponentProps {
   selectionScopeId?: string
 }
 
-export interface ContextMenuActionHelpers {
+interface ContextMenuActionHelpers {
   updateSetting: UpdateSettingFn
   library: Library
   matchAllAuthors?: () => Promise<void>

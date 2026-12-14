@@ -19,7 +19,7 @@ import { useRouter } from 'next/navigation'
 import { memo, useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import LoadingSpinner from '../LoadingSpinner'
 
-export interface PlaylistCardProps {
+interface PlaylistCardProps {
   /** The playlist to display */
   playlist: Playlist
   /** View mode (standard or detail) */
@@ -215,7 +215,5 @@ function PlaylistCard(props: PlaylistCardProps) {
  * Memoized PlaylistCard component to prevent unnecessary re-renders.
  */
 const MemoizedPlaylistCard = memo(PlaylistCard)
-
-export { MemoizedPlaylistCard as PlaylistCard }
 
 export default MemoizedPlaylistCard

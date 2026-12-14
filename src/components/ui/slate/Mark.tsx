@@ -13,7 +13,7 @@ import { buttonClassBase } from './constants'
 
 type CustomTextFormat = Omit<CustomText, 'text'>
 
-export const isMarkActive = (editor: Editor, format: keyof CustomTextFormat) => {
+const isMarkActive = (editor: Editor, format: keyof CustomTextFormat) => {
   try {
     const { selection } = editor
     if (!selection) return false

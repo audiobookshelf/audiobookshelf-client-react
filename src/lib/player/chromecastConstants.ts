@@ -1,7 +1,7 @@
 /** Audiobookshelf Chromecast receiver application ID (matches Vue client). */
-export const CHROMECAST_RECEIVER_APP_ID = process.env.NEXT_PUBLIC_CHROMECAST_RECEIVER_APP_ID ?? 'FD1F76C5'
+const CHROMECAST_RECEIVER_APP_ID = process.env.NEXT_PUBLIC_CHROMECAST_RECEIVER_APP_ID ?? 'FD1F76C5'
 
-export const CHROMECAST_SCRIPT_URL = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'
+const CHROMECAST_SCRIPT_URL = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'
 
 export const CHROMECAST_CUSTOM_NAMESPACE = 'urn:x-cast:com.audiobookshelf.cast'
 

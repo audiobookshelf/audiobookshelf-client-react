@@ -18,16 +18,16 @@ export function buildDemoListeningDaysForChartWindow(now: Date, base: Record<str
 }
 
 export const DAILY_CHART_WIDTH = 384
-export const DAILY_CHART_HEIGHT = 288
+const DAILY_CHART_HEIGHT = 288
 /** Total chart SVG height including x axis labels */
 export const DAILY_CHART_VIEWBOX_HEIGHT = DAILY_CHART_HEIGHT + 22
 /** Y position of the x axis labels */
 export const DAILY_CHART_X_LABEL_Y = DAILY_CHART_HEIGHT + 14
-export const DAILY_CHART_CONTENT_WIDTH = 360
+const DAILY_CHART_CONTENT_WIDTH = 360
 export const DAILY_CHART_MARGIN_LEFT = DAILY_CHART_WIDTH - DAILY_CHART_CONTENT_WIDTH
-export const DAILY_CHART_MARGIN_BOTTOM = DAILY_CHART_HEIGHT - 268
+const DAILY_CHART_MARGIN_BOTTOM = DAILY_CHART_HEIGHT - 268
 
-export interface DailyChartDayPoint {
+interface DailyChartDayPoint {
   dateKey: string
   weekdayAbbr: string
   minutes: number

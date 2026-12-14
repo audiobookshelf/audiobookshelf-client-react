@@ -1,8 +1,8 @@
 'use client'
 
-import DataTable, { type DataTableColumn, type DataTablePaginationProps, type DataTableProps, type TailwindBreakpoint } from './DataTable'
+import DataTable, { type DataTableColumn, type DataTableProps } from './DataTable'
 
-export type { DataTableColumn, DataTablePaginationProps, TailwindBreakpoint }
+export type { DataTableColumn }
 
 export type SimpleDataTableProps<T> = Omit<DataTableProps<T>, 'selection' | 'bulkActions' | 'sorting'>
 

@@ -1,6 +1,6 @@
 import type { Author, LibraryItem, PersonalizedShelfType, Series } from '@/types/api'
 
-export type SearchShelfType = PersonalizedShelfType | 'tags' | 'genres' | 'narrators'
+type SearchShelfType = PersonalizedShelfType | 'tags' | 'genres' | 'narrators'
 
 export interface TagShelfEntity {
   name: string
@@ -20,7 +20,7 @@ export interface NarratorShelfEntity {
   type: 'narrator'
 }
 
-export type SearchShelfEntity = LibraryItem | Series | Author | TagShelfEntity | GenreShelfEntity | NarratorShelfEntity
+type SearchShelfEntity = LibraryItem | Series | Author | TagShelfEntity | GenreShelfEntity | NarratorShelfEntity
 
 export interface SearchShelf {
   id: string

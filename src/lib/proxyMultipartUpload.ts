@@ -17,7 +17,7 @@ type MultipartProxyRouteOptions = MultipartProxyOptions & {
 /**
  * Pipe a multipart upload from the browser to the backend with cookie auth.
  */
-export async function proxyMultipartUpload(
+async function proxyMultipartUpload(
   request: NextRequest,
   backendUrl: string,
   cookieStore: CookieStore,

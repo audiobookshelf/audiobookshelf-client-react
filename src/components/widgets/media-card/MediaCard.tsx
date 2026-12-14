@@ -710,7 +710,4 @@ function MediaCard(props: MediaCardProps) {
 const MemoizedMediaCard = memo(MediaCard)
 
 // Named export for testing
-export { MemoizedMediaCard as MediaCard }
-
-// Default export for compatibility
 export default MemoizedMediaCard

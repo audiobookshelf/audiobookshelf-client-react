@@ -42,7 +42,7 @@ import { useCallback, useMemo, useState, useTransition } from 'react'
 const COMPILATION_ROW_LINK_FOCUS =
   'relative z-2 rounded-sm px-1e py-0.5e focus-visible:outline-1 focus-visible:outline-foreground-muted focus-visible:outline-offset-0'
 
-export type CompilationItemListRowContext = { kind: 'collection'; collectionId: string } | { kind: 'playlist'; playlistId: string }
+type CompilationItemListRowContext = { kind: 'collection'; collectionId: string } | { kind: 'playlist'; playlistId: string }
 
 interface CompilationItemListRowProps {
   libraryItem: LibraryItem

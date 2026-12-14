@@ -16,7 +16,7 @@ export interface UseBookshelfVirtualizerProps {
  * Horizontal gap between shelf cards and symmetric horizontal inset for column math.
  * Tighter on narrow scrollports so more columns can fit (matches collection bookshelf).
  */
-export function getBookshelfColumnGapPx(containerWidth: number, sizeMultiplier: number): number {
+function getBookshelfColumnGapPx(containerWidth: number, sizeMultiplier: number): number {
   const w = containerWidth
   if (w <= 0) return 24 * sizeMultiplier
   if (w < 480) return 12 * sizeMultiplier

@@ -5,7 +5,7 @@ const UNIX_SOCKET_PREFIX = 'unix/'
 let cachedSocketPath: string | null = null
 let cachedAgent: Agent | null = null
 
-export function getUnixSocketPath(hostEnv = process.env.HOST): string | null {
+function getUnixSocketPath(hostEnv = process.env.HOST): string | null {
   const host = hostEnv?.trim()
   if (!host?.startsWith(UNIX_SOCKET_PREFIX)) return null
   const socketPath = host.slice(UNIX_SOCKET_PREFIX.length)

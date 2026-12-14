@@ -128,7 +128,7 @@ export function getClientBaseUrlFromRequest(request: Request): string {
  * Browser-facing app base URL (origin + ROUTER_BASE_PATH), e.g. for OIDC callback URLs.
  * Parallels the server's getRequestOrigin() plus global.RouterBasePath (see OidcAuthStrategy).
  */
-export function getClientBaseUrlFromHeaders(headerStore: { get(name: string): string | null }): string {
+function getClientBaseUrlFromHeaders(headerStore: { get(name: string): string | null }): string {
   return `${getClientOriginFromHeaders(headerStore)}${getBasePath()}`
 }
 

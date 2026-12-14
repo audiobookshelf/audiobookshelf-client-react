@@ -11,7 +11,7 @@ import { buttonClassBase } from './constants'
 
 // --- Helper Functions ---
 
-export const isBlockActive = (editor: Editor, format: CustomElement['type']) => {
+const isBlockActive = (editor: Editor, format: CustomElement['type']) => {
   try {
     const { selection } = editor
     if (!selection) return false

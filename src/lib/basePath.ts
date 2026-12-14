@@ -29,7 +29,7 @@ declare global {
  * Audiobookshelf sets `global.RouterBasePath` from `ROUTER_BASE_PATH` before starting Next, so
  * both processes agree. Standalone `next dev` falls back to the env var.
  */
-export function getConfiguredBasePath(): string {
+function getConfiguredBasePath(): string {
   if (typeof globalThis.RouterBasePath === 'string') {
     return normalizeBasePath(globalThis.RouterBasePath)
   }

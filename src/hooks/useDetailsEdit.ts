@@ -17,7 +17,7 @@ type Action<TDetails> =
 
 // Generic reducer factory
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function createDetailsReducer<TDetails extends Record<string, any>>(
+function createDetailsReducer<TDetails extends Record<string, any>>(
   batchAppendLogic?: (state: EditState<TDetails>, detailsToUpdate: Partial<TDetails>) => TDetails
 ) {
   return (state: EditState<TDetails>, action: Action<TDetails>): EditState<TDetails> => {
