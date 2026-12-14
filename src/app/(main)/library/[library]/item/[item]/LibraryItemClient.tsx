@@ -2,6 +2,7 @@
 
 import { clearPodcastDownloadQueueAction } from '@/app/actions/mediaActions'
 import LibraryItemMetadataEditModal, { type MetadataEditSection } from '@/components/modals/LibraryItemMetadataEditModal'
+import AbridgedIndicator from '@/components/widgets/AbridgedIndicator'
 import AudioTracksTable from '@/components/widgets/AudioTracksTable'
 import AuthorLinks from '@/components/widgets/AuthorLinks'
 import ChaptersTable from '@/components/widgets/ChaptersTable'
@@ -9,6 +10,7 @@ import ConfirmDialog from '@/components/widgets/ConfirmDialog'
 import EbookFilesTable from '@/components/widgets/EbookFilesTable'
 import EpisodeTable from '@/components/widgets/EpisodeTable'
 import ExpandableHtml from '@/components/widgets/ExpandableHtml'
+import ExplicitIndicator from '@/components/widgets/ExplicitIndicator'
 import LibraryFilesTable from '@/components/widgets/LibraryFilesTable'
 import LoadingSpinner from '@/components/widgets/LoadingSpinner'
 import { useLibrary } from '@/contexts/LibraryContext'
@@ -74,6 +76,8 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
   const bookAuthors = 'authors' in metadata ? metadata.authors || [] : []
   const bookSeries = 'series' in metadata && Array.isArray(metadata.series) ? metadata.series : []
   const description = 'description' in metadata ? metadata.description : undefined
+  const isExplicit = !!metadata.explicit
+  const isAbridged = 'abridged' in metadata && !!metadata.abridged
 
   const userProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
   const showProgressPanel = useMemo(() => {
@@ -157,7 +161,11 @@ export default function LibraryItemClient({ libraryItem: initialLibraryItem }: L
             </div>
             <div className="flex-1">
               <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-semibold md:text-3xl">{libraryItem.media.metadata.title}</h1>
+                <h1 className="flex items-center gap-1 text-2xl font-semibold md:text-3xl">
+                  {libraryItem.media.metadata.title}
+                  {isExplicit && <ExplicitIndicator />}
+                  {isAbridged && <AbridgedIndicator />}
+                </h1>
                 {subtitle && <h2 className="text-foreground-muted text-xl font-medium md:text-2xl">{subtitle}</h2>}
                 {podcastAuthor && <h2 className="text-foreground text-lg font-medium md:text-xl">{t('LabelByAuthor', { 0: podcastAuthor })}</h2>}
                 {bookSeries.length > 0 && (
