@@ -15,7 +15,7 @@ import { MediaCardProps } from './MediaCard'
 import MediaCardDetailView from './MediaCardDetailView'
 import MediaCardFrame from './MediaCardFrame'
 
-export type CollapsedSeriesCardProps = Omit<MediaCardProps, 'userPermissions' | 'ereaderDevices'> & {
+export type CollapsedSeriesCardProps = Omit<MediaCardProps, 'ereaderDevices'> & {
   /**
    * Precomputed aggregate series progress for the collapsed row (0–1).
    */

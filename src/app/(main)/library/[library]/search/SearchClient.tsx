@@ -30,7 +30,7 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
   const searchParams = useSearchParams()
   const urlQuery = searchParams.get('q')?.trim() ?? ''
   const { sizeMultiplier } = useCardSize()
-  const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
+  const { userMediaProgress, serverSettings, ereaderDevices } = useUser()
   const { library, homeBookshelfView, showSubtitles } = useLibrary()
 
   const [query, setQuery] = useState(initialQuery)
@@ -110,7 +110,6 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
                         bookshelfView={homeBookshelfView}
                         dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
                         timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                        userPermissions={user.permissions}
                         ereaderDevices={ereaderDevices}
                         showSubtitles={showSubtitles}
                         mediaProgress={mediaProgress}

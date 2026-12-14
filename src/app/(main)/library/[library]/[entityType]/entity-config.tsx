@@ -139,7 +139,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
       selectionScopeId = 'bookshelf:items'
     }) => {
       void seriesSortBy
-      const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
+      const { userMediaProgress, serverSettings, ereaderDevices } = useUser()
       const item = entity as LibraryItem
       const isCollapsedSeries = !!item.collapsedSeries
       const mediaItemId = episode?.id ?? item.media?.id ?? null
@@ -186,7 +186,6 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
             onSelect={onSelect}
             dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
             timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-            userPermissions={user.permissions}
             ereaderDevices={ereaderDevices}
             showSubtitles={showSubtitles ?? false}
             orderBy={orderBy ?? ''}

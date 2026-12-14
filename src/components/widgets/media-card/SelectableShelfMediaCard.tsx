@@ -5,7 +5,7 @@ import PodcastEpisodeCard from '@/components/widgets/media-card/PodcastEpisodeCa
 import PodcastMediaCard from '@/components/widgets/media-card/PodcastMediaCard'
 import { useBookshelfCardSelection } from '@/hooks/useBookshelfCardSelection'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
-import type { EReaderDevice, LibraryItem, MediaProgress, UserPermissions } from '@/types/api'
+import type { EReaderDevice, LibraryItem, MediaProgress } from '@/types/api'
 import { BookshelfView } from '@/types/api'
 
 type SelectableShelfMediaCardType = 'book' | 'podcast' | 'episode'
@@ -17,7 +17,6 @@ interface SelectableShelfMediaCardProps {
   bookshelfView: BookshelfView
   dateFormat: string
   timeFormat: string
-  userPermissions: UserPermissions
   ereaderDevices: EReaderDevice[]
   showSubtitles: boolean
   mediaProgress?: MediaProgress
@@ -36,7 +35,6 @@ export default function SelectableShelfMediaCard({
   bookshelfView,
   dateFormat,
   timeFormat,
-  userPermissions,
   ereaderDevices,
   showSubtitles,
   mediaProgress,
@@ -59,7 +57,6 @@ export default function SelectableShelfMediaCard({
     bookshelfView,
     dateFormat,
     timeFormat,
-    userPermissions,
     ereaderDevices,
     showSubtitles,
     mediaProgress,

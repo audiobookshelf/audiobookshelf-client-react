@@ -19,7 +19,6 @@ import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, us
 
 interface MatchProps {
   libraryItem: BookLibraryItem | PodcastLibraryItem
-  availableAuthors?: MultiSelectItem<string>[]
   availableNarrators?: MultiSelectItem<string>[]
   availableGenres?: MultiSelectItem<string>[]
   availableTags?: MultiSelectItem<string>[]

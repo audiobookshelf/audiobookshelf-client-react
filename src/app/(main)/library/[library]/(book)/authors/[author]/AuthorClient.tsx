@@ -124,7 +124,6 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
                     bookshelfView={BookshelfView.DETAIL}
                     dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
                     timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                    userPermissions={user.permissions}
                     ereaderDevices={ereaderDevices}
                     showSubtitles={showSubtitles}
                     mediaProgress={mediaProgress}
@@ -162,7 +161,6 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
                       bookshelfView={BookshelfView.DETAIL}
                       dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
                       timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                      userPermissions={user.permissions}
                       ereaderDevices={ereaderDevices}
                       showSubtitles={showSubtitles}
                       mediaProgress={mediaProgress}

@@ -442,7 +442,6 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
                       bookshelfView={homeBookshelfView}
                       dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
                       timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                      userPermissions={user.permissions}
                       ereaderDevices={ereaderDevices}
                       showSubtitles={showSubtitles}
                       mediaProgress={mediaProgress}

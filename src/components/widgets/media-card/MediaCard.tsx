@@ -33,7 +33,7 @@ import { getMediaCardEpisodeEditNavigationContext } from '@/lib/episodeEditNavig
 import { getEbookFormat } from '@/lib/ereader/ereaderEbook'
 import { computeProgress } from '@/lib/mediaProgress'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
-import type { BookMedia, EReaderDevice, LibraryItem, MediaProgress, PodcastEpisode, PodcastMedia, UserPermissions } from '@/types/api'
+import type { BookMedia, EReaderDevice, LibraryItem, MediaProgress, PodcastEpisode, PodcastMedia } from '@/types/api'
 import { BookshelfView, isBookMedia, isBookMediaWithTracks, isBookMetadata, isPodcastLibraryItem, PlayerState } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import {
@@ -67,7 +67,6 @@ export interface MediaCardProps {
   sizeMultiplier?: number
   dateFormat: string
   timeFormat: string
-  userPermissions: UserPermissions
   ereaderDevices: EReaderDevice[]
   showSubtitles: boolean
   /**
