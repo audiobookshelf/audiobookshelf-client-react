@@ -4,6 +4,7 @@ import { withBasePath } from './lib/basePath'
 import { COOKIE_NAMES, setPreferenceCookie } from './lib/cookies'
 import { isSessionTokenValid } from './lib/jwt'
 import { matchAcceptLanguage } from './lib/languages'
+import { getLegacyRedirectPath } from './lib/legacyRoutes'
 import Logger from './lib/Logger'
 
 /** Next.js App Router sends this on Server Action POSTs */
@@ -96,6 +97,12 @@ export async function proxy(request: NextRequest) {
     return setLanguageCookie(NextResponse.next())
   }
 
+  // Vue client URLs (bookmarks, RSS feed links). Redirect first; the new URL goes through the auth checks below.
+  const legacyPath = getLegacyRedirectPath(pathname)
+  if (legacyPath) {
+    return redirect(createUrl(legacyPath + search))
+  }
+
   const isShareRoute = pathname.startsWith('/share/')
   if (isShareRoute) {
     return next()
@@ -132,6 +139,10 @@ export async function proxy(request: NextRequest) {
     // No valid tokens found, redirect to login
     Logger.debug(`[proxy] no valid tokens found`)
     const loginUrl = createUrl('/login')
+    // Return to the requested page after login. The login page only follows relative paths.
+    if (pathname !== '/') {
+      loginUrl.searchParams.set('redirect', path)
+    }
     return redirect(loginUrl)
   }
 
