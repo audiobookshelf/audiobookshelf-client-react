@@ -5,7 +5,7 @@ import type { Author, Collection, LibraryItem, Playlist, Series, User } from '@/
 import { notFound } from 'next/navigation'
 
 /**
- * Fetch helpers that call `notFound()` when a resource is missing.
+ * Fetch helpers that call `notFound()` when a resource is missing or the user may not access it.
  */
 
 async function fetchOrNotFound<T>(fetch: () => Promise<T>): Promise<T> {
@@ -15,7 +15,8 @@ async function fetchOrNotFound<T>(fetch: () => Promise<T>): Promise<T> {
     return result
   } catch (error) {
     if (isNextNotFoundError(error)) throw error
-    if (error instanceof ApiError && error.status === 404) {
+    // 403: the user may not access it. Content a user can't access is hidden everywhere else, so treat it as missing.
+    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
       notFound()
     }
     throw error
