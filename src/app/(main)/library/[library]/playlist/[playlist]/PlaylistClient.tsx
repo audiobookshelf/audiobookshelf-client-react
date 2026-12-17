@@ -39,8 +39,10 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   const { displayMode, toggleDisplayMode } = usePlaylistDisplayMode(library.mediaType)
   const isListMode = displayMode === 'list'
   const alternateViewLabel = isListMode ? t('LabelCollectionBookshelfView') : t('LabelCollectionListView')
-  const coverWidth = 120
-  const coverHeight = coverWidth / coverAspectRatio
+  // 2x2 collage. Each cell is one book cover, so the whole cover is taller than it is wide when covers are not square.
+  const bookCoverWidth = 120
+  const coverWidth = bookCoverWidth * 2
+  const coverHeight = bookCoverWidth * coverAspectRatio * 2
 
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [mobileReorderActive, setMobileReorderActive] = useState(false)
@@ -125,7 +127,7 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   return (
     <div>
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-6 md:flex-row md:items-start">
-        <PlaylistGroupCover items={orderedItems} width={coverWidth * 2} height={coverHeight * 2} />
+        <PlaylistGroupCover items={orderedItems} width={coverWidth} height={coverHeight} />
         <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
           <div className="flex w-full min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-4">
             <h1 className="text-foreground min-w-0 px-2 text-2xl font-bold wrap-break-word md:flex-1 md:truncate">{playlist.name}</h1>

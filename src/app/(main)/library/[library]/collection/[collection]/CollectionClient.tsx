@@ -39,8 +39,10 @@ export default function CollectionClient({ collection }: CollectionClientProps) 
   const { orderedBooks, setOrderedBooks, handleItemRemoved } = useCollectionBooks(collection)
   const isListMode = displayMode === 'list'
   const alternateViewLabel = isListMode ? t('LabelCollectionBookshelfView') : t('LabelCollectionListView')
-  const coverWidth = 120
-  const coverHeight = coverWidth / coverAspectRatio
+  // two book-widths across, height follows the library cover aspect.
+  const bookCoverWidth = 120
+  const coverWidth = bookCoverWidth * 2
+  const coverHeight = bookCoverWidth * coverAspectRatio
 
   const rssFeed = useMemo(() => collection.rssFeed ?? null, [collection.rssFeed])
   const [rssFeedModalOpen, setRssFeedModalOpen] = useState(false)
@@ -116,7 +118,7 @@ export default function CollectionClient({ collection }: CollectionClientProps) 
   return (
     <div>
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-6 md:flex-row md:items-start">
-        <CollectionGroupCover books={orderedBooks} width={coverWidth * 2} height={coverHeight} />
+        <CollectionGroupCover books={orderedBooks} width={coverWidth} height={coverHeight} />
         <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
           <div className="flex w-full min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-4">
             <h1 className="text-foreground min-w-0 px-2 text-2xl font-bold wrap-break-word md:flex-1 md:truncate">{collection.name}</h1>
