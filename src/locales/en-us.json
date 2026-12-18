@@ -301,6 +301,7 @@
   "LabelAutoFetchMetadataHelp": "Fetches metadata for title, author, and series to streamline uploading. Additional metadata may have to be matched after upload.",
   "LabelAutoLaunch": "Auto Launch",
   "LabelAutoLaunchDescription": "Redirect to the auth provider automatically when navigating to the login page (manual override path <code>/login?autoLaunch=0</code>)",
+  "LabelAutoLevel": "Auto Level",
   "LabelAutoPlay": "Auto Play",
   "LabelAutoRegister": "Auto Register",
   "LabelAutoRegisterDescription": "Automatically create new users after logging in",
