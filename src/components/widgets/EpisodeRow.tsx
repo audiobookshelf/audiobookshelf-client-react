@@ -250,6 +250,7 @@ export default function EpisodeRow({
               <IconBtn
                 borderless
                 className="shrink-0"
+                ariaLabel={t('ButtonEdit')}
                 onClick={(e) => {
                   e.stopPropagation()
                   onEdit?.(episode)
@@ -260,7 +261,7 @@ export default function EpisodeRow({
             )}
 
             {userCanDelete && (
-              <IconBtn borderless className="shrink-0" onClick={handleDeleteClick}>
+              <IconBtn borderless className="shrink-0" ariaLabel={t('ButtonDelete')} onClick={handleDeleteClick}>
                 delete
               </IconBtn>
             )}
