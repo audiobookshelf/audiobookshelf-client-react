@@ -1,10 +1,12 @@
 {
+  "AriaLabelAccountMenu": "帐户菜单",
   "AriaLabelChapterProgress": "章节进度",
   "AriaLabelDecreasePlaybackRate": "降低播放速度",
   "AriaLabelFileDropZone": "文件拖放区",
   "AriaLabelIncreasePlaybackRate": "提高播放速度",
   "AriaLabelJumpBackwardWithDuration": "倒退 {0}",
   "AriaLabelJumpForwardWithDuration": "快进 {0}",
+  "AriaLabelModalSections": "弹窗分区导航",
   "ButtonAdd": "添加",
   "ButtonAddApiKey": "添加 API 密钥",
   "ButtonAddChapters": "添加章节",
