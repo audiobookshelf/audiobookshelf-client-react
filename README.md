@@ -51,7 +51,3 @@ Translations are managed in [Weblate](https://hosted.weblate.org/projects/audiob
 - Add or change English strings in `src/locales/en-us.json` only. Weblate picks them up, and translations arrive as Weblate pull requests. Don't edit the other locale files by hand.
 - Strings use [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/) through next-intl: placeholders like `{0}` or `{count}`, and plurals like `{count, plural, one {# book} other {# books}}`.
 - Keys must stay sorted. `pnpm check-locales` checks this (it also runs in CI), and `pnpm format` fixes it.
-
-### Releases
-
-`pnpm release <version>` bumps the version, tags the release and pushes it. The release workflow then builds the runtime archive and publishes it as a GitHub release. To ship a release with the server, bump `clientReactRelease` in the server's `package.json`.
