@@ -2,7 +2,7 @@
 
 The web client for [Audiobookshelf](https://github.com/advplyr/audiobookshelf), built with Next.js.
 
-The client ships with the server. The Docker image, Debian package and Windows installer include the client release pinned by `clientReactRelease` in the server's `package.json`, so it doesn't need to be installed separately.
+The client ships with the server: the Docker image, Debian package and Windows installer include the latest tested client release.
 
 Server issues and pull requests go to the [server repository](https://github.com/advplyr/audiobookshelf); web client issues and pull requests go here.
 
