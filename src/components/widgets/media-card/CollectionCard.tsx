@@ -34,8 +34,6 @@ interface CollectionCardProps {
   selected?: boolean
   /** Callback when the select button is clicked */
   onSelect?: (event: React.MouseEvent) => void
-  /** Callback to open RSS feed modal */
-  onOpenRssFeedModal?: (collection: Collection) => void
   /** Whether to show the selection button */
   showSelectedButton?: boolean
 }
@@ -48,7 +46,6 @@ function CollectionCard(props: CollectionCardProps) {
     isSelectionMode = false,
     selected = false,
     onSelect,
-    onOpenRssFeedModal,
     showSelectedButton = false
   } = props
 
@@ -116,12 +113,8 @@ function CollectionCard(props: CollectionCardProps) {
   )
 
   const handleOpenRssFeedModal = useCallback(() => {
-    if (onOpenRssFeedModal) {
-      onOpenRssFeedModal(collection)
-    } else {
-      setRssFeedModalOpen(true)
-    }
-  }, [collection, onOpenRssFeedModal])
+    setRssFeedModalOpen(true)
+  }, [])
 
   const handleCloseRssFeedModal = useCallback(() => {
     setRssFeedModalOpen(false)
