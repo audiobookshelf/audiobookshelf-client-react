@@ -1,4 +1,8 @@
 {
+  "AriaLabelChapterProgress": "Kapitel Fortschritt",
+  "AriaLabelDecreasePlaybackRate": "Abspielgeschwindigkeit verringern",
+  "AriaLabelIncreasePlaybackRate": "Abspielgeschwindigkeit erhöhen",
+  "AriaLabelJumpBackwardWithDuration": "Zurückspringen",
   "ButtonAdd": "Hinzufügen",
   "ButtonAddApiKey": "API-Schlüssel hinzufügen",
   "ButtonAddChapters": "Kapitel hinzufügen",
