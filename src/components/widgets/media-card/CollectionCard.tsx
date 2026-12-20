@@ -1,6 +1,7 @@
 'use client'
 
 import CollectionEditModal from '@/components/modals/CollectionEditModal'
+import RssFeedOpenCloseModal from '@/components/modals/RssFeedOpenCloseModal'
 import ConfirmDialog from '@/components/widgets/ConfirmDialog'
 import CollectionGroupCover from '@/components/widgets/media-card/CollectionGroupCover'
 import MediaCardFrame from '@/components/widgets/media-card/MediaCardFrame'
@@ -18,7 +19,7 @@ import { mergeClasses } from '@/lib/merge-classes'
 import type { Collection } from '@/types/api'
 import { BookshelfView } from '@/types/api'
 import { useRouter } from 'next/navigation'
-import { memo, useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import LoadingSpinner from '../LoadingSpinner'
 
 interface CollectionCardProps {
@@ -33,8 +34,6 @@ interface CollectionCardProps {
   selected?: boolean
   /** Callback when the select button is clicked */
   onSelect?: (event: React.MouseEvent) => void
-  /** Callback to open RSS feed modal */
-  onOpenRssFeedModal?: (collection: Collection) => void
   /** Whether to show the selection button */
   showSelectedButton?: boolean
 }
@@ -47,13 +46,12 @@ function CollectionCard(props: CollectionCardProps) {
     isSelectionMode = false,
     selected = false,
     onSelect,
-    onOpenRssFeedModal,
     showSelectedButton = false
   } = props
 
   const router = useRouter()
   const coverAspect = useBookCoverAspectRatio()
-  const { userCanUpdate } = useUser()
+  const { userCanUpdate, userIsAdminOrUp } = useUser()
   const { sizeMultiplier: contextSizeMultiplier } = useCardSize()
   const cardId = useId()
   const t = useTypeSafeTranslations()
@@ -62,12 +60,17 @@ function CollectionCard(props: CollectionCardProps) {
   const [isHovering, setIsHovering] = useState(false)
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
   const [editModalOpen, setEditModalOpen] = useState(false)
+  const [rssFeedModalOpen, setRssFeedModalOpen] = useState(false)
+  const [rssFeed, setRssFeed] = useState(collection.rssFeed ?? null)
+
+  useEffect(() => {
+    setRssFeed(collection.rssFeed ?? null)
+  }, [collection.rssFeed])
 
   // Use prop to override context value if provided
   const effectiveSizeMultiplier = sizeMultiplier ?? contextSizeMultiplier
 
   const books = useMemo(() => collection.books || [], [collection.books])
-  const rssFeed = useMemo(() => collection.rssFeed ?? null, [collection.rssFeed])
 
   // Cover dimensions - collection card is wider (2x width of a single book cover)
   const coverHeight = useMemo(() => 192 * effectiveSizeMultiplier, [effectiveSizeMultiplier])
@@ -110,8 +113,12 @@ function CollectionCard(props: CollectionCardProps) {
   )
 
   const handleOpenRssFeedModal = useCallback(() => {
-    onOpenRssFeedModal?.(collection)
-  }, [collection, onOpenRssFeedModal])
+    setRssFeedModalOpen(true)
+  }, [])
+
+  const handleCloseRssFeedModal = useCallback(() => {
+    setRssFeedModalOpen(false)
+  }, [])
 
   const handleMoreMenuOpenChange = useCallback((isOpen: boolean) => {
     setIsMoreMenuOpen(isOpen)
@@ -228,6 +235,15 @@ function CollectionCard(props: CollectionCardProps) {
       />
 
       {editModalOpen && <CollectionEditModal isOpen collection={collection} onClose={handleCloseEditModal} />}
+
+      {rssFeedModalOpen && userIsAdminOrUp && (
+        <RssFeedOpenCloseModal
+          isOpen
+          onClose={handleCloseRssFeedModal}
+          onFeedChange={setRssFeed}
+          entity={{ id: collection.id, name: collection.name, type: 'collection', feed: rssFeed }}
+        />
+      )}
 
       {/* Confirm dialog for delete */}
       {confirmState && (
