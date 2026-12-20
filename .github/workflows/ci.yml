@@ -43,7 +43,7 @@ jobs:
       - name: Find hardcoded strings
         run: pnpm find-hardcoded-strings
 
-      - name: Check locale files are sorted and formatted
+      - name: Check locale files are sorted, formatted and have valid markup
         run: pnpm check-locales
 
   test:

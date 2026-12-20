@@ -8,7 +8,7 @@
     "sync-unrar": "node scripts/sync-unrar-wasm.mjs",
     "postinstall": "node scripts/sync-pdfjs-vendor.mjs && node scripts/sync-unrar-wasm.mjs",
     "find-hardcoded-strings": "node scripts/find-hardcoded-strings.mjs",
-    "check-locales": "prettier --check src/locales",
+    "check-locales": "prettier --check src/locales && node scripts/check-locale-markup.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p cypress/tsconfig.json",
     "check": "pnpm lint && pnpm typecheck && pnpm find-hardcoded-strings && pnpm check-locales",
     "dev": "next dev",
