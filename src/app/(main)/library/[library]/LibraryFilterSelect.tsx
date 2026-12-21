@@ -49,6 +49,7 @@ export default function LibraryFilterSelect({ entityType = 'items', user }: Libr
           const progressLabels: Record<string, string> = {
             finished: t('LabelFinished'),
             'in-progress': t('LabelInProgress'),
+            'started-series': t('LabelStarted'),
             'not-started': t('LabelNotStarted'),
             'not-finished': t('LabelNotFinished')
           }
@@ -262,6 +263,7 @@ export default function LibraryFilterSelect({ entityType = 'items', user }: Libr
         subitems: [
           { text: t('LabelFinished'), value: `progress.${filterEncode('finished')}` },
           { text: t('LabelInProgress'), value: `progress.${filterEncode('in-progress')}` },
+          { text: t('LabelStarted'), value: `progress.${filterEncode('started-series')}` },
           { text: t('LabelNotStarted'), value: `progress.${filterEncode('not-started')}` },
           { text: t('LabelNotFinished'), value: `progress.${filterEncode('not-finished')}` }
         ]
