@@ -26,7 +26,7 @@ interface AuthorClientProps {
 export default function AuthorClient({ author: authorProp }: AuthorClientProps) {
   const t = useTypeSafeTranslations()
   const { library, showSubtitles } = useLibrary()
-  const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
+  const { user, serverSettings, ereaderDevices } = useUser()
   const { sizeMultiplier } = useCardSize()
   const router = useRouter()
 
@@ -113,26 +113,22 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
             }
             bleed={false}
           >
-            {libraryItems.map((libraryItem, entityIndex) => {
-              const mediaProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
-              return (
-                <div key={libraryItem.id} className="mx-2e shrink-0">
-                  <SelectableShelfMediaCard
-                    scopeId="author-books"
-                    libraryItem={libraryItem}
-                    cardType="book"
-                    bookshelfView={BookshelfView.DETAIL}
-                    dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
-                    timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                    ereaderDevices={ereaderDevices}
-                    showSubtitles={showSubtitles}
-                    mediaProgress={mediaProgress}
-                    shelfEntities={libraryItems}
-                    entityIndex={entityIndex}
-                  />
-                </div>
-              )
-            })}
+            {libraryItems.map((libraryItem, entityIndex) => (
+              <div key={libraryItem.id} className="mx-2e shrink-0">
+                <SelectableShelfMediaCard
+                  scopeId="author-books"
+                  libraryItem={libraryItem}
+                  cardType="book"
+                  bookshelfView={BookshelfView.DETAIL}
+                  dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
+                  timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
+                  ereaderDevices={ereaderDevices}
+                  showSubtitles={showSubtitles}
+                  shelfEntities={libraryItems}
+                  entityIndex={entityIndex}
+                />
+              </div>
+            ))}
           </ItemSlider>
         </div>
       )}
@@ -150,7 +146,6 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
           <div key={bookSeries.id} className="-ms-2e shrink-0">
             <ItemSlider title={seriesTitle} bleed={false}>
               {bookSeries.items?.map((libraryItem, entityIndex) => {
-                const mediaProgress = libraryItem.media?.id ? userMediaProgress.getByMediaItemId(libraryItem.media.id) : undefined
                 const seriesItems = bookSeries.items ?? []
                 return (
                   <div key={libraryItem.id} className="mx-2e shrink-0">
@@ -163,7 +158,6 @@ export default function AuthorClient({ author: authorProp }: AuthorClientProps) 
                       timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
                       ereaderDevices={ereaderDevices}
                       showSubtitles={showSubtitles}
-                      mediaProgress={mediaProgress}
                       shelfEntities={seriesItems}
                       entityIndex={entityIndex}
                     />

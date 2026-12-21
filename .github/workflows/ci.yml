@@ -43,6 +43,9 @@ jobs:
       - name: Find hardcoded strings
         run: pnpm find-hardcoded-strings
 
+      - name: Check locale files are sorted, formatted and have valid markup
+        run: pnpm check-locales
+
   test:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci') }}
     runs-on: ubuntu-24.04

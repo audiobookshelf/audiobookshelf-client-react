@@ -1,18 +1,14 @@
-# NextJs client for audiobookshelf
+# Audiobookshelf web client
 
-This web client is in active development and will replace the current VueJS web client.
+The web client for [Audiobookshelf](https://github.com/advplyr/audiobookshelf), built with Next.js.
 
-You can test using this docker image built for every commit:
+The client ships with the server: the Docker image, Debian package and Windows installer include the latest tested client release.
 
-```
-ghcr.io/advplyr/audiobookshelf:v3
-```
-
-For testing, it is recommended that you use a separate config & libraries from your production server.
+Server issues and pull requests go to the [server repository](https://github.com/advplyr/audiobookshelf); web client issues and pull requests go here.
 
 ## Contributing
 
-Please carefully read our [contribution guidelines](https://audiobookshelf.org/docs/contributing/general/) before starting starting to work on code.
+Please carefully read our [contribution guidelines](https://audiobookshelf.org/docs/contributing/general/) before starting to work on code.
 
 Note especially the AI tools section: **_We do not accept or review PRs or issues that are fully AI-generated_**. You can use AI tools, but:
 
@@ -43,7 +39,16 @@ module.exports.config = {
 }
 ```
 
-### Running in prod
+### Testing a production build
 
-1. `pnpm run build` this NextJS app
-2. Start the audiobookshelf server with `npm run start-dev` (uses the dev.js file w/ production)
+1. Build this app with `pnpm build`.
+2. In the audiobookshelf server repo, run `npm run start-dev`. It runs the server in production mode with your `dev.js` settings, and serves the build from `ReactClientPath`.
+
+### Translations
+
+Translations are managed in [Weblate](https://hosted.weblate.org/projects/audiobookshelf/abs-web-client/). The locale files are in `src/locales/`.
+
+- Add or change English strings in `src/locales/en-us.json` only. Weblate picks them up, and translations arrive as Weblate pull requests. Don't edit the other locale files by hand.
+- Strings use [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/) through next-intl: placeholders like `{0}` or `{count}`, and plurals like `{count, plural, one {# book} other {# books}}`.
+- Keys must stay sorted. `pnpm check-locales` checks this (it also runs in CI), and `pnpm format` fixes it.
+- A string with tags, like `<strong>do not</strong>`, can't contain `&` (write "and"), or Weblate stops checking that its translations keep the tags. `pnpm check-locales` checks this too.
