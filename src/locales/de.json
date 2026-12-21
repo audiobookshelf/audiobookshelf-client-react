@@ -1,9 +1,12 @@
 {
-  "AriaLabelChapterProgress": "Kapitel Fortschritt",
+  "AriaLabelAccountMenu": "Accountmenü",
+  "AriaLabelChapterProgress": "Kapitelfortschritt",
   "AriaLabelDecreasePlaybackRate": "Abspielgeschwindigkeit verringern",
+  "AriaLabelFileDropZone": "Dateiablagezone",
   "AriaLabelIncreasePlaybackRate": "Abspielgeschwindigkeit erhöhen",
   "AriaLabelJumpBackwardWithDuration": "{0} Zurückspringen",
   "AriaLabelJumpForwardWithDuration": "{0} Vorspringen",
+  "AriaLabelNumberOfEpisodes": "Episodenanzahl",
   "AriaLabelPlaybackProgress": "Fortschritt",
   "AriaLabelPlaybackRateWithValue": "Abspielgeschwindigkeit: {0}x",
   "AriaLabelSearchResults": "Suchergebnisse",
