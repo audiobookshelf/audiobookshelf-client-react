@@ -747,6 +747,7 @@
   "LabelShowSubtitles": "Show Subtitles",
   "LabelSigningAlgorithm": "Signing Algorithm",
   "LabelSize": "Size",
+  "LabelSizeToFetch": "Size to fetch: {0}",
   "LabelSizeWithValue": "Size: {0}",
   "LabelSleepTimer": "Sleep timer",
   "LabelSlug": "Slug",

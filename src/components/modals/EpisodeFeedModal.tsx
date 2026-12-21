@@ -262,6 +262,16 @@ export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episode
     return !episodesCleaned.some((episode) => !episode.isDownloaded)
   }, [episodesCleaned])
 
+  const bytesToDownload = useMemo(() => {
+    if (selectedEpisodes.size > 1) {
+      return episodesCleaned.reduce((sum, ep) => (
+        sum + (selectedEpisodes.has(ep.cleanUrl) ? Number(ep.enclosure.length) : 0)
+      ), 0)
+    } else {
+      return 0
+    }
+  }, [selectedEpisodes])
+
   // Reset state when modal closes
   useEffect(() => {
     if (!isOpen) {
@@ -440,11 +450,19 @@ export default function EpisodeFeedModal({ isOpen, onClose, libraryItem, episode
           </div>
         </div>
 
+
         {allDownloaded ? (
           <ModalFooter start={<p className="text-success text-base">{t('LabelAllEpisodesDownloaded')}</p>} />
         ) : (
           <ModalFooter
-            start={<Checkbox value={selectAll} onChange={toggleSelectAll} label={selectAllLabel} labelClass="whitespace-nowrap" />}
+            start={(
+              <>
+                {bytesToDownload ? (
+                  <p style={ {flexGrow: 1} }>{t('LabelSizeToFetch', { 0: bytesPretty(bytesToDownload) })}</p>
+                ) : null}
+                <Checkbox value={selectAll} onChange={toggleSelectAll} label={selectAllLabel} labelClass="whitespace-nowrap" />
+              </>
+            )}
             primary={{
               label: buttonText,
               onClick: handleSubmit,
