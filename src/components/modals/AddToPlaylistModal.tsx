@@ -110,10 +110,10 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
   }, [])
 
   const handleAdd = useCallback(
-    (playlist: Playlist) => {
+    (playlist: Playlist, addToTop: boolean) => {
       startMutation(async () => {
         try {
-          const updated = await batchAddToPlaylistAction(playlist.id, [...items])
+          const updated = await batchAddToPlaylistAction(playlist.id, [...items], addToTop)
           mergeUpdatedPlaylist(updated)
           if (isBatch) showToast(t('ToastPlaylistUpdateSuccess'), { type: 'success' })
         } catch (error) {
@@ -222,23 +222,35 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                             ariaLabel={t('ButtonRemove')}
                             size="auto"
                             outlined={false}
-                            className="bg-error text-error-foreground h-9 min-w-10 px-3"
+                            className="bg-error text-error-foreground h-9 min-w-10"
                             disabled={controlsDisabled}
                             onClick={() => handleRemove(playlist)}
                           >
                             remove
                           </IconBtn>
                         ) : (
-                          <IconBtn
-                            ariaLabel={t('ButtonAdd')}
-                            size="auto"
-                            outlined={false}
-                            className="bg-success text-success-foreground h-9 min-w-10 px-3"
-                            disabled={controlsDisabled}
-                            onClick={() => handleAdd(playlist)}
-                          >
-                            add
-                          </IconBtn>
+                          <div className="flex h-full shrink-0 items-center justify-center gap-1">
+                            <IconBtn
+                              ariaLabel={t('ButtonAddToPlaylistTop')}
+                              size="auto"
+                              outlined={false}
+                              className="bg-success text-success-foreground h-9 min-w-10"
+                              disabled={controlsDisabled}
+                              onClick={() => handleAdd(playlist, true)}
+                            >
+                              vertical_align_top
+                            </IconBtn>
+                            <IconBtn
+                              ariaLabel={t('ButtonAddToPlaylistBottom')}
+                              size="auto"
+                              outlined={false}
+                              className="bg-success text-success-foreground h-9 min-w-10"
+                              disabled={controlsDisabled}
+                              onClick={() => handleAdd(playlist, false)}
+                            >
+                              vertical_align_bottom
+                            </IconBtn>
+                          </div>
                         )}
                       </div>
                     </div>

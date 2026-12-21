@@ -18,6 +18,8 @@
   "ButtonAddDevice": "Add Device",
   "ButtonAddLibrary": "Add Library",
   "ButtonAddPodcasts": "Add Podcasts",
+  "ButtonAddToPlaylistBottom": "Add to bottom of playlist",
+  "ButtonAddToPlaylistTop": "Add to top of playlist",
   "ButtonAddUser": "Add User",
   "ButtonAddYourFirstLibrary": "Add your first library",
   "ButtonApply": "Apply",

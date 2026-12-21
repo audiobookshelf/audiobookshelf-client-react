@@ -1632,10 +1632,10 @@ export async function createPlaylist(payload: {
 /**
  * Batch add items to a playlist
  */
-export async function batchAddToPlaylist(playlistId: string, items: PlaylistItemPayload[]): Promise<Playlist> {
+export async function batchAddToPlaylist(playlistId: string, items: PlaylistItemPayload[], addToTop: boolean = false): Promise<Playlist> {
   return apiRequest<Playlist>(apiPath`/api/playlists/${playlistId}/batch/add`, {
     method: 'POST',
-    body: JSON.stringify({ items })
+    body: JSON.stringify({ items, addToTop })
   })
 }
 
