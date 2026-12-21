@@ -1,5 +1,5 @@
 {
-  "AriaLabelAccountMenu": "Kontomenü",
+  "AriaLabelAccountMenu": "Account Menü",
   "AriaLabelChapterProgress": "Kapitelfortschritt",
   "AriaLabelDecreasePlaybackRate": "Abspielgeschwindigkeit verringern",
   "AriaLabelFileDropZone": "Dateiablagezone",
@@ -146,7 +146,7 @@
   "ButtonViewAll": "Alles anzeigen",
   "ButtonYes": "Ja",
   "ErrorInternalServerError": "Interner Server Fehler",
-  "ErrorItemDirectoryMissing": "Objektverzeichnis fehlt!",
+  "ErrorItemDirectoryMissing": "Verzeichnis fehlt!",
   "ErrorItemNoAudioTracksOrEbook": "Eintrag hat keine Audio und eBook Dateien",
   "ErrorLoginFailed": "Login fehlgeschlagen",
   "ErrorNetwork": "Netzwerk Fehler. Bitte erneut versuchen.",
