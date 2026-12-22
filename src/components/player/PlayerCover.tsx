@@ -2,7 +2,7 @@
 
 import { usePlayerShellLayout } from '@/hooks/usePlayerShellLayout'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { getPlaceholderCoverUrl } from '@/lib/coverUtils'
+import { getLibraryItemCoverUrl, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { mergeClasses } from '@/lib/merge-classes'
 import type { BookMetadata, LibraryItem } from '@/types/api'
 import { isPodcastLibraryItem } from '@/types/api'
@@ -35,6 +35,7 @@ export default function PlayerCover({ streamLibraryItem, coverAspectRatio, onAct
   const isExpandable = !isPlayerFullscreen
 
   const hasCover = !!streamLibraryItem.media?.coverPath
+  const coverSrc = isPlayerFullscreen && hasCover ? getLibraryItemCoverUrl(streamLibraryItem.id, streamLibraryItem.updatedAt, true) : undefined
   const mediaMetadata = streamLibraryItem.media.metadata
   const title = mediaMetadata.title || ''
   const author = isPodcastLibraryItem(streamLibraryItem) ? mediaMetadata.author || '' : (mediaMetadata as BookMetadata).authorName || ''
@@ -78,6 +79,7 @@ export default function PlayerCover({ streamLibraryItem, coverAspectRatio, onAct
         <div className="player-cover-inner relative h-full w-full">
           <MediaCardCover
             libraryItem={streamLibraryItem}
+            coverSrc={coverSrc}
             coverAspect={coverAspectRatio}
             placeholderUrl={placeholderUrl}
             hasCover={hasCover}
