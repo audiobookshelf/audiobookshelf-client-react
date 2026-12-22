@@ -18,7 +18,7 @@ Note especially the AI tools section: **_We do not accept or review PRs or issue
 
 ### How to run locally
 
-This assumes that you have [audiobookshelf](https://github.com/advplyr/audiobookshelf) and (pnpm)[https://pnpm.io/] locally.
+This assumes that you have [audiobookshelf](https://github.com/advplyr/audiobookshelf) and [pnpm](https://pnpm.io) locally.
 
 1. git clone https://github.com/audiobookshelf/audiobookshelf-client-react.git
 2. install dependencies: `cd audiobookshelf-client-react && pnpm i`
