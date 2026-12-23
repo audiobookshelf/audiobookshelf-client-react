@@ -1537,10 +1537,10 @@ export async function removeBookFromCollection(collectionId: string, libraryItem
   })
 }
 
-export async function batchAddBooksToCollection(collectionId: string, books: string[]): Promise<Collection> {
+export async function batchAddBooksToCollection(collectionId: string, books: string[], addToTop: boolean = false): Promise<Collection> {
   return apiRequest<Collection>(apiPath`/api/collections/${collectionId}/batch/add`, {
     method: 'POST',
-    body: JSON.stringify({ books })
+    body: JSON.stringify({ books, addToTop })
   })
 }
 

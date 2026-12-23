@@ -27,8 +27,8 @@ export async function batchEmbedMetadataAction(libraryItemIds: string[]) {
   return api.batchEmbedMetadata(libraryItemIds)
 }
 
-export async function batchAddBooksToCollectionAction(collectionId: string, books: string[]) {
-  const updated = await api.batchAddBooksToCollection(collectionId, books)
+export async function batchAddBooksToCollectionAction(collectionId: string, books: string[], addToTop: boolean = false) {
+  const updated = await api.batchAddBooksToCollection(collectionId, books, addToTop)
   revalidateCollectionDetailPage(updated)
   return updated
 }

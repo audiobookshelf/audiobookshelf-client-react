@@ -9,6 +9,7 @@ import Btn from '@/components/ui/Btn'
 import IconBtn from '@/components/ui/IconBtn'
 import MoreInfoIcon from '@/components/ui/MoreInfoIcon'
 import TextInput from '@/components/ui/TextInput'
+import Tooltip from '@/components/ui/Tooltip'
 import CollectionGroupCover from '@/components/widgets/media-card/CollectionGroupCover'
 import { useBookCoverAspectRatio } from '@/contexts/LibraryContext'
 import { useGlobalToast } from '@/contexts/ToastContext'
@@ -108,11 +109,11 @@ export default function AddToCollectionModal({ isOpen, onClose, libraryId, libra
   }, [])
 
   const handleAdd = useCallback(
-    (collection: Collection) => {
+    (collection: Collection, addToTop: boolean) => {
       setIsMutating(true)
       void (async () => {
         try {
-          const updated = await batchAddBooksToCollectionAction(collection.id, [...libraryItemIds])
+          const updated = await batchAddBooksToCollectionAction(collection.id, [...libraryItemIds], addToTop)
           mergeUpdatedCollection(updated)
           if (isBatch) showToast(t('ToastCollectionUpdateSuccess'), { type: 'success' })
         } catch (error) {
@@ -225,27 +226,46 @@ export default function AddToCollectionModal({ isOpen, onClose, libraryId, libra
                       </div>
                       <div className="flex h-full shrink-0 items-center justify-end ps-2">
                         {included ? (
-                          <IconBtn
-                            ariaLabel={t('ButtonRemove')}
-                            size="auto"
-                            outlined={false}
-                            className="bg-error text-error-foreground h-9 min-w-10 px-3"
-                            disabled={controlsDisabled}
-                            onClick={() => handleRemove(collection)}
-                          >
-                            remove
-                          </IconBtn>
+                          <Tooltip text={t('LabelRemoveFromCollection')} position="top" lazy>
+                            <IconBtn
+                              ariaLabel={t('LabelRemoveFromCollection')}
+                              size="auto"
+                              outlined={false}
+                              className="bg-error text-error-foreground h-9 w-10"
+                              disabled={controlsDisabled}
+                              onClick={() => handleRemove(collection)}
+                            >
+                              playlist_remove
+                            </IconBtn>
+                          </Tooltip>
                         ) : (
-                          <IconBtn
-                            ariaLabel={t('ButtonAdd')}
-                            size="auto"
-                            outlined={false}
-                            className="bg-success text-success-foreground h-9 min-w-10 px-3"
-                            disabled={controlsDisabled}
-                            onClick={() => handleAdd(collection)}
-                          >
-                            add
-                          </IconBtn>
+                          <div className="flex h-full shrink-0 items-center justify-center gap-1">
+                            <Tooltip text={t('ButtonAddToCollectionTop')} position="top" lazy>
+                              <IconBtn
+                                ariaLabel={t('ButtonAddToCollectionTop')}
+                                size="auto"
+                                outlined={false}
+                                iconClass="-scale-y-100"
+                                className="bg-success text-success-foreground h-9 w-10"
+                                disabled={controlsDisabled}
+                                onClick={() => handleAdd(collection, true)}
+                              >
+                                playlist_add
+                              </IconBtn>
+                            </Tooltip>
+                            <Tooltip text={t('ButtonAddToCollectionBottom')} position="top" lazy>
+                              <IconBtn
+                                ariaLabel={t('ButtonAddToCollectionBottom')}
+                                size="auto"
+                                outlined={false}
+                                className="bg-success text-success-foreground h-9 w-10"
+                                disabled={controlsDisabled}
+                                onClick={() => handleAdd(collection, false)}
+                              >
+                                playlist_add
+                              </IconBtn>
+                            </Tooltip>
+                          </div>
                         )}
                       </div>
                     </div>
