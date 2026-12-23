@@ -8,6 +8,7 @@ import Btn from '@/components/ui/Btn'
 import IconBtn from '@/components/ui/IconBtn'
 import MoreInfoIcon from '@/components/ui/MoreInfoIcon'
 import TextInput from '@/components/ui/TextInput'
+import Tooltip from '@/components/ui/Tooltip'
 import PlaylistGroupCover from '@/components/widgets/media-card/PlaylistGroupCover'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
@@ -218,38 +219,45 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                       </div>
                       <div className="flex h-full shrink-0 items-center justify-end ps-2">
                         {included ? (
-                          <IconBtn
-                            ariaLabel={t('ButtonRemove')}
-                            size="auto"
-                            outlined={false}
-                            className="bg-error text-error-foreground h-9 min-w-10"
-                            disabled={controlsDisabled}
-                            onClick={() => handleRemove(playlist)}
-                          >
-                            remove
-                          </IconBtn>
+                          <Tooltip text={t('LabelRemoveFromPlaylist')} position="top" lazy>
+                            <IconBtn
+                              ariaLabel={t('LabelRemoveFromPlaylist')}
+                              size="auto"
+                              outlined={false}
+                              className="bg-error text-error-foreground h-9 w-10"
+                              disabled={controlsDisabled}
+                              onClick={() => handleRemove(playlist)}
+                            >
+                              playlist_remove
+                            </IconBtn>
+                          </Tooltip>
                         ) : (
                           <div className="flex h-full shrink-0 items-center justify-center gap-1">
-                            <IconBtn
-                              ariaLabel={t('ButtonAddToPlaylistTop')}
-                              size="auto"
-                              outlined={false}
-                              className="bg-success text-success-foreground h-9 min-w-10"
-                              disabled={controlsDisabled}
-                              onClick={() => handleAdd(playlist, true)}
-                            >
-                              vertical_align_top
-                            </IconBtn>
-                            <IconBtn
-                              ariaLabel={t('ButtonAddToPlaylistBottom')}
-                              size="auto"
-                              outlined={false}
-                              className="bg-success text-success-foreground h-9 min-w-10"
-                              disabled={controlsDisabled}
-                              onClick={() => handleAdd(playlist, false)}
-                            >
-                              vertical_align_bottom
-                            </IconBtn>
+                            <Tooltip text={t('ButtonAddToPlaylistTop')} position="top" lazy>
+                              <IconBtn
+                                ariaLabel={t('ButtonAddToPlaylistTop')}
+                                size="auto"
+                                outlined={false}
+                                iconClass="-scale-y-100"
+                                className="bg-success text-success-foreground h-9 w-10"
+                                disabled={controlsDisabled}
+                                onClick={() => handleAdd(playlist, true)}
+                              >
+                                playlist_add
+                              </IconBtn>
+                            </Tooltip>
+                            <Tooltip text={t('ButtonAddToPlaylistBottom')} position="top" lazy>
+                              <IconBtn
+                                ariaLabel={t('ButtonAddToPlaylistBottom')}
+                                size="auto"
+                                outlined={false}
+                                className="bg-success text-success-foreground h-9 w-10"
+                                disabled={controlsDisabled}
+                                onClick={() => handleAdd(playlist, false)}
+                              >
+                                playlist_add
+                              </IconBtn>
+                            </Tooltip>
                           </div>
                         )}
                       </div>
