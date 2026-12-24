@@ -1,7 +1,42 @@
+import { withBasePath } from '@/lib/basePath'
 import type { LibraryItem } from '@/types/api'
 import { PlayerState } from '@/types/api'
 import Hls from 'hls.js'
 import type { AudioTrack } from './AudioTrack'
+
+const AUTO_LEVEL_MODULE_URL = '/audio-worklets/auto-level-processor.js'
+const AUTO_LEVEL_PROCESSOR_NAME = 'auto-level-processor'
+// How long to wait for the AudioContext to start before leaving the audio unprocessed
+const AUDIO_CONTEXT_START_TIMEOUT_MS = 1000
+
+/**
+ * Web Audio graph used by auto level. Once the audio element is routed through it, volume is applied
+ * by `output` after auto level, so lowering the volume is not undone by auto level lifting it back.
+ */
+interface AudioGraph {
+  context: AudioContext
+  source: MediaElementAudioSourceNode
+  autoLevel: AudioWorkletNode | null
+  output: GainNode
+}
+
+/** Resolves true once the context is running, or false if it does not start in time. */
+function waitForRunning(context: AudioContext, timeoutMs: number): Promise<boolean> {
+  if (context.state === 'running') return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => finish(false), timeoutMs)
+    const onStateChange = () => {
+      if (context.state === 'running') finish(true)
+    }
+    function finish(running: boolean) {
+      clearTimeout(timer)
+      context.removeEventListener('statechange', onStateChange)
+      resolve(running)
+    }
+    context.addEventListener('statechange', onStateChange)
+    context.resume().catch(() => finish(false))
+  })
+}
 
 // Playable MIME types that we check browser support for
 const AUDIO_MIME_TYPES: string[] = ['audio/flac', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/aac', 'audio/x-ms-wma', 'audio/x-aiff', 'audio/webm']
@@ -62,6 +97,12 @@ export class LocalAudioPlayer {
   private trackStartTime = 0
   private isTrackLoading = false
   private playWhenReady = false
+
+  // Volume and auto level
+  private volume = 1
+  private autoLevelEnabled = false
+  private audioGraph: AudioGraph | null = null
+  private audioGraphPromise: Promise<AudioGraph | null> | null = null
 
   // Supported MIME types (detected on init)
   readonly playableMimeTypes: string[] = []
@@ -223,6 +264,9 @@ export class LocalAudioPlayer {
     // Clean up any existing HLS instance
     this.destroyHlsInstance()
 
+    // A different book can be much louder or quieter; start auto level from neutral
+    this.audioGraph?.autoLevel?.port.postMessage('reset')
+
     if (this.isHlsTranscode) {
       this.setHlsStream()
     } else {
@@ -349,6 +393,7 @@ export class LocalAudioPlayer {
    */
   destroy(): void {
     this.destroyHlsInstance()
+    this.closeAudioGraph()
 
     if (this.player) {
       this.player.removeEventListener('play', this.handlePlay)
@@ -394,6 +439,9 @@ export class LocalAudioPlayer {
 
   play(): void {
     this.playWhenReady = true
+    // play() usually runs from a user gesture, which is when browsers let audio contexts start
+    if (this.autoLevelEnabled) void this.enableAutoLevel()
+    if (this.audioGraph?.context.state === 'suspended') void this.audioGraph.context.resume()
     if (this.isTrackLoading) {
       // finishTrackLoad resumes once the load's own seek lands.
       return
@@ -433,9 +481,99 @@ export class LocalAudioPlayer {
   }
 
   setVolume(volume: number): void {
-    if (this.player) {
-      // Keep slider values linear while giving listeners finer control at low volumes.
-      this.player.volume = volume ** 2
+    this.volume = volume
+    this.applyVolume()
+  }
+
+  private applyVolume(): void {
+    if (!this.player) return
+    // Keep slider values linear while giving listeners finer control at low volumes.
+    const level = this.volume ** 2
+    if (this.audioGraph) {
+      // Routed through Web Audio: apply volume after auto level so auto level cannot undo it
+      this.player.volume = 1
+      this.audioGraph.output.gain.value = level
+    } else {
+      this.player.volume = level
+    }
+  }
+
+  /**
+   * Auto level lifts quiet speech and turns loud passages down, with a limiter so boosted peaks do
+   * not distort. The audio element is only routed through Web Audio the first time it is turned on.
+   */
+  setAutoLevel(enabled: boolean): void {
+    this.autoLevelEnabled = enabled
+    if (!enabled) {
+      this.disableAutoLevel()
+    } else if (this.audioGraph || (this.player && !this.player.paused)) {
+      // Otherwise wait for play(), so the audio context is created after the listener interacted
+      void this.enableAutoLevel()
+    }
+  }
+
+  private async enableAutoLevel(): Promise<void> {
+    const graph = await this.ensureAudioGraph()
+    if (!graph || graph !== this.audioGraph || !this.autoLevelEnabled || graph.autoLevel) return
+
+    const autoLevel = new AudioWorkletNode(graph.context, AUTO_LEVEL_PROCESSOR_NAME)
+    graph.source.disconnect()
+    graph.source.connect(autoLevel)
+    autoLevel.connect(graph.output)
+    graph.autoLevel = autoLevel
+  }
+
+  private disableAutoLevel(): void {
+    const graph = this.audioGraph
+    if (!graph?.autoLevel) return
+    graph.source.disconnect()
+    graph.autoLevel.disconnect()
+    graph.autoLevel = null
+    graph.source.connect(graph.output)
+  }
+
+  /**
+   * Create the Web Audio graph once. The element is only connected after the processor module has
+   * loaded and the context is running, so a failure leaves playback untouched instead of silent.
+   */
+  private ensureAudioGraph(): Promise<AudioGraph | null> {
+    if (this.audioGraph) return Promise.resolve(this.audioGraph)
+    if (this.audioGraphPromise) return this.audioGraphPromise
+    if (!this.player || typeof AudioContext === 'undefined' || typeof AudioWorkletNode === 'undefined') return Promise.resolve(null)
+
+    const player = this.player
+    // Created synchronously so a calling user gesture lets it start
+    const context = new AudioContext()
+    this.audioGraphPromise = (async () => {
+      try {
+        await context.audioWorklet.addModule(withBasePath(AUTO_LEVEL_MODULE_URL))
+        const running = await waitForRunning(context, AUDIO_CONTEXT_START_TIMEOUT_MS)
+        if (!running || this.player !== player) {
+          await context.close()
+          return null
+        }
+        const source = context.createMediaElementSource(player)
+        const output = new GainNode(context)
+        source.connect(output)
+        output.connect(context.destination)
+        this.audioGraph = { context, source, autoLevel: null, output }
+        this.applyVolume()
+        return this.audioGraph
+      } catch (error) {
+        console.error('[LocalAudioPlayer] Auto level unavailable:', error)
+        void context.close().catch(() => {})
+        return null
+      } finally {
+        this.audioGraphPromise = null
+      }
+    })()
+    return this.audioGraphPromise
+  }
+
+  private closeAudioGraph(): void {
+    if (this.audioGraph) {
+      void this.audioGraph.context.close().catch(() => {})
+      this.audioGraph = null
     }
   }
 
