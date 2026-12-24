@@ -7,6 +7,7 @@ import HelpTooltipIcon from '@/components/ui/HelpTooltipIcon'
 import LoadingIndicator from '@/components/ui/LoadingIndicator'
 import ConfirmDialog from '@/components/widgets/ConfirmDialog'
 import ChaptersModalTable from '@/components/widgets/chapters-edit/ChaptersModalTable'
+import CueImport from '@/components/widgets/chapters-edit/CueImport'
 import FindChaptersPanel from '@/components/widgets/chapters-edit/FindChaptersPanel'
 import { ShiftTimesFields } from '@/components/widgets/chapters-edit/ShiftTimesPanel'
 import { useChapterEditor } from '@/hooks/useChapterEditor'
@@ -120,6 +121,7 @@ function ChaptersEditContent({ libraryItem, closeRequestRef, onPendingChange, on
     handleChapterCheckedChange,
     handleToggleAllChaptersSelected,
     handleRemoveSelected,
+    handleImportCue,
     handleSetChaptersFromTracks,
     setConfirmState,
     handleSave,
@@ -245,7 +247,7 @@ function ChaptersEditContent({ libraryItem, closeRequestRef, onPendingChange, on
               <div className="w-full min-w-0 md:w-auto">
                 <FindChaptersPanel metadata={media.metadata} onResult={handleLookupResult} requestProceed={requestConfirmIfDirty} />
               </div>
-              <div className="flex w-full shrink-0 items-end justify-between gap-2 md:contents">
+              <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-2 md:contents">
                 <ShiftTimesFields
                   shiftAmount={shiftAmount}
                   applyDisabled={!shiftAmount || newChapters.length <= 1}
@@ -253,11 +255,12 @@ function ChaptersEditContent({ libraryItem, closeRequestRef, onPendingChange, on
                   onApplyShift={handleApplyShift}
                 />
                 <div className="flex shrink-0 items-center gap-1">
-                  <Btn size="small" onClick={handleSetChaptersFromTracksClick}>
+                  <Btn size="small" className="px-3" onClick={handleSetChaptersFromTracksClick}>
                     {t('ButtonSetChaptersFromTracks')}
                   </Btn>
                   <HelpTooltipIcon text={t('MessageSetChaptersFromTracksDescription')} />
                 </div>
+                <CueImport mediaDuration={mediaDuration} onApply={(chapters) => requestConfirmIfDirty(() => handleImportCue(chapters))} />
               </div>
             </div>
           </div>

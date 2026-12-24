@@ -17,6 +17,8 @@ export interface ChapterMergeWithMatchResult {
 export interface EditableChapter extends Chapter {
   error?: string | null
   clientKey?: string
+  /** Cue sheets can change a boundary by less than the editor's one-second step. */
+  preserveStartPrecision?: boolean
 }
 
 function createChapterClientKey(): string {
@@ -55,11 +57,10 @@ export function computeHasChanges(chapters: EditableChapter[], existingChapters:
     }
     const chapterEnd = chapters[i + 1] ? chapters[i + 1].start : mediaDuration
     const existingEnd = existingChapters[i + 1] ? existingChapters[i + 1].start : mediaDuration
-    if (
-      !normalizedChapterTimesEqual(chapter.start, existingChapter.start) ||
-      !normalizedChapterTimesEqual(chapterEnd, existingEnd) ||
-      (chapter.title || '').trim() !== (existingChapter.title || '').trim()
-    ) {
+    const startChanged = chapter.preserveStartPrecision
+      ? chapter.start !== existingChapter.start
+      : !normalizedChapterTimesEqual(chapter.start, existingChapter.start)
+    if (startChanged || !normalizedChapterTimesEqual(chapterEnd, existingEnd) || (chapter.title || '').trim() !== (existingChapter.title || '').trim()) {
       return true
     }
   }
@@ -231,7 +232,10 @@ export function validateChapters(
 ): { chapters: EditableChapter[]; hasChanges: boolean } {
   let previousStart = 0
   const updated = ensureFirstChapterStartsAtZero(chapters).map((chapter, i) => {
-    const start = i === 0 ? 0 : normalizeChapterStartSec(Number(chapter.start))
+    // Inserting or removing a row can move an unchanged fractional start to a different index.
+    const savedIndex = getStableChapterSavedIndex(chapter.clientKey ?? '') ?? i
+    const keepStart = chapter.preserveStartPrecision || chapter.start === existingChapters[savedIndex]?.start
+    const start = keepStart ? chapter.start : normalizeChapterStartSec(Number(chapter.start))
 
     let error: string | null
     if (start <= previousStart && i > 0) {

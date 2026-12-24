@@ -375,16 +375,27 @@ export function useChapterEditor({ initialLibraryItem, onItemUpdated }: UseChapt
     setSelectedKeys(new Set())
   }, [mediaDuration, newChapters, preview, replaceChapterList, selectedKeys])
 
+  const replaceFromSource = useCallback(
+    (chapters: EditableChapter[]) => {
+      preview.destroyAudioEl()
+      clearLookupUi()
+      setSelectedKeys(new Set())
+      replaceChapterList(chapters.length ? chapters : initChapters([], mediaDuration))
+    },
+    [clearLookupUi, mediaDuration, preview, replaceChapterList]
+  )
+
+  const handleImportCue = useCallback(
+    (chapters: Chapter[]) => replaceFromSource(chapters.map((chapter) => ({ ...chapter, preserveStartPrecision: true }))),
+    [replaceFromSource]
+  )
+
   const handleSetChaptersFromTracks = useCallback(() => {
-    discardFocusedChapterFields()
-    preview.destroyAudioEl()
-    clearLookupUi()
-    setSelectedKeys(new Set())
     const mergeResult = setChaptersFromTracks(tracks, cloneMatchBaseline())
+    replaceFromSource(mergeResult.chapters)
     setChapterMatchDebug(mergeResult.matchDebug)
     setChapterMatchDebugActive(true)
-    replaceChapterList(mergeResult.chapters.length ? mergeResult.chapters : initChapters([], mediaDuration))
-  }, [clearLookupUi, cloneMatchBaseline, discardFocusedChapterFields, mediaDuration, preview, replaceChapterList, tracks])
+  }, [cloneMatchBaseline, replaceFromSource, tracks])
 
   const setBulkChapterCount = useCallback((count: number) => {
     setBulkChapterCountState(clampBulkChapterCount(count))
@@ -501,6 +512,7 @@ export function useChapterEditor({ initialLibraryItem, onItemUpdated }: UseChapt
     handleChapterCheckedChange,
     handleToggleAllChaptersSelected,
     handleRemoveSelected,
+    handleImportCue,
     handleSetChaptersFromTracks,
     setConfirmState,
     handleSave,
