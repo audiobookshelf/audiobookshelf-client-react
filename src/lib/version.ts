@@ -63,7 +63,7 @@ function parseSemver(ver: string): ParsedSemver | null {
 
 async function getReleases(): Promise<ReleaseInfo[]> {
   try {
-    const response = await fetch('https://api.github.com/repos/advplyr/audiobookshelf/releases')
+    const response = await fetch('https://api.github.com/repos/audiobookshelf/audiobookshelf/releases')
     if (!response.ok) {
       throw new Error(`GitHub API responded with ${response.status}`)
     }
@@ -113,7 +113,7 @@ export async function checkForUpdate(currentVersion: string): Promise<VersionDat
   return {
     hasUpdate: latestVersion.total > currentRelease.total,
     latestVersion: latestVersion.version,
-    githubTagUrl: `https://github.com/advplyr/audiobookshelf/releases/tag/v${latestVersion.version}`,
+    githubTagUrl: `https://github.com/audiobookshelf/audiobookshelf/releases/tag/v${latestVersion.version}`,
     currentVersion: currentRelease.version,
     releasesToShow
   }
