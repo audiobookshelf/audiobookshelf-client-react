@@ -192,6 +192,7 @@ export interface LibrarySettings {
   skipMatchingMediaWithIsbn?: boolean
   autoScanCronExpression?: string | null
   audiobooksOnly?: boolean
+  ebooksOnly?: boolean
   hideSingleBookSeries?: boolean
   onlyShowLaterBooksInContinueSeries?: boolean
   metadataPrecedence?: string[]
