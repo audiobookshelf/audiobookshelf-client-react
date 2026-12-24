@@ -1,10 +1,10 @@
 # Audiobookshelf web client
 
-The web client for [Audiobookshelf](https://github.com/advplyr/audiobookshelf), built with Next.js.
+The web client for [Audiobookshelf](https://github.com/audiobookshelf/audiobookshelf), built with Next.js.
 
 The client ships with the server: the Docker image, Debian package and Windows installer include the latest tested client release.
 
-Server issues and pull requests go to the [server repository](https://github.com/advplyr/audiobookshelf); web client issues and pull requests go here.
+Server issues and pull requests go to the [server repository](https://github.com/audiobookshelf/audiobookshelf); web client issues and pull requests go here.
 
 ## Contributing
 
@@ -18,7 +18,7 @@ Note especially the AI tools section: **_We do not accept or review PRs or issue
 
 ### How to run locally
 
-This assumes that you have [audiobookshelf](https://github.com/advplyr/audiobookshelf) and [pnpm](https://pnpm.io) locally.
+This assumes that you have [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) and [pnpm](https://pnpm.io) locally.
 
 1. git clone https://github.com/audiobookshelf/audiobookshelf-client-react.git
 2. install dependencies: `cd audiobookshelf-client-react && pnpm i`
