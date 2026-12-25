@@ -71,8 +71,7 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
 
   const { processing, confirmState, closeConfirm, handleMoreAction, moreMenuItems } = usePlaylistCardActions({
     playlist,
-    onPlaylistDeleted: handlePlaylistDeleted,
-    isOwnPlaylist: true
+    onPlaylistDeleted: handlePlaylistDeleted
   })
 
   const playlistHeaderMoreItems = useMemo(() => mapMediaCardMoreMenuItemsToDropdownItems(moreMenuItems), [moreMenuItems])

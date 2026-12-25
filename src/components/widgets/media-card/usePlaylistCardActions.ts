@@ -2,7 +2,6 @@
 
 import { deletePlaylistAction } from '@/app/actions/playlistActions'
 import { useGlobalToast } from '@/contexts/ToastContext'
-import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { Playlist } from '@/types/api'
 import { useCallback, useMemo, useState, useTransition, type ReactNode } from 'react'
@@ -21,13 +20,10 @@ interface UsePlaylistCardActionsProps {
   playlist: Playlist
   /** Called after the playlist is deleted successfully (e.g. navigate away from the detail page). */
   onPlaylistDeleted?: () => void
-  /** Set where only the owner can be (the playlist page), so delete needs no permission. */
-  isOwnPlaylist?: boolean
 }
 
-export function usePlaylistCardActions({ playlist, onPlaylistDeleted, isOwnPlaylist = false }: UsePlaylistCardActionsProps) {
+export function usePlaylistCardActions({ playlist, onPlaylistDeleted }: UsePlaylistCardActionsProps) {
   const t = useTypeSafeTranslations()
-  const { userCanUpdate, userCanDelete } = useUser()
   const { showToast } = useGlobalToast()
   const [processing, setProcessing] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -63,19 +59,8 @@ export function usePlaylistCardActions({ playlist, onPlaylistDeleted, isOwnPlayl
     [onPlaylistDeleted, playlist.id, playlist.name, showToast, t]
   )
 
-  const moreMenuItems = useMemo<MediaCardMoreMenuItem[]>(() => {
-    const items: MediaCardMoreMenuItem[] = []
-
-    // Delete playlist - requires delete permission or update permission (since playlists are user-owned)
-    if (isOwnPlaylist || userCanDelete || userCanUpdate) {
-      items.push({
-        text: t('ButtonDelete'),
-        func: 'delete'
-      })
-    }
-
-    return items
-  }, [t, isOwnPlaylist, userCanDelete, userCanUpdate])
+  // Users only ever see their own playlists, so deleting one needs no permission
+  const moreMenuItems = useMemo<MediaCardMoreMenuItem[]>(() => [{ text: t('ButtonDelete'), func: 'delete' }], [t])
 
   const closeConfirm = useCallback(() => {
     setConfirmState(null)
