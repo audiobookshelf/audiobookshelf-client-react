@@ -21,7 +21,7 @@ import { useMemo } from 'react'
 const countBadgeClasses = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 md:hidden'
 const EMPTY_SELECTED_ITEMS: readonly SelectedMediaItem[] = []
 
-function useLibraryItemAdminMenuItems(
+function useLibraryItemBatchMenuItems(
   selectionKind: SelectionKind,
   selectedCount: number,
   userIsAdminOrUp: boolean,
@@ -97,7 +97,7 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
     onBatchAction(action)
   }
 
-  const libraryItemAdminMenuItems = useLibraryItemAdminMenuItems(selectionKind ?? 'book', selectedItems.length, userIsAdminOrUp, userCanDownload, allPlayable)
+  const libraryItemBatchMenuItems = useLibraryItemBatchMenuItems(selectionKind ?? 'book', selectedItems.length, userIsAdminOrUp, userCanDownload, allPlayable)
   const episodeBatchMenuItems = useEpisodeBatchMenuItems(userCanDownload)
 
   const showAddToCollection = selectionKind === 'book' && userCanUpdate
@@ -114,9 +114,9 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
       items.push({ text: t('LabelAddToPlaylist'), action: 'add-to-playlist' })
     }
 
-    items.push(...libraryItemAdminMenuItems)
+    items.push(...libraryItemBatchMenuItems)
     return items
-  }, [isMobile, libraryItemAdminMenuItems, selectionKind, showAddToCollection, showAddToPlaylist, t])
+  }, [isMobile, libraryItemBatchMenuItems, selectionKind, showAddToCollection, showAddToPlaylist, t])
 
   const episodeContextMenuItems = useMemo(() => {
     const items: ContextMenuDropdownItem[] = []
