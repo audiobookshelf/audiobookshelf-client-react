@@ -97,7 +97,7 @@ export default function AppBarSelectionOverlay({ libraryId }: { libraryId?: stri
   const episodeBatchMenuItems = useEpisodeBatchMenuItems(userCanDownload)
 
   const showAddToCollection = selectionKind === 'book' && userCanUpdate
-  const showAddToPlaylist = (selectionKind === 'book' || selectionKind === 'episode') && userCanUpdate && allPlayable
+  const showAddToPlaylist = (selectionKind === 'book' || selectionKind === 'episode') && allPlayable
 
   const libraryItemContextMenuItems = useMemo(() => {
     const items: ContextMenuDropdownItem[] = []
