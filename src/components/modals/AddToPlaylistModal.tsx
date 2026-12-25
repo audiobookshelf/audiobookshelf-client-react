@@ -208,7 +208,7 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                       <div className="min-w-0 flex-1 overflow-hidden px-2">
                         <Link
                           href={`/library/${libraryId}/playlist/${playlist.id}`}
-                          className="link-underline cursor-pointer truncate ps-2 pe-2"
+                          className="link-underline line-clamp-2 cursor-pointer ps-2 pe-2"
                           onClick={() => {
                             skipNextReleasePop()
                             onClose()
@@ -224,7 +224,8 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                               ariaLabel={t('LabelRemoveFromPlaylist')}
                               size="auto"
                               outlined={false}
-                              className="bg-error text-error-foreground h-9 w-10"
+                              iconClass="text-xl sm:text-lg"
+                              className="hover:not-disabled:text-error h-11 min-h-0 w-11 sm:h-9 sm:w-9"
                               disabled={controlsDisabled}
                               onClick={() => handleRemove(playlist)}
                             >
@@ -238,8 +239,8 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                                 ariaLabel={t('ButtonAddToPlaylistTop')}
                                 size="auto"
                                 outlined={false}
-                                iconClass="-scale-y-100"
-                                className="bg-success text-success-foreground h-9 w-10"
+                                iconClass="-scale-y-100 text-xl sm:text-lg"
+                                className="hover:not-disabled:text-success h-11 min-h-0 w-11 sm:h-9 sm:w-9"
                                 disabled={controlsDisabled}
                                 onClick={() => handleAdd(playlist, true)}
                               >
@@ -251,7 +252,8 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                                 ariaLabel={t('ButtonAddToPlaylistBottom')}
                                 size="auto"
                                 outlined={false}
-                                className="bg-success text-success-foreground h-9 w-10"
+                                iconClass="text-xl sm:text-lg"
+                                className="hover:not-disabled:text-success h-11 min-h-0 w-11 sm:h-9 sm:w-9"
                                 disabled={controlsDisabled}
                                 onClick={() => handleAdd(playlist, false)}
                               >

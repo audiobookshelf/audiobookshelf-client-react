@@ -215,7 +215,7 @@ export default function AddToCollectionModal({ isOpen, onClose, libraryId, libra
                       <div className="min-w-0 flex-1 overflow-hidden px-2">
                         <Link
                           href={`/library/${libraryId}/collection/${collection.id}`}
-                          className="link-underline cursor-pointer truncate ps-2 pe-2"
+                          className="link-underline line-clamp-2  cursor-pointer ps-2 pe-2"
                           onClick={() => {
                             skipNextReleasePop()
                             onClose()
@@ -231,7 +231,8 @@ export default function AddToCollectionModal({ isOpen, onClose, libraryId, libra
                               ariaLabel={t('LabelRemoveFromCollection')}
                               size="auto"
                               outlined={false}
-                              className="bg-error text-error-foreground h-9 w-10"
+                              iconClass="text-xl sm:text-lg"
+                              className="hover:not-disabled:text-error h-11 min-h-0 w-11 sm:h-9 sm:w-9"
                               disabled={controlsDisabled}
                               onClick={() => handleRemove(collection)}
                             >
@@ -245,8 +246,8 @@ export default function AddToCollectionModal({ isOpen, onClose, libraryId, libra
                                 ariaLabel={t('ButtonAddToCollectionTop')}
                                 size="auto"
                                 outlined={false}
-                                iconClass="-scale-y-100"
-                                className="bg-success text-success-foreground h-9 w-10"
+                                iconClass="-scale-y-100 text-xl sm:text-lg"
+                                className="hover:not-disabled:text-success h-11 min-h-0 w-11 sm:h-9 sm:w-9"
                                 disabled={controlsDisabled}
                                 onClick={() => handleAdd(collection, true)}
                               >
@@ -258,7 +259,8 @@ export default function AddToCollectionModal({ isOpen, onClose, libraryId, libra
                                 ariaLabel={t('ButtonAddToCollectionBottom')}
                                 size="auto"
                                 outlined={false}
-                                className="bg-success text-success-foreground h-9 w-10"
+                                iconClass="text-xl sm:text-lg"
+                                className="hover:not-disabled:text-success h-11 min-h-0 w-11 sm:h-9 sm:w-9"
                                 disabled={controlsDisabled}
                                 onClick={() => handleAdd(collection, false)}
                               >
