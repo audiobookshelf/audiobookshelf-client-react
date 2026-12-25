@@ -41,7 +41,7 @@ export default function SettingsCachePurge({ purgeCache, purgeItemsCache }: Sett
 
   return (
     <>
-      <div className="mx-auto flex w-full max-w-4xl items-center px-2 py-4 md:px-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-end gap-y-2 px-2 py-4 md:px-6">
         <div className="grow" />
         <Btn size="small" className="mr-2 text-xs md:text-sm" loading={isPending} disabled={isPending} onClick={() => setShowPurgeAllDialog(true)}>
           {t('ButtonPurgeAllCache')}
