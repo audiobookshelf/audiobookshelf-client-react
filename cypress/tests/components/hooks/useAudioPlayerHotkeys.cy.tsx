@@ -1,3 +1,4 @@
+import PlaybackRateWidget from '@/components/player/PlaybackRateWidget'
 import PlayerTrackSlider from '@/components/player/PlayerTrackSlider'
 import { getPlayerTrackDisplay, getPlayerTrackScope } from '@/components/player/playerTrackDisplay'
 import { usePlayerTrackSeek } from '@/components/player/usePlayerTrackSeek'
@@ -34,7 +35,7 @@ function Player({ spies }: { spies: Spies }) {
   const handler = useMemo(
     () =>
       ({
-        state: { volume: 0.5 },
+        state: { volume: 0.5, settings: { playbackRate: 1, playbackRateIncrementDecrement: 0.1 } },
         controls: {
           playPause: spies.playPause,
           jumpForward: spies.jumpForward,
@@ -65,6 +66,7 @@ function Player({ spies }: { spies: Spies }) {
     <div className="pt-40 [--fs-slider:0.5rem]">
       <PlayerTrackSlider dual={false} sliderLabel="Seek" isLoading={false} isHlsTranscode={false} duration={1000} chapters={[]} display={display} seek={seek} />
       <VolumeControl playerHandler={handler} />
+      <PlaybackRateWidget playerHandler={handler} />
     </div>
   )
 }
@@ -113,6 +115,8 @@ function FullscreenOverReader({ spies }: { spies: Spies }) {
 
 const SEEK_SLIDER = '[aria-label="Seek"]'
 const VOLUME_BUTTON = 'button[aria-label="Volume"]'
+const PLAYBACK_RATE_BUTTON = 'button[aria-label^="Playback Rate"]'
+const POPOVER = '[role="dialog"][id$="-popover"]'
 
 describe('useAudioPlayerHotkeys with the e-reader', () => {
   it('seeks and closes the player with arrows and Escape when the reader is closed', () => {
@@ -178,6 +182,24 @@ describe('useAudioPlayerHotkeys with the e-reader', () => {
     press('ArrowUp', { selector: VOLUME_BUTTON })
     cy.get('@setVolume').should('have.been.calledOnce')
   })
+
+  for (const [name, button] of [
+    ['volume', VOLUME_BUTTON],
+    ['playback rate', PLAYBACK_RATE_BUTTON]
+  ]) {
+    it(`closes only the ${name} popover on the first Escape, and the reader on the next`, () => {
+      mountPlayer(true)
+      // Up on the button changes the value and opens its popover
+      press('ArrowUp', { selector: button })
+      cy.get(POPOVER).should('be.visible')
+      press('Escape', { selector: button })
+      cy.get(POPOVER).should('not.exist')
+      cy.contains('reader').should('exist')
+      press('Escape', { selector: button })
+      cy.contains('reader').should('not.exist')
+      cy.get('@closePlayer').should('not.have.been.called')
+    })
+  }
 
   it('gives Left, Right and Escape to a fullscreen player, not the reader under it', () => {
     const spies = {} as Spies

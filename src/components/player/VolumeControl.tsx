@@ -147,8 +147,9 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
       event.stopPropagation()
       closePopover()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Capture phase, so an open e-reader under the popover does not get the same Escape
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [closePopover, isOpen])
 
   const trackRef = useRef<HTMLDivElement>(null)
@@ -187,11 +188,6 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
           setVolume(1)
           handled = true
           break
-        case 'Escape':
-          closePopover()
-          e.preventDefault()
-          e.stopPropagation()
-          return
         default:
           return
       }
@@ -202,7 +198,7 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
         openPopover()
       }
     },
-    [adjustVolume, closePopover, openPopover, setVolume]
+    [adjustVolume, openPopover, setVolume]
   )
 
   // Calculate volume from pointer position
