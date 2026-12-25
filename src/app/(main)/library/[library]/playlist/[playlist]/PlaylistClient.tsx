@@ -180,7 +180,7 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
               )}
             </div>
           </div>
-          {playlist.description && <p className="text-foreground-muted px-2">{playlist.description}</p>}
+          {playlist.description && <p className="text-foreground-muted px-2 whitespace-pre-line">{playlist.description}</p>}
           {isListMode && playlistItems}
         </div>
       </div>

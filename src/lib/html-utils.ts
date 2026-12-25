@@ -53,3 +53,16 @@ export const sanitizeHtml = (html: string): string => {
     parseStyleAttributes: false
   })
 }
+
+const lineBreakingTagRegex = /<(?:br|p|pre|ul|ol|li|blockquote|h[1-6]|hr|table|thead|tbody|tr|th|td)(?=[\s/>])/
+
+/**
+ * Checks whether newlines are the only line breaks available to the text, so that it has to be
+ * rendered with `white-space: pre-line`. Inline tags such as links still count as plain text.
+ * Expects sanitized HTML.
+ * @param html - The sanitized HTML string
+ * @returns True if the HTML has no tags that make their own line breaks
+ */
+export const isPlainTextHtml = (html: string): boolean => {
+  return !lineBreakingTagRegex.test(html)
+}
