@@ -96,6 +96,8 @@ interface ChapterEditTableRowProps {
   onRemove: () => void
   onInsertBelow: () => void
   onPlay: () => void
+  /** Called when the elapsed counter is clicked during preview playback. */
+  onStopAndApply: () => void
 }
 
 /** Shown when `SHOW_CHAPTER_MATCH_DEBUG` is true (`src/lib/chapters/chapterMatching.ts`). */
@@ -135,7 +137,8 @@ function ChapterEditTableRow({
   onTitleCommit,
   onRemove,
   onInsertBelow,
-  onPlay
+  onPlay,
+  onStopAndApply
 }: ChapterEditTableRowProps) {
   const t = useTypeSafeTranslations()
   const overflowTooltip = overflow === 'start' ? t('MessageChapterStartIsAfter') : overflow === 'end' ? t('MessageChapterEndIsAfter') : undefined
@@ -145,6 +148,9 @@ function ChapterEditTableRow({
   const cannotIncrementStart = isFirstChapter || chapter.start + TIME_INCREMENT >= mediaDuration
   const rowBgClass = overflow === 'start' ? 'bg-error/20' : overflow === 'end' ? 'bg-warning/20' : isEvenRow ? 'bg-table-row-bg-even' : undefined
   const rowClass = mergeClasses('border-border hover:bg-table-row-bg-hover', rowBgClass)
+  const playButtonRef = useRef<HTMLButtonElement>(null)
+  // The first chapter always starts at 0, so there the counter only stops playback.
+  const elapsedActionLabel = isFirstChapter ? t('MessagePauseChapter') : t('TooltipStopAndMoveChapterStart')
 
   const actions = (
     <div className="flex max-w-full flex-nowrap items-center">
@@ -176,6 +182,7 @@ function ChapterEditTableRow({
 
       <Tooltip lazy text={isPlaySelected && isPlayingChapter ? t('MessagePauseChapter') : t('MessagePlayChapter')} position="bottom">
         <IconBtn
+          ref={playButtonRef}
           ariaLabel={isPlaySelected && isPlayingChapter ? t('MessagePauseChapter') : t('MessagePlayChapter')}
           borderless
           size="small"
@@ -188,7 +195,7 @@ function ChapterEditTableRow({
         </IconBtn>
       </Tooltip>
 
-      <div className="flex min-w-[4ch] shrink-0 items-center justify-end px-1">
+      <div className="flex min-w-10 shrink-0 items-center justify-end px-1">
         {chapter.error ? (
           <span className="inline-flex h-9 items-center justify-center">
             <Indicator tooltipText={chapter.error} position="left" className="text-error text-lg" ariaLabel={chapter.error}>
@@ -197,7 +204,29 @@ function ChapterEditTableRow({
           </span>
         ) : (
           isPlaySelected &&
-          (isPlayingChapter || isLoadingChapter) && <span className="text-foreground-muted font-mono text-xs whitespace-nowrap">{elapsedTime}s</span>
+          (isPlayingChapter ? (
+            <Tooltip lazy text={elapsedActionLabel} position="bottom">
+              <button
+                type="button"
+                aria-label={elapsedActionLabel}
+                className={mergeClasses(
+                  'cursor-pointer font-mono text-xs whitespace-nowrap',
+                  isFirstChapter
+                    ? 'text-foreground-muted hover:text-foreground h-9'
+                    : 'bg-foreground/15 text-foreground hover:bg-foreground/25 h-7 rounded-md px-1.5'
+                )}
+                onClick={() => {
+                  onStopAndApply()
+                  // The counter disappears when playback stops, so keep keyboard focus in the row.
+                  playButtonRef.current?.focus()
+                }}
+              >
+                {elapsedTime}s
+              </button>
+            </Tooltip>
+          ) : (
+            isLoadingChapter && <span className="text-foreground-muted font-mono text-xs whitespace-nowrap">{elapsedTime}s</span>
+          ))
         )}
       </div>
     </div>

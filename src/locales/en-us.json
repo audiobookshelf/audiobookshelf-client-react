@@ -1223,6 +1223,7 @@
   "ToastCachePurgeFailed": "Failed to purge cache",
   "ToastCachePurgeSuccess": "Cache purged successfully",
   "ToastCannotAddParentDirectory": "Cannot add a parent directory of a folder already added",
+  "ToastChapterStartSet": "Chapter start set to {0}",
   "ToastChaptersHaveErrors": "Chapters have errors",
   "ToastChaptersMustHaveTitles": "Chapters must have titles",
   "ToastChaptersRemoved": "Chapters removed",
@@ -1355,5 +1356,6 @@
   "TooltipAddChapters": "Add chapter(s)",
   "TooltipAddOneSecond": "Add 1 second",
   "TooltipCollectionDragHandle": "Drag to reorder",
+  "TooltipStopAndMoveChapterStart": "Stop playback and move the chapter start to the elapsed time",
   "TooltipSubtractOneSecond": "Subtract 1 second"
 }
