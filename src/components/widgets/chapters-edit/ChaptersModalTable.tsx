@@ -20,6 +20,7 @@ import {
   type ChapterMatchDebug,
   type EditableChapter
 } from '@/lib/chapters/chapterEditorUtils'
+import { secondsToHmsTimestamp } from '@/lib/datefns'
 import { mergeClasses } from '@/lib/merge-classes'
 import { useCallback, useEffect, useId, useMemo, useState, type RefObject } from 'react'
 import ChapterEditTableRow from './ChapterEditTableRow'
@@ -37,6 +38,8 @@ interface ChapterPreviewState {
   isPlayingChapter: boolean
   isLoadingChapter: boolean
   elapsedTime: number
+  /** Where the preview began. Differs from the chapter start if that was edited during playback. */
+  previewStart: number | null
   playChapter: (chapterId: number | string, start: number) => void
   destroyAudioEl: () => void
 }
@@ -220,11 +223,13 @@ export default function ChaptersModalTable({
           onStopAndApply={() => {
             // Take off a second: the listener has already heard the chapter begin by the time they click.
             const addedSeconds = preview.elapsedTime - 1
+            const { previewStart } = preview
             preview.destroyAudioEl()
             // The first chapter always starts at 0.
-            if (index === 0 || addedSeconds <= 0) return
-            onChapterStartChange(chapter.id, chapter.start + addedSeconds)
-            showToast(t('ToastChapterStartMoved', { count: addedSeconds }), { type: 'success' })
+            if (index === 0 || previewStart === null || addedSeconds <= 0) return
+            const newStart = previewStart + addedSeconds
+            onChapterStartChange(chapter.id, newStart)
+            showToast(t('ToastChapterStartSet', { 0: secondsToHmsTimestamp(newStart) }), { type: 'success' })
           }}
         />
       )

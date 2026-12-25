@@ -29,6 +29,8 @@ export function useChapterPreviewAudio({ tracks }: UseChapterPreviewAudioOptions
   const [isLoadingChapter, setIsLoadingChapter] = useState(false)
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0)
   const [elapsedTime, setElapsedTime] = useState(0)
+  /** Where the preview began. The chapter's own start can be edited while it plays. */
+  const [previewStart, setPreviewStart] = useState<number | null>(null)
 
   const stopElapsedTimeTracking = useCallback(() => {
     if (elapsedIntervalRef.current) {
@@ -48,6 +50,7 @@ export function useChapterPreviewAudio({ tracks }: UseChapterPreviewAudioOptions
       audioElRef.current = null
     }
     setSelectedChapterId(null)
+    setPreviewStart(null)
     setIsPlayingChapter(false)
     setIsLoadingChapter(false)
     stopElapsedTimeTracking()
@@ -129,6 +132,7 @@ export function useChapterPreviewAudio({ tracks }: UseChapterPreviewAudioOptions
       }
 
       setSelectedChapterId(chapterId)
+      setPreviewStart(chapterStart)
       playTrackAtTime(audioTrack, chapterStart - audioTrack.startOffset)
     },
     [destroyAudioEl, isLoadingChapter, isPlayingChapter, playTrackAtTime, selectedChapterId, tracks]
@@ -146,6 +150,7 @@ export function useChapterPreviewAudio({ tracks }: UseChapterPreviewAudioOptions
     isLoadingChapter,
     currentTrackIndex,
     elapsedTime,
+    previewStart,
     playChapter,
     destroyAudioEl,
     getAudioTrackForTime: (time: number) => getAudioTrackForTime(tracks, time)

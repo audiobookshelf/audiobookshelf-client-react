@@ -1223,7 +1223,7 @@
   "ToastCachePurgeFailed": "Failed to purge cache",
   "ToastCachePurgeSuccess": "Cache purged successfully",
   "ToastCannotAddParentDirectory": "Cannot add a parent directory of a folder already added",
-  "ToastChapterStartMoved": "Chapter start moved forward by {count, plural, one {# second} other {# seconds}}",
+  "ToastChapterStartSet": "Chapter start set to {0}",
   "ToastChaptersHaveErrors": "Chapters have errors",
   "ToastChaptersMustHaveTitles": "Chapters must have titles",
   "ToastChaptersRemoved": "Chapters removed",
