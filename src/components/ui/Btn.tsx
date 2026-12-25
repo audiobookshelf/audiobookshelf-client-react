@@ -58,7 +58,9 @@ export default function Btn({
   // Loading hides the label behind the spinner; important so it also beats the disabled text color in buttons.css
   const textClass = loading ? 'text-transparent!' : 'text-button-foreground'
   const sizeClass = size === 'small' ? 'text-sm px-4 py-1' : 'px-8 py-2'
-  const classList = mergeClasses('inline-flex', textClass, color, sizeClass, className)
+  // overflow-hidden on .btn lets flex and table layouts squeeze a button to nothing, so hold it at its longest word.
+  // break-keep makes a whole Chinese or Japanese label count as one word.
+  const classList = mergeClasses('inline-flex min-w-min break-keep', textClass, color, sizeClass, className)
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => {
     // Prevent clicks during loading or when disabled

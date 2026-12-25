@@ -1,4 +1,21 @@
 import Btn from '@/components/ui/Btn'
+import ConfirmDialog from '@/components/widgets/ConfirmDialog'
+import de from '@/locales/de.json'
+import en from '@/locales/en-us.json'
+import ja from '@/locales/ja.json'
+import ru from '@/locales/ru.json'
+import zhCn from '@/locales/zh-cn.json'
+import { NextIntlClientProvider } from 'next-intl'
+
+const lineCount = (el: HTMLElement) => {
+  const range = el.ownerDocument.createRange()
+  range.selectNodeContents(el)
+  return new Set(Array.from(range.getClientRects()).map((rect) => Math.round(rect.top))).size
+}
+
+const expectNotClipped = (el: HTMLElement) => {
+  expect(el.scrollWidth, `${el.textContent} is not clipped`).to.be.at.most(el.clientWidth)
+}
 
 describe('<Btn />', () => {
   it('renders a basic button', () => {
@@ -253,5 +270,96 @@ describe('<Btn />', () => {
     cy.mount(<Btn>Undefined Class Button</Btn>)
     cy.get('button').should('exist')
     cy.get('button').should('have.class', 'bg-primary')
+  })
+
+  describe('label layout in narrow containers', () => {
+    const cjkLabels = [zhCn.ButtonSearch, zhCn.ButtonRestore, ja.ButtonSubmit, ja.ButtonPurgeAllCache]
+
+    it('keeps Chinese and Japanese labels on one line next to a wide input', () => {
+      cy.mount(
+        <div style={{ width: 320 }}>
+          {cjkLabels.map((label) => (
+            <div key={label} className="flex">
+              <input style={{ width: 600 }} className="min-w-0" />
+              <Btn>{label}</Btn>
+            </div>
+          ))}
+        </div>
+      )
+      cy.get('button').each(([button]) => {
+        expect(lineCount(button), `${button.textContent} line count`).to.equal(1)
+        expectNotClipped(button)
+      })
+    })
+
+    it('keeps a Chinese label on one line in a squeezed table cell', () => {
+      cy.mount(
+        <table style={{ width: 200 }}>
+          <tbody>
+            <tr>
+              <td>{'backup '.repeat(20)}</td>
+              <td>
+                <Btn size="small">{zhCn.ButtonRestore}</Btn>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      )
+      cy.get('button').then(([button]) => {
+        expect(lineCount(button)).to.equal(1)
+        expectNotClipped(button)
+      })
+    })
+
+    it('still wraps long German and Russian labels between words without clipping them', () => {
+      cy.mount(
+        <div style={{ width: 280 }} className="flex justify-end gap-2">
+          <Btn size="small">{de.ButtonChangeRootPassword}</Btn>
+          <Btn size="small">{ru.ButtonPurgeItemsCache}</Btn>
+        </div>
+      )
+      cy.get('button').each(([button]) => {
+        expectNotClipped(button)
+        expect(button.getBoundingClientRect().right).to.be.at.most(button.parentElement!.getBoundingClientRect().right)
+      })
+    })
+
+    it('lets a caller override the minimum width', () => {
+      cy.mount(<Btn className="min-w-12">Ok</Btn>)
+      cy.get('button').should('have.css', 'min-width', '48px')
+    })
+
+    Object.entries({ de, ru, ja, 'zh-cn': zhCn }).forEach(([locale, localeMessages]) => {
+      // Some locales have not translated every key yet
+      const messages = { ...en, ...localeMessages }
+
+      it(`keeps all three ConfirmDialog buttons inside a phone-width dialog (${locale})`, () => {
+        cy.viewport(320, 600)
+        cy.mount(
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <ConfirmDialog
+              isOpen
+              message="Message"
+              altButtonText={messages.ButtonDiscard}
+              yesButtonText={messages.ButtonSave}
+              onAlt={() => {}}
+              onConfirm={() => {}}
+              onClose={() => {}}
+            />
+          </NextIntlClientProvider>
+        )
+        cy.contains('button', messages.ButtonSave)
+          .parent()
+          .then(([row]) => {
+            const bounds = row.getBoundingClientRect()
+            expect(row.querySelectorAll('button')).to.have.length(3)
+            row.querySelectorAll('button').forEach((button) => {
+              expectNotClipped(button)
+              expect(button.getBoundingClientRect().left).to.be.at.least(bounds.left)
+              expect(button.getBoundingClientRect().right).to.be.at.most(bounds.right)
+            })
+          })
+      })
+    })
   })
 })

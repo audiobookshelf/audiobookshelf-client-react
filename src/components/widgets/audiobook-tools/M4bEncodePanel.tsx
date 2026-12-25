@@ -39,7 +39,7 @@ export default function M4bEncodePanel({
 
   return (
     <>
-      <div className="mb-4 flex w-full items-center">
+      <div className="mb-4 flex w-full flex-wrap items-center justify-end gap-y-2">
         <div className="grow" />
 
         {!isTaskFinished && processing && (
