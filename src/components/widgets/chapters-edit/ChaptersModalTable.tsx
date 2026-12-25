@@ -5,6 +5,7 @@ import Checkbox from '@/components/ui/Checkbox'
 import IconBtn from '@/components/ui/IconBtn'
 import TextInput from '@/components/ui/TextInput'
 import Tooltip from '@/components/ui/Tooltip'
+import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { CHAPTERS_EDIT_TABLE_ATTR } from '@/lib/chapterEditorFocus'
 import {
@@ -37,6 +38,7 @@ interface ChapterPreviewState {
   isLoadingChapter: boolean
   elapsedTime: number
   playChapter: (chapterId: number | string, start: number) => void
+  destroyAudioEl: () => void
 }
 
 interface ChaptersModalTableProps {
@@ -91,6 +93,7 @@ export default function ChaptersModalTable({
   onRemoveSelected
 }: ChaptersModalTableProps) {
   const t = useTypeSafeTranslations()
+  const { showToast } = useGlobalToast()
   const headerIdPrefix = useId()
   const startHeaderId = `${headerIdPrefix}-start`
   const titleHeaderId = `${headerIdPrefix}-title`
@@ -214,6 +217,15 @@ export default function ChaptersModalTable({
           onRemove={() => onChapterRemove(chapter.id)}
           onInsertBelow={() => onChapterInsertBelow(chapter)}
           onPlay={() => preview.playChapter(chapter.clientKey ?? chapter.id, chapter.start)}
+          onStopAndApply={() => {
+            // Take off a second: the listener has already heard the chapter begin by the time they click.
+            const addedSeconds = preview.elapsedTime - 1
+            preview.destroyAudioEl()
+            // The first chapter always starts at 0.
+            if (index === 0 || addedSeconds <= 0) return
+            onChapterStartChange(chapter.id, chapter.start + addedSeconds)
+            showToast(t('ToastChapterStartMoved', { count: addedSeconds }), { type: 'success' })
+          }}
         />
       )
     },
@@ -233,7 +245,9 @@ export default function ChaptersModalTable({
       preview,
       selectedKeys,
       showMatchDebug,
+      showToast,
       startHeaderId,
+      t,
       titleHeaderId,
       titleResetKey
     ]
