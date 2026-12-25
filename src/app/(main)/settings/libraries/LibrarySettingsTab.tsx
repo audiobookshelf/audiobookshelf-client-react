@@ -86,6 +86,14 @@ export default function LibrarySettingsTab({ settings, mediaType, onSettingsChan
           )}
           {isBookLibrary && (
             <SettingsToggleSwitch
+              label={t('LabelSettingsAutoMatchNewBooks')}
+              value={!!settings.autoMatchNewBooks}
+              onChange={(value) => handleSettingChanged('autoMatchNewBooks', value)}
+              tooltip={t('LabelSettingsAutoMatchNewBooksHelp')}
+            />
+          )}
+          {isBookLibrary && (
+            <SettingsToggleSwitch
               label={t('LabelSettingsSkipMatchingBooksWithISBN')}
               value={!!settings.skipMatchingMediaWithIsbn}
               onChange={(value) => handleSettingChanged('skipMatchingMediaWithIsbn', value)}

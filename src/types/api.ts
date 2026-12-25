@@ -188,6 +188,7 @@ export interface GetFilesystemPathsResponse {
 export interface LibrarySettings {
   coverAspectRatio: 0 | 1
   disableWatcher: boolean
+  autoMatchNewBooks?: boolean
   skipMatchingMediaWithAsin?: boolean
   skipMatchingMediaWithIsbn?: boolean
   autoScanCronExpression?: string | null

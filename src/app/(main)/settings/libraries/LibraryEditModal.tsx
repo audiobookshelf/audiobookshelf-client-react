@@ -25,6 +25,7 @@ export interface LibraryFormData {
 const defaultLibrarySettings: LibrarySettings = {
   coverAspectRatio: 1,
   disableWatcher: false,
+  autoMatchNewBooks: false,
   skipMatchingMediaWithAsin: false,
   skipMatchingMediaWithIsbn: false,
   audiobooksOnly: false,
