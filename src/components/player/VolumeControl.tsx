@@ -8,6 +8,7 @@ import { useOverlayHistory } from '@/hooks/useOverlayHistory'
 import type { PlayerHandler } from '@/hooks/usePlayerHandler'
 import { usePlayerSecondaryPopoverDismiss } from '@/hooks/usePlayerSecondaryPopoverDismiss'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { isEreaderPageKey } from '@/lib/ereader/ereaderOpen'
 import { mergeClasses } from '@/lib/merge-classes'
 import { autoUpdate, flip, offset, useFloating } from '@floating-ui/react-dom'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -163,6 +164,8 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
 
   const handleVolumeKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isEreaderPageKey(e.key)) return
+
       let handled = false
 
       switch (e.key) {
