@@ -10,7 +10,7 @@ import { useBookCoverAspectRatio, useLibrary } from '@/contexts/LibraryContext'
 import { useUser } from '@/contexts/UserContext'
 import { useEpisodeListenActions } from '@/hooks/usetEpisodeListenActions'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { getLibraryItemCoverSrc, getPlaceholderCoverUrl } from '@/lib/coverUtils'
+import { getEpisodeCoverUrl, getLibraryItemCoverSrc, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { sanitizeEpisodeDescriptionHtml } from '@/lib/episode'
 import { buildRecentEpisodesQueueFromIndex } from '@/lib/playerQueue'
 import type { PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
@@ -55,7 +55,7 @@ export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: Re
     [episode]
   )
 
-  const coverSrc = getLibraryItemCoverSrc(podcastLibraryItem, placeholderUrl)
+  const coverSrc = getEpisodeCoverUrl(episode.episodeImageUrl) ?? getLibraryItemCoverSrc(podcastLibraryItem, placeholderUrl)
   const descriptionHtml = sanitizeEpisodeDescriptionHtml(episode.subtitle || episode.description || '')
 
   const publishedDateLabel = episode.publishedAt ? formatDistanceToNow(new Date(episode.publishedAt), { addSuffix: true }) : t('LabelUnknownPublishDate')

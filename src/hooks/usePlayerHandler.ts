@@ -82,6 +82,7 @@ export interface PlayerHandlerState {
   playMethod: PlayMethod | null
   /** Active session ID */
   sessionId: string | null
+  episodeImageUrl?: string | null
   /** Display title from session */
   displayTitle: string | null
   /** Display author from session */
@@ -185,6 +186,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   isHlsTranscodeRef.current = isHlsTranscode
   const [playMethod, setPlayMethod] = useState<PlayMethod | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [episodeImageUrl, setEpisodeImageUrl] = useState<string | null>(null)
   const [displayTitle, setDisplayTitle] = useState<string | null>(null)
   const [displayAuthor, setDisplayAuthor] = useState<string | null>(null)
   const [chapters, setChapters] = useState<Chapter[]>([])
@@ -253,6 +255,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
   const handleSessionReady = useCallback((session: PlaybackSession, audioTracks: AudioTrack[], hlsTranscode: boolean) => {
     setSessionId(session.id)
+    setEpisodeImageUrl(session.episodeImageUrl ?? null)
     setDisplayTitle(session.displayTitle)
     setDisplayAuthor(session.displayAuthor)
     setChapters(normalizeChapters(session.chapters))
@@ -514,6 +517,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       // showing PLAYING for the newly selected item while closeSession awaits.
       playerStateRef.current = PlayerState.LOADING
       setPlayerState(PlayerState.LOADING)
+      setEpisodeImageUrl(null)
 
       // Close existing session if any (use session ref, not React state, to avoid stale/double close)
       if (getSessionId()) {
@@ -645,6 +649,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     setDuration(0)
     setTranscodePercentReady(1)
     setSessionId(null)
+    setEpisodeImageUrl(null)
     setDisplayTitle(null)
     setDisplayAuthor(null)
     setChapters([])
@@ -718,6 +723,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       isHlsTranscode,
       playMethod,
       sessionId,
+      episodeImageUrl,
       displayTitle,
       displayAuthor,
       chapters,

@@ -45,6 +45,7 @@ import PlayerTransportControls from './PlayerTransportControls'
 import { usePlayerControlsState } from './usePlayerControlsState'
 
 interface PlayerShellProps {
+  episodeCover?: string
   playerHandler: PlayerHandler
   streamLibraryItem: LibraryItem
   metadata: PlayerMetadataDisplay
@@ -53,7 +54,7 @@ interface PlayerShellProps {
   onClose: () => void
 }
 
-export default function PlayerShell({ playerHandler, streamLibraryItem, metadata, accentStyle, showAccentBackdrop, onClose }: PlayerShellProps) {
+export default function PlayerShell({ playerHandler, streamLibraryItem, episodeCover, metadata, accentStyle, showAccentBackdrop, onClose }: PlayerShellProps) {
   const t = useTypeSafeTranslations()
   const { getCoverAspectRatio } = useLibraries()
   const coverAspectRatio = getCoverAspectRatio(streamLibraryItem.libraryId)
@@ -213,7 +214,7 @@ export default function PlayerShell({ playerHandler, streamLibraryItem, metadata
 
       <div className={layoutClass(BODY, layout)} data-cy="player-fullscreen-body">
         <div className={layoutClass(LEAD, layout)}>
-          <PlayerCover streamLibraryItem={streamLibraryItem} coverAspectRatio={coverAspectRatio} onActivate={expand} />
+          <PlayerCover episodeCover={episodeCover} streamLibraryItem={streamLibraryItem} coverAspectRatio={coverAspectRatio} onActivate={expand} />
           {isMini && titleAuthor}
         </div>
         <div className={layoutClass(COLUMN, layout)} data-cy="player-right-column">

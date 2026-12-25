@@ -1,4 +1,6 @@
 import type { PlayerQueueItem } from '@/contexts/MediaContext'
+import { withBasePath } from '@/lib/basePath'
+import { getEpisodeCoverUrl } from '@/lib/coverUtils'
 import { UserMediaProgress } from '@/lib/mediaProgress'
 import {
   MAX_PLAYER_QUEUE_ITEMS,
@@ -37,6 +39,29 @@ const libraryItem = {
 } as unknown as PodcastLibraryItem
 
 const emptyUserMediaProgress = new UserMediaProgress()
+
+describe('Episode artwork', () => {
+  it('keeps episode artwork per queue entry and routes it through the authenticated client endpoint', () => {
+    const episodes = [makeRecentEpisode(1), makeRecentEpisode(2)]
+    episodes[1].episodeImageUrl = '/api/items/item-1/episodes/episode-2/cover?ts=456'
+    const queue = buildRecentEpisodesQueueFromIndex(episodes, emptyUserMediaProgress, 1)
+    expect(getEpisodeCoverUrl(queue[0].episodeImageUrl)).to.eq(withBasePath('/internal-api/items/item-1/episodes/episode-2/cover?ts=456'))
+    expect(getEpisodeCoverUrl(queue[1].episodeImageUrl)).to.eq(undefined)
+  })
+
+  it('leaves the show fallback in place for missing or untrusted artwork URLs', () => {
+    for (const value of [
+      null,
+      undefined,
+      'https://example.org/cover.jpg',
+      '//example.org/a.jpg',
+      '/api/items/../episodes/2/cover',
+      '/api/items/1/episodes/2/cover?url=other'
+    ]) {
+      expect(getEpisodeCoverUrl(value)).to.eq(undefined)
+    }
+  })
+})
 
 describe('buildRecentEpisodesQueueFromIndex', () => {
   it('caps the queue at MAX_PLAYER_QUEUE_ITEMS', () => {

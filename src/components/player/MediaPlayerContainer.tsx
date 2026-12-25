@@ -6,7 +6,7 @@ import { useCoverAccentColor } from '@/hooks/useCoverAccentColor'
 import { useMediaSession } from '@/hooks/useMediaSession'
 import type { PlayerHandler } from '@/hooks/usePlayerHandler'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { getLibraryItemCoverUrl } from '@/lib/coverUtils'
+import { getEpisodeCoverUrl, getLibraryItemCoverUrl } from '@/lib/coverUtils'
 import { secondsToTimestamp } from '@/lib/datefns'
 import { getEpisodeDuration } from '@/lib/episode'
 import { isBookMedia, isBookMetadata, isPodcastLibraryItem, isPodcastMetadata } from '@/types/api'
@@ -33,7 +33,14 @@ export default function MediaPlayerContainer() {
 
   useAudioPlayerHotkeys(playerHandler.state, playerHandler.controls, !!streamLibraryItem, handleHotkeyClose)
 
+  const streamEpisode =
+    streamLibraryItem && isPodcastLibraryItem(streamLibraryItem) && streamEpisodeId
+      ? streamLibraryItem.media.episodes?.find((episode) => episode.id === streamEpisodeId)
+      : undefined
+  const episodeCover = streamEpisodeId ? getEpisodeCoverUrl(playerState.episodeImageUrl ?? streamEpisode?.episodeImageUrl) : undefined
+
   useMediaSession({
+    episodeCover,
     libraryItem: streamLibraryItem,
     playerHandler,
     enabled: !!streamLibraryItem
@@ -41,8 +48,8 @@ export default function MediaPlayerContainer() {
 
   const coverPath = streamLibraryItem?.media?.coverPath
   const accentSourceUrl = useMemo(
-    () => (streamLibraryItem && coverPath ? getLibraryItemCoverUrl(streamLibraryItem.id, streamLibraryItem.updatedAt, true) : null),
-    [coverPath, streamLibraryItem]
+    () => episodeCover ?? (streamLibraryItem && coverPath ? getLibraryItemCoverUrl(streamLibraryItem.id, streamLibraryItem.updatedAt, true) : null),
+    [coverPath, episodeCover, streamLibraryItem]
   )
   const accentRgb = useCoverAccentColor(accentSourceUrl)
 
@@ -56,7 +63,6 @@ export default function MediaPlayerContainer() {
 
     const metadata = streamLibraryItem.media.metadata
     const isPodcast = isPodcastLibraryItem(streamLibraryItem)
-    const streamEpisode = isPodcast && streamEpisodeId ? streamLibraryItem.media.episodes?.find((episode) => episode.id === streamEpisodeId) : undefined
     const bookAuthors = isBookMetadata(metadata) ? metadata.authors || [] : []
     const podcastAuthor = isPodcast && isPodcastMetadata(metadata) ? metadata.author || t('LabelUnknown') : null
     const displayTitle = playerHandler.state.displayTitle || metadata.title || ''
@@ -79,7 +85,7 @@ export default function MediaPlayerContainer() {
       podcastAuthor,
       durationLabel
     }
-  }, [playerHandler.state.displayTitle, playerHandler.state.duration, playerHandler.state.settings.playbackRate, streamEpisodeId, streamLibraryItem, t])
+  }, [playerHandler.state.displayTitle, playerHandler.state.duration, playerHandler.state.settings.playbackRate, streamEpisode, streamLibraryItem, t])
 
   if (!streamLibraryItem || !playerMetadata) {
     return null
@@ -87,6 +93,7 @@ export default function MediaPlayerContainer() {
 
   return (
     <PlayerShell
+      episodeCover={episodeCover}
       playerHandler={playerHandler}
       streamLibraryItem={streamLibraryItem}
       metadata={playerMetadata}

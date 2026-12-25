@@ -28,7 +28,7 @@ import { useMergedRef } from '@/hooks/useMergedRef'
 import { useShiftClickTextSelectionGuard } from '@/hooks/useShiftClickTextSelectionGuard'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getMediaCardModalNavigationContext } from '@/lib/bookshelfNavigationContext'
-import { getPlaceholderCoverUrl } from '@/lib/coverUtils'
+import { getEpisodeCoverUrl, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { getMediaCardEpisodeEditNavigationContext } from '@/lib/episodeEditNavigation'
 import { getEbookFormat } from '@/lib/ereader/ereaderEbook'
 import { computeProgress } from '@/lib/mediaProgress'
@@ -291,7 +291,8 @@ function MediaCard(props: MediaCardProps) {
   }, [originalMetadata])
 
   const placeholderUrl = getPlaceholderCoverUrl()
-  const hasCover = !!media.coverPath
+  const episodeCover = getEpisodeCoverUrl(episode?.episodeImageUrl)
+  const hasCover = !!episodeCover || !!media.coverPath
 
   const coverHeight = 192 * effectiveSizeMultiplier
   const coverWidth = coverHeight / coverAspect
@@ -594,6 +595,7 @@ function MediaCard(props: MediaCardProps) {
         }
         cover={
           <MediaCardCover
+            coverSrc={episodeCover}
             libraryItem={libraryItem}
             coverAspect={coverAspect}
             placeholderUrl={placeholderUrl}

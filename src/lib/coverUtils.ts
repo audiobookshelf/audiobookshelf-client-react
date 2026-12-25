@@ -17,6 +17,12 @@ export function getLibraryItemCoverUrl(libraryItemId: string, timestamp?: number
   return withBasePath(`/api/items/${libraryItemId}/cover?${params.toString()}`)
 }
 
+/** Only route server-owned episode cover paths through the authenticated proxy. */
+export function getEpisodeCoverUrl(imageUrl?: string | null): string | undefined {
+  if (!imageUrl || !/^\/api\/items\/[\w-]+\/episodes\/[\w-]+\/cover(?:\?ts=\d+)?$/.test(imageUrl)) return undefined
+  return withBasePath(imageUrl.replace('/api/', '/internal-api/'))
+}
+
 /**
  * Build URL for a library file (requires authentication)
  *

@@ -17,6 +17,7 @@ const COVER_SLOT_FS =
   'player-cover-slot relative z-2 row-start-1 flex h-full min-h-0 w-full min-w-0 items-center justify-center self-stretch justify-self-center lg:w-3/4 lg:max-w-3xl'
 
 interface PlayerCoverProps {
+  episodeCover?: string
   streamLibraryItem: LibraryItem
   coverAspectRatio: number
   onActivate: () => void
@@ -27,14 +28,14 @@ interface CoverNaturalSize {
   height: number
 }
 
-export default function PlayerCover({ streamLibraryItem, coverAspectRatio, onActivate }: PlayerCoverProps) {
+export default function PlayerCover({ streamLibraryItem, episodeCover, coverAspectRatio, onActivate }: PlayerCoverProps) {
   const t = useTypeSafeTranslations()
   const { isPlayerFullscreen, isLandscapeCompact } = usePlayerShellLayout()
   const [naturalSize, setNaturalSize] = useState<CoverNaturalSize | null>(null)
   const placeholderUrl = getPlaceholderCoverUrl()
   const isExpandable = !isPlayerFullscreen
 
-  const hasCover = !!streamLibraryItem.media?.coverPath
+  const hasCover = !!episodeCover || !!streamLibraryItem.media?.coverPath
   const mediaMetadata = streamLibraryItem.media.metadata
   const title = mediaMetadata.title || ''
   const author = isPodcastLibraryItem(streamLibraryItem) ? mediaMetadata.author || '' : (mediaMetadata as BookMetadata).authorName || ''
@@ -77,6 +78,7 @@ export default function PlayerCover({ streamLibraryItem, coverAspectRatio, onAct
       >
         <div className="player-cover-inner relative h-full w-full">
           <MediaCardCover
+            coverSrc={episodeCover}
             libraryItem={streamLibraryItem}
             coverAspect={coverAspectRatio}
             placeholderUrl={placeholderUrl}

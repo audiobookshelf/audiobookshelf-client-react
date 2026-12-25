@@ -21,6 +21,7 @@ export interface PlayerQueueItem {
   caption: string
   duration: number | null
   coverPath: string | null
+  episodeImageUrl?: string | null
 }
 
 interface MediaContextValue {

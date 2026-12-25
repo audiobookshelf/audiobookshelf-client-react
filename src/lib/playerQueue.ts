@@ -48,6 +48,7 @@ export function buildEpisodeQueueItem(params: {
     libraryItemId: libraryItem.id,
     libraryId: libraryItem.libraryId,
     episodeId: episode.id,
+    episodeImageUrl: episode.episodeImageUrl,
     title: episode.title,
     subtitle: podcastTitle,
     caption,
