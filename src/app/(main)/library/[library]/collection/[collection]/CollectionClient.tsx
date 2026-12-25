@@ -179,7 +179,7 @@ export default function CollectionClient({ collection }: CollectionClientProps) 
               )}
             </div>
           </div>
-          {collection.description && <p className="text-foreground-muted px-2">{collection.description}</p>}
+          {collection.description && <p className="text-foreground-muted px-2 whitespace-pre-line">{collection.description}</p>}
           {isListMode && collectionItems}
         </div>
       </div>

@@ -10,7 +10,7 @@ import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getLibraryItemCoverUrl } from '@/lib/coverUtils'
 import { formatDuration } from '@/lib/formatDuration'
 import { skipNextReleasePop } from '@/lib/historyTrap'
-import { sanitizeHtml } from '@/lib/html-utils'
+import { isPlainTextHtml, sanitizeHtml } from '@/lib/html-utils'
 import { bytesPretty } from '@/lib/string'
 import Link from 'next/link'
 import React, { useCallback, useMemo } from 'react'
@@ -148,7 +148,7 @@ function ViewEpisodeModalBody({ onClose }: ViewEpisodeModalBodyProps) {
       {parsedDescription ? (
         <div
           dir="auto"
-          className="default-style less-spacing wrap-break-word"
+          className={`default-style less-spacing wrap-break-word ${isPlainTextHtml(parsedDescription) ? 'whitespace-pre-line' : ''}`}
           onClick={handleDescriptionClick}
           dangerouslySetInnerHTML={{ __html: parsedDescription }}
         />
