@@ -15,7 +15,9 @@ export function useCompilationSortableContext(
   const { userCanUpdate } = useUser()
   const primaryInputCanHover = usePrimaryInputCanHover()
 
-  const showReorder = userCanUpdate && (primaryInputCanHover || mobileReorderActive)
+  // Playlists belong to the user, so reordering them needs no update permission
+  const canReorder = compilationKind === 'playlist' || userCanUpdate
+  const showReorder = canReorder && (primaryInputCanHover || mobileReorderActive)
 
   const sortableCompilation = useMemo((): SortableCompilationContextType => {
     return {

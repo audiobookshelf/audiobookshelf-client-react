@@ -31,7 +31,7 @@ interface PlaylistClientProps {
 export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   const coverAspectRatio = useBookCoverAspectRatio()
   const { library } = useLibrary()
-  const { userMediaProgress, userCanUpdate } = useUser()
+  const { userMediaProgress } = useUser()
   const primaryInputCanHover = usePrimaryInputCanHover()
   const { playItem, isPlaying } = useMediaContext()
   const t = useTypeSafeTranslations()
@@ -111,8 +111,6 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
     })
   }, [playItem, playableItems, orderedItems, userMediaProgress])
 
-  const showHeaderActions = userCanUpdate || moreMenuItems.length > 0
-
   const playlistItems = (
     <PlaylistItems
       playlist={playlist}
@@ -145,46 +143,40 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
                   </IconBtn>
                 </span>
               </Tooltip>
-              {showHeaderActions && (
-                <>
-                  {userCanUpdate && (
-                    <Tooltip text={t('LabelEdit')} position="top">
-                      <span className="inline-flex">
-                        <IconBtn ariaLabel={t('LabelEdit')} onClick={() => setEditModalOpen(true)} outlined className="mx-0.5" size="small">
-                          edit
-                        </IconBtn>
-                      </span>
-                    </Tooltip>
-                  )}
-                  {userCanUpdate && !primaryInputCanHover && (
-                    <Tooltip text={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')} position="top">
-                      <span className="inline-flex">
-                        <IconBtn
-                          ariaLabel={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')}
-                          aria-pressed={mobileReorderActive}
-                          onClick={() => setMobileReorderActive((v) => !v)}
-                          outlined
-                          className="mx-0.5"
-                          size="small"
-                        >
-                          {mobileReorderActive ? 'check' : 'reorder'}
-                        </IconBtn>
-                      </span>
-                    </Tooltip>
-                  )}
-                  {moreMenuItems.length > 0 && (
-                    <ContextMenuDropdown
-                      items={playlistHeaderMoreItems}
-                      processing={processing}
-                      onAction={handlePlaylistHeaderMoreAction}
-                      size="small"
-                      menuAlign="right"
-                      autoWidth
-                      usePortal
+              <Tooltip text={t('LabelEdit')} position="top">
+                <span className="inline-flex">
+                  <IconBtn ariaLabel={t('LabelEdit')} onClick={() => setEditModalOpen(true)} outlined className="mx-0.5" size="small">
+                    edit
+                  </IconBtn>
+                </span>
+              </Tooltip>
+              {!primaryInputCanHover && (
+                <Tooltip text={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')} position="top">
+                  <span className="inline-flex">
+                    <IconBtn
+                      ariaLabel={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')}
+                      aria-pressed={mobileReorderActive}
+                      onClick={() => setMobileReorderActive((v) => !v)}
+                      outlined
                       className="mx-0.5"
-                    />
-                  )}
-                </>
+                      size="small"
+                    >
+                      {mobileReorderActive ? 'check' : 'reorder'}
+                    </IconBtn>
+                  </span>
+                </Tooltip>
+              )}
+              {moreMenuItems.length > 0 && (
+                <ContextMenuDropdown
+                  items={playlistHeaderMoreItems}
+                  processing={processing}
+                  onAction={handlePlaylistHeaderMoreAction}
+                  size="small"
+                  menuAlign="right"
+                  autoWidth
+                  usePortal
+                  className="mx-0.5"
+                />
               )}
             </div>
           </div>
@@ -195,15 +187,13 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
 
       {!isListMode && playlistItems}
 
-      {userCanUpdate && (
-        <PlaylistEditModal
-          isOpen={editModalOpen}
-          playlist={playlist}
-          onClose={() => setEditModalOpen(false)}
-          onSaved={() => router.refresh()}
-          onDeleted={handlePlaylistDeleted}
-        />
-      )}
+      <PlaylistEditModal
+        isOpen={editModalOpen}
+        playlist={playlist}
+        onClose={() => setEditModalOpen(false)}
+        onSaved={() => router.refresh()}
+        onDeleted={handlePlaylistDeleted}
+      />
 
       {confirmState && (
         <ConfirmDialog

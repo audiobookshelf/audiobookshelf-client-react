@@ -10,7 +10,6 @@ import MediaOverlayIconBtn from '@/components/widgets/media-card/MediaOverlayIco
 import PlaylistGroupCover from '@/components/widgets/media-card/PlaylistGroupCover'
 import { usePlaylistCardActions } from '@/components/widgets/media-card/usePlaylistCardActions'
 import { useCardSize } from '@/contexts/CardSizeContext'
-import { useUser } from '@/contexts/UserContext'
 import { usePrimaryInputCanHover } from '@/hooks/useMediaQuery'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { Playlist } from '@/types/api'
@@ -39,7 +38,6 @@ function PlaylistCard(props: PlaylistCardProps) {
   const { playlist, bookshelfView, sizeMultiplier, isSelectionMode = false, selected = false, onSelect, showSelectedButton = false } = props
 
   const router = useRouter()
-  const { userCanUpdate } = useUser()
   const { sizeMultiplier: contextSizeMultiplier } = useCardSize()
   const cardId = useId()
   const t = useTypeSafeTranslations()
@@ -146,7 +144,7 @@ function PlaylistCard(props: PlaylistCardProps) {
                 )}
 
                 {/* Edit button */}
-                {userCanUpdate && !isSelectionMode && (
+                {!isSelectionMode && (
                   <MediaOverlayIconBtn cyId="editButton" position="top-end" icon="edit" onClick={handleEditClick} ariaLabel={t('ButtonEdit')} />
                 )}
 

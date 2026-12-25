@@ -5,7 +5,6 @@ import type { SortableListDragHandleProps } from '@/components/widgets/SortableL
 import CompilationItemListRow from '@/components/widgets/compilation/CompilationItemListRow'
 import CompilationSortableList from '@/components/widgets/compilation/CompilationSortableList'
 import { useGlobalToast } from '@/contexts/ToastContext'
-import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getPlaylistItemKey, playlistItemsToPayload } from '@/lib/playlistItems'
 import type { Playlist, PlaylistItem } from '@/types/api'
@@ -22,11 +21,8 @@ interface PlaylistListProps {
 
 export default function PlaylistList({ playlist, orderedItems, setOrderedItems, showReorder }: PlaylistListProps) {
   const t = useTypeSafeTranslations()
-  const { userCanUpdate } = useUser()
   const { showToast } = useGlobalToast()
   const [, startTransition] = useTransition()
-
-  const showDragHandle = userCanUpdate && showReorder
 
   const sortableItems = useMemo((): SortablePlaylistItem[] => orderedItems.map((item) => ({ ...item, id: getPlaylistItemKey(item) })), [orderedItems])
 
@@ -61,11 +57,11 @@ export default function PlaylistList({ playlist, orderedItems, setOrderedItems, 
         context={{ kind: 'playlist', playlistId: playlist.id }}
         entityIndex={index}
         shelfEntities={orderedItems}
-        showDragHandle={showDragHandle}
+        showDragHandle={showReorder}
         sortableDragHandleProps={dragHandle}
       />
     ),
-    [orderedItems, playlist.id, showDragHandle]
+    [orderedItems, playlist.id, showReorder]
   )
 
   return (

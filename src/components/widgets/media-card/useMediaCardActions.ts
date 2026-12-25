@@ -338,7 +338,7 @@ export function useMediaCardActions({
         toggleFinished(false)
       } else if (action === 'removeFromSortableList') {
         const ctx = sortableCompilation
-        if (!ctx?.compilationId || !userCanUpdate) return
+        if (!ctx?.compilationId || (ctx.compilationKind !== 'playlist' && !userCanUpdate)) return
         startTransition(async () => {
           try {
             setProcessing(true)
@@ -466,7 +466,9 @@ export function useMediaCardActions({
     const items: MediaCardMoreMenuItem[] = []
     const canDownloadItem = !libraryItem.isMissing && !libraryItem.isInvalid
 
-    if (userCanUpdate && sortableCompilation && (!isPodcast || episode)) {
+    // Playlists belong to the user, so removing from them needs no update permission
+    const canRemoveFromSortableList = sortableCompilation?.compilationKind === 'playlist' || userCanUpdate
+    if (canRemoveFromSortableList && sortableCompilation && (!isPodcast || episode)) {
       items.push({
         text: sortableCompilation.compilationKind === 'playlist' ? t('LabelRemoveFromPlaylist') : t('LabelRemoveFromCollection'),
         func: 'removeFromSortableList'
