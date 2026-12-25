@@ -239,7 +239,8 @@ function CompilationItemListRowBody({
 
   const contextMenuItems = useMemo(() => {
     const items: { text: string; action: string }[] = []
-    if (userCanUpdate) {
+    // Playlists belong to the user, so removing from them needs no update permission
+    if (context.kind === 'playlist' || userCanUpdate) {
       items.push({
         text: context.kind === 'playlist' ? t('LabelRemoveFromPlaylist') : t('LabelRemoveFromCollection'),
         action: 'remove'

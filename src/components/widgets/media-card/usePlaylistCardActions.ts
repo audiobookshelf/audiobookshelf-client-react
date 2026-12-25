@@ -21,9 +21,11 @@ interface UsePlaylistCardActionsProps {
   playlist: Playlist
   /** Called after the playlist is deleted successfully (e.g. navigate away from the detail page). */
   onPlaylistDeleted?: () => void
+  /** Set where only the owner can be (the playlist page), so delete needs no permission. */
+  isOwnPlaylist?: boolean
 }
 
-export function usePlaylistCardActions({ playlist, onPlaylistDeleted }: UsePlaylistCardActionsProps) {
+export function usePlaylistCardActions({ playlist, onPlaylistDeleted, isOwnPlaylist = false }: UsePlaylistCardActionsProps) {
   const t = useTypeSafeTranslations()
   const { userCanUpdate, userCanDelete } = useUser()
   const { showToast } = useGlobalToast()
@@ -65,7 +67,7 @@ export function usePlaylistCardActions({ playlist, onPlaylistDeleted }: UsePlayl
     const items: MediaCardMoreMenuItem[] = []
 
     // Delete playlist - requires delete permission or update permission (since playlists are user-owned)
-    if (userCanDelete || userCanUpdate) {
+    if (isOwnPlaylist || userCanDelete || userCanUpdate) {
       items.push({
         text: t('ButtonDelete'),
         func: 'delete'
@@ -73,7 +75,7 @@ export function usePlaylistCardActions({ playlist, onPlaylistDeleted }: UsePlayl
     }
 
     return items
-  }, [t, userCanDelete, userCanUpdate])
+  }, [t, isOwnPlaylist, userCanDelete, userCanUpdate])
 
   const closeConfirm = useCallback(() => {
     setConfirmState(null)
