@@ -31,15 +31,19 @@ function useLibraryItemAdminMenuItems(
   const t = useTypeSafeTranslations()
 
   return useMemo(() => {
-    if (!userIsAdminOrUp) return []
+    if (!userIsAdminOrUp && !userCanDownload) return []
 
-    const items: ContextMenuDropdownItem[] = [{ text: t('ButtonQuickMatch'), action: 'quick-match' }]
+    const items: ContextMenuDropdownItem[] = []
 
-    if (selectionKind === 'book' && allPlayable) {
-      items.push({ text: t('ButtonQuickEmbedMetadata'), action: 'quick-embed' })
+    if (userIsAdminOrUp) {
+      items.push({ text: t('ButtonQuickMatch'), action: 'quick-match' })
+
+      if (selectionKind === 'book' && allPlayable) {
+        items.push({ text: t('ButtonQuickEmbedMetadata'), action: 'quick-embed' })
+      }
+
+      items.push({ text: t('ButtonReScan'), action: 'rescan' })
     }
-
-    items.push({ text: t('ButtonReScan'), action: 'rescan' })
 
     if (userCanDownload) {
       const downloadLimitExceeded = selectedCount > MAX_BATCH_DOWNLOAD_LIBRARY_ITEMS
