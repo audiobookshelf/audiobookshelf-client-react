@@ -3,8 +3,8 @@
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { withBasePath } from '@/lib/basePath'
+import { createSocketAuthenticator } from '@/lib/socketAuth'
 import { OnlineUser } from '@/types/api'
-import { useRouter } from 'next/navigation'
 import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Socket, io } from 'socket.io-client'
 
@@ -27,7 +27,6 @@ interface SocketInitPayload {
 
 interface SocketProviderProps {
   children: ReactNode
-  accessToken: string | null
 }
 
 const upsertOnlineUser = (usersOnline: OnlineUser[], onlineUser: OnlineUser) => {
@@ -42,8 +41,27 @@ const upsertOnlineUser = (usersOnline: OnlineUser[], onlineUser: OnlineUser) => 
   return nextUsersOnline
 }
 
-export function SocketProvider({ children, accessToken }: SocketProviderProps) {
-  const router = useRouter()
+const SESSION_RELOAD_AT_KEY = 'abs_socket_session_reload_at'
+/** A second session-expired reload inside this window is skipped, so a session the server keeps rejecting cannot reload forever. */
+const SESSION_RELOAD_MIN_INTERVAL_MS = 15000
+
+/** The refresh token was rejected. Reload so the proxy sends the user to login. */
+function handleSessionExpired() {
+  try {
+    const lastReloadAt = Number(sessionStorage.getItem(SESSION_RELOAD_AT_KEY))
+    if (lastReloadAt && Date.now() - lastReloadAt < SESSION_RELOAD_MIN_INTERVAL_MS) {
+      console.error('Socket session expired again right after a reload; not reloading.')
+      return
+    }
+    sessionStorage.setItem(SESSION_RELOAD_AT_KEY, String(Date.now()))
+  } catch {
+    /* sessionStorage unavailable: reload anyway */
+  }
+  console.error('Socket session expired. Reloading to sign in again.')
+  window.location.reload()
+}
+
+export function SocketProvider({ children }: SocketProviderProps) {
   const t = useTypeSafeTranslations()
   const { showToast, removeToast } = useGlobalToast()
   const [socket, setSocket] = useState<Socket | null>(null)
@@ -86,11 +104,14 @@ export function SocketProvider({ children, accessToken }: SocketProviderProps) {
     const socketInstance = io({ path: withBasePath('/socket.io') })
     setSocket(socketInstance)
 
+    // The access token is an httpOnly cookie, so the socket authenticates with a short-lived ticket instead.
+    const authenticator = createSocketAuthenticator({ socket: socketInstance, onSessionExpired: handleSessionExpired })
+
     const handleConnect = () => {
       setIsConnected(true)
       setConnectionError(null)
       console.log('Socket connected - authenticating')
-      socketInstance.emit('auth', accessToken)
+      authenticator.authenticate()
     }
 
     const handleDisconnect = () => {
@@ -109,6 +130,7 @@ export function SocketProvider({ children, accessToken }: SocketProviderProps) {
     }
 
     const handleInitialized = (payload: SocketInitPayload) => {
+      authenticator.handleAuthenticated()
       setUsersOnline(payload.usersOnline ?? [])
       console.log('Socket initialized successfully')
     }
@@ -121,26 +143,9 @@ export function SocketProvider({ children, accessToken }: SocketProviderProps) {
       setUsersOnline((prev) => prev.filter((onlineUser) => onlineUser.id !== offlineUser.id))
     }
 
-    const handleAuthFailed = async () => {
-      console.log('Socket auth failed. Attempting silent token refresh.')
-      try {
-        const res = await fetch(withBasePath('/internal-api/refresh'), {
-          headers: {
-            Accept: 'application/json'
-          }
-        })
-        if (res.ok) {
-          console.log('Silent token refresh successful. Refreshing router to get new token.')
-          router.refresh()
-        } else if (res.status === 401) {
-          console.error('Silent token refresh failed.')
-          window.location.reload() // Reload to let proxy trigger redirect to login
-        } else {
-          console.error('Silent token refresh failed.', res.status)
-        }
-      } catch (err) {
-        console.error('Error during token refresh:', err)
-      }
+    const handleAuthFailed = () => {
+      console.log('Socket auth failed. Requesting a new ticket.')
+      authenticator.handleAuthFailed()
     }
 
     /**
@@ -178,9 +183,10 @@ export function SocketProvider({ children, accessToken }: SocketProviderProps) {
       socketInstance.off('user_online', handleUserOnline)
       socketInstance.off('user_offline', handleUserOffline)
       socketInstance.off('user_stream_update', handleUserOnline)
+      authenticator.dispose()
       socketInstance.disconnect()
     }
-  }, [accessToken, router])
+  }, [])
 
   const getOnlineUser = useCallback((userId: string) => usersOnline.find((onlineUser) => onlineUser.id === userId), [usersOnline])
 
