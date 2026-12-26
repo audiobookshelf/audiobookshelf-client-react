@@ -24,12 +24,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(.marquee-track) {
+  :global(.marquee--overflow .marquee-track) {
     animation: none;
   }
 
-  :global(.marquee--overflow) {
-    mask-image: none;
+  /* Without the scroll, a focused link past the edge would stay hidden. A scroll box brings it into view; on blur the line is clipped at its start again. */
+  :global(.marquee--overflow:focus-within) {
+    overflow: hidden;
   }
 
   :global(.marquee--overflow .marquee-loop-gap),
