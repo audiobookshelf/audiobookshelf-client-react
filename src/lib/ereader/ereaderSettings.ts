@@ -1,6 +1,6 @@
 import type { FoliateViewElement } from '@/components/ereader/foliate'
 import { usesPageBasedProgress } from '@/lib/ereader/ereaderEbook'
-import { FONT_SCALE_PROPERTY, FONT_SIZE_ATTRIBUTE_STYLES, makeFontSizesScalable } from '@/lib/ereader/ereaderFontScale'
+import { buildFontScaleStyles, FONT_SCALE_BASE_STYLES, makeFontSizesScalable } from '@/lib/ereader/ereaderFontScale'
 
 export type EreaderTheme = 'dark' | 'light' | 'sepia'
 export type EreaderFont = 'serif' | 'sans-serif'
@@ -107,13 +107,7 @@ export function buildFoliateUserStyles(settings: EreaderSettings): string {
 html, body {
   background-color: ${background} !important;
 }
-html {
-  ${FONT_SCALE_PROPERTY}: ${fontScale};
-}
-/* Text in a drawing is sized to fit it */
-svg {
-  ${FONT_SCALE_PROPERTY}: 1;
-}
+${buildFontScaleStyles(fontScale)}
 body {
   font-family: ${settings.font};
 }
@@ -146,7 +140,7 @@ export function applyEreaderSettingsToView(view: FoliateViewElement, settings: E
   if (!renderer?.setStyles) return
 
   if (supportsReflowableSettings(ebookFormat)) {
-    renderer.setStyles([FONT_SIZE_ATTRIBUTE_STYLES, buildFoliateUserStyles(settings)])
+    renderer.setStyles([FONT_SCALE_BASE_STYLES, buildFoliateUserStyles(settings)])
     renderer.setAttribute('max-column-count', settings.spread === 'none' ? '1' : '2')
   }
 }

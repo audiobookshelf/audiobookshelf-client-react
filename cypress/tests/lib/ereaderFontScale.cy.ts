@@ -12,15 +12,20 @@ interface Chapter {
 }
 
 /**
- * Computed value of a property on .target at 100% and 200% font scale, plus its value in the untouched book.
+ * Computed value of a property on .target in the untouched book, in a chapter opened at one font scale, and after
+ * changing that chapter to another scale.
  * The chapter loads as foliate does it: hidden, with the reader's two stylesheets in the first head. The book's CSS
  * is in a second head because the chapter sanitizer puts its own head first in XHTML documents.
  */
-function measureChapter({ css = '', body = PARAGRAPH, property = 'font-size' }: Chapter) {
+function openChapter({ css = '', body = PARAGRAPH, property = 'font-size' }: Chapter, openedAt: number, changedTo: number) {
   const iframe = document.createElement('iframe')
   document.body.append(iframe)
   try {
     const doc = iframe.contentDocument!
+    // Without a doctype the iframe is in quirks mode, where the keyword sizes differ
+    doc.open()
+    doc.write('<!DOCTYPE html><html><head></head><body></body></html>')
+    doc.close()
     const addStyle = (parent: Element) => parent.appendChild(doc.createElement('style'))
     const before = addStyle(doc.head)
     const after = addStyle(doc.head)
@@ -38,30 +43,32 @@ function measureChapter({ css = '', body = PARAGRAPH, property = 'font-size' }: 
     }
     const view = { renderer: { setStyles, setAttribute: () => {} } } as unknown as FoliateViewElement
     iframe.style.display = 'none'
-    applyEreaderSettingsToView(view, { ...DEFAULT_EREADER_SETTINGS, fontScale: 100 }, 'epub')
+    applyEreaderSettingsToView(view, { ...DEFAULT_EREADER_SETTINGS, fontScale: openedAt }, 'epub')
     prepareChapterForEreaderSettings(view, doc, 'epub')
     expect(iframe.style.display, 'iframe stays hidden').to.equal('none')
     iframe.style.display = 'block'
 
-    const normal = measure()
-    applyEreaderSettingsToView(view, { ...DEFAULT_EREADER_SETTINGS, fontScale: 200 }, 'epub')
-    return { book, normal, doubled: measure() }
+    const opened = measure()
+    applyEreaderSettingsToView(view, { ...DEFAULT_EREADER_SETTINGS, fontScale: changedTo }, 'epub')
+    return { book, opened, changed: measure() }
   } finally {
     iframe.remove()
   }
 }
 
-function expectScales(chapter: Chapter, px: number) {
-  const { book, normal, doubled } = measureChapter(chapter)
-  expect(book, 'size in the book').to.be.closeTo(px, 0.05)
-  expect(normal, 'size at 100%').to.be.closeTo(px, 0.05)
-  expect(doubled, 'size at 200%').to.be.closeTo(px * 2, 0.05)
+function expectSizes(chapter: Chapter, px: number, pxAt200: number) {
+  const fromNormal = openChapter(chapter, 100, 200)
+  expect(fromNormal.book, 'in the book').to.be.closeTo(px, 0.05)
+  expect(fromNormal.opened, 'opened at 100%').to.be.closeTo(px, 0.05)
+  expect(fromNormal.changed, 'changed to 200%').to.be.closeTo(pxAt200, 0.05)
+
+  const fromDouble = openChapter(chapter, 200, 100)
+  expect(fromDouble.opened, 'opened at 200%').to.be.closeTo(pxAt200, 0.05)
+  expect(fromDouble.changed, 'changed to 100%').to.be.closeTo(px, 0.05)
 }
 
-function expectFixed(chapter: Chapter, px: number) {
-  const { book, normal, doubled } = measureChapter(chapter)
-  expect([book, normal, doubled]).to.deep.equal([px, px, px])
-}
+const expectScales = (chapter: Chapter, px: number) => expectSizes(chapter, px, px * 2)
+const expectFixed = (chapter: Chapter, px: number) => expectSizes(chapter, px, px)
 
 describe('e-reader font scale', () => {
   const scalable: Array<[css: string, px: number]> = [
@@ -87,7 +94,8 @@ describe('e-reader font scale', () => {
     [':root { font-size: 18px !important; }', 18],
     ['html { font-size: 62.5%; } p { font-size: 1.6rem; }', 16],
     ['html { font-size: 62.5% !important; } p { font-size: 1.6rem; }', 16],
-    ['* { font-size: 14px; }', 14]
+    ['* { font-size: 14px; }', 14],
+    ['html { font-size: 62.5%; transition: all 1s; } p { font-size: medium; }', 16]
   ]
   scalable.forEach(([css, px]) => {
     it(`keeps the book's size at 100% and doubles it at 200%: ${css || 'no CSS'}`, () => {
@@ -119,6 +127,35 @@ describe('e-reader font scale', () => {
     expectScales({ body, css: 'font { font-size: 20px; }' }, 20)
   })
 
+  const monospace: Array<[css: string, px: number]> = [
+    ['', 13],
+    ['.calibre { font-size: 1em; }', 13],
+    ['.calibre { font-size: 12px; }', 12],
+    ['pre { font-size: 0.9em; }', 11.7],
+    ['pre { font-size: medium; }', 13],
+    ['pre { font-size: small; }', 12],
+    ['pre { font-size: 14px; }', 14],
+    ['pre { font-family: Courier, monospace; }', 16]
+  ]
+  monospace.forEach(([css, px]) => {
+    it(`keeps the size browsers give monospace text: ${css || 'no CSS'}`, () => {
+      expectScales({ css, body: '<pre class="target">Code</pre>' }, px)
+    })
+  })
+
+  it('keeps the size of elements nested in monospace text', () => {
+    expectScales({ body: '<pre><code class="target">Code</code></pre>' }, 13)
+    expectScales({ body: '<pre><code class="target">Code</code></pre>', css: 'code { font-size: small; }' }, 12)
+    expectScales({ body: '<pre><code class="target">Code</code></pre>', css: 'code { font-size: medium; }' }, 13)
+    expectScales({ body: '<pre><font size="2" class="target">Code</font></pre>' }, 12)
+    expectScales({ body: '<pre><span class="target">Text</span></pre>', css: 'span { font-family: serif; }' }, 16)
+  })
+
+  it('keeps a font size of zero on the body', () => {
+    expectFixed({ css: '.calibre { font-size: 0; }', body: '<div class="target">Text</div>' }, 0)
+    expectScales({ css: '.calibre { font-size: 0; } p { font-size: 1rem; }' }, 16)
+  })
+
   it('keeps rem margins and widths fixed', () => {
     expectFixed({ css: 'p { margin-top: 2rem; }', property: 'margin-top' }, 32)
     expectFixed({ css: 'html { font-size: 62.5%; } p { width: 10rem; }', property: 'width' }, 100)
@@ -129,6 +166,19 @@ describe('e-reader font scale', () => {
     expectFixed({ body: svg('<text class="target">Label</text>'), css: '.target { font-size: 16px; }' }, 16)
     expectFixed({ body: svg('<text class="target" style="font-size: 1.6rem">Label</text>'), css: 'html { font-size: 62.5%; }' }, 16)
     expectFixed({ body: svg('<foreignObject><div class="target" style="font-size: 12px">Label</div></foreignObject>') }, 12)
+  })
+
+  it('leaves SVG text alone when its size is inherited or relative', () => {
+    const css = '.calibre { font-size: 1em; }'
+    const label = '<text class="target">Label</text>'
+    expectFixed({ css, body: svg(label) }, 16)
+    expectFixed({ css, body: svg(`<g>${label}</g>`) }, 16)
+    expectFixed({ css, body: svg(`<svg>${label}</svg>`) }, 16)
+    expectFixed({ css, body: svg('<g><text class="target" style="font-size: 0.5em">Label</text></g>') }, 8)
+    expectFixed({ css, body: svg('<text class="target" font-size="12">Label</text>') }, 12)
+    expectFixed({ css: `${css} svg { font-size: 12px; }`, body: svg(label) }, 12)
+    expectFixed({ css, body: `<svg font-size="12">${label}</svg>` }, 12)
+    expectFixed({ css, body: svg('<text class="target" style="font-family: monospace">Label</text>') }, 13)
   })
 
   it('does nothing in a fixed-layout book', () => {

@@ -1,7 +1,11 @@
-/** Set on the chapter's root by the reader's stylesheet; every scalable font size is multiplied by it. */
-export const FONT_SCALE_PROPERTY = '--ereader-font-scale'
+/** Every scalable font size is multiplied by this. It is the reader's font scale, or 1 inside a drawing. */
+const FONT_SCALE_PROPERTY = '--ereader-font-scale'
+/** The reader's font scale everywhere, so a drawing can undo the scale in the size it inherits. */
+const PAGE_FONT_SCALE_PROPERTY = '--ereader-page-font-scale'
 /** The browser's default font size, set by makeFontSizesScalable. The font-size keywords are relative to it. */
 const DEFAULT_FONT_SIZE_PROPERTY = '--ereader-default-font-size'
+/** Set on the root once the book's own sizes are measured. Until then the base styles must not affect them. */
+const SCALABLE_ATTRIBUTE = 'data-ereader-font-scalable'
 
 const FONT_SCALE = `var(${FONT_SCALE_PROPERTY}, 1)`
 
@@ -25,22 +29,40 @@ function scaledKeyword(keyword: string): string {
 }
 
 function fontSizeAttributeRule(keyword: string, ...sizes: string[]): string {
-  return `:where(${sizes.map((size) => `font[size="${size}"]`).join(', ')}) { font-size: ${scaledKeyword(keyword)}; }`
+  return `:where(${sizes.map((size) => `[${SCALABLE_ATTRIBUTE}] font[size="${size}"]`).join(', ')}) { font-size: ${scaledKeyword(keyword)}; }`
 }
 
 /**
- * Scalable equivalents of <font size>. Goes before the book's own CSS, and :where() keeps the specificity at zero,
- * so any size the book's CSS sets still wins as it would over the attribute.
+ * Goes before the book's own CSS, and :where() keeps the specificity at zero, so any size the book's CSS sets still wins.
+ * - Scalable equivalents of <font size>.
+ * - Text in a drawing is sized to fit it, so undo the scale it inherits from the page.
+ *   Sizes in font-size attributes are never scaled and need no undoing.
  */
-export const FONT_SIZE_ATTRIBUTE_STYLES = [
+export const FONT_SCALE_BASE_STYLES = [
   fontSizeAttributeRule('x-small', '1', '-2'),
   fontSizeAttributeRule('small', '2', '-1'),
   fontSizeAttributeRule('medium', '3'),
   fontSizeAttributeRule('large', '4', '+1'),
   fontSizeAttributeRule('x-large', '5', '+2'),
   fontSizeAttributeRule('xx-large', '6', '+3'),
-  fontSizeAttributeRule('xxx-large', '7', '+4')
+  fontSizeAttributeRule('xxx-large', '7', '+4'),
+  `:where([${SCALABLE_ATTRIBUTE}] svg:not(svg *, [font-size]) > :not([font-size])) { font-size: calc(1em / var(${PAGE_FONT_SCALE_PROPERTY}, 1)); }`
 ].join('\n')
+
+export function buildFontScaleStyles(fontScale: number): string {
+  return `
+html {
+  ${PAGE_FONT_SCALE_PROPERTY}: ${fontScale};
+  ${FONT_SCALE_PROPERTY}: ${fontScale};
+}
+svg > * {
+  ${FONT_SCALE_PROPERTY}: 1;
+}`.trim()
+}
+
+function scaledPx(px: number): string {
+  return `calc(${px}px * ${FONT_SCALE})`
+}
 
 function scaleFontSize(style: CSSStyleDeclaration): void {
   const value = style.getPropertyValue('font-size')
@@ -72,20 +94,58 @@ function scaleRules(rules: CSSRuleList): void {
   }
 }
 
-/** The sizes the book gives its root and body, and the browser's default size, in px. */
-function measureBaseFontSizes(doc: Document, view: Window): { root: number; body: number; browserDefault: number } {
+interface BookFontSizes {
+  root: number
+  body: number
+  browserDefault: number
+  monospace: Array<{ el: HTMLElement; size: number }>
+}
+
+/**
+ * Browsers use a smaller default size for the generic monospace font, but only while the size comes from keywords and
+ * relative units. Scaling makes sizes absolute, so text in and around that font needs the size it had before.
+ */
+function measureMonospace(doc: Document, view: Window): BookFontSizes['monospace'] {
+  const styles = new Map<Element | null, { isMonospace: boolean; size: number }>()
+  const measure = (el: Element) => {
+    const style = view.getComputedStyle(el)
+    const measured = { isMonospace: style.fontFamily === 'monospace', size: parseFloat(style.fontSize) }
+    styles.set(el, measured)
+    return measured
+  }
+
+  measure(doc.body)
+  const affected: BookFontSizes['monospace'] = []
+  for (const el of Array.from(doc.body.querySelectorAll<HTMLElement>('*'))) {
+    const { isMonospace, size } = measure(el)
+    if (el.style && (isMonospace || styles.get(el.parentElement)?.isMonospace)) affected.push({ el, size })
+  }
+  return affected
+}
+
+/** The sizes the book asks for, in px, and the browser's default size. */
+function measureBookFontSizes(doc: Document, view: Window): BookFontSizes {
   const root = doc.documentElement
-  const fontSizeOf = (el: Element) => parseFloat(view.getComputedStyle(el).fontSize) || 16
+  const fontSizeOf = (el: Element) => {
+    const size = parseFloat(view.getComputedStyle(el).fontSize)
+    return Number.isNaN(size) ? 16 : size
+  }
 
   // Foliate hides the iframe while it loads, and Firefox has no computed styles in a hidden iframe
   const frame = view.frameElement as HTMLElement | null
   const frameDisplay = frame?.style.display ?? ''
+  const inlineTransition = root.style.transition
+
   if (frame) frame.style.display = 'block'
+  // A transition would delay the change to the root size below
+  root.style.setProperty('transition', 'none', 'important')
   try {
-    const sizes = { root: fontSizeOf(root), body: fontSizeOf(doc.body) }
+    const sizes = { root: fontSizeOf(root), body: fontSizeOf(doc.body), monospace: measureMonospace(doc, view) }
     root.style.setProperty('font-size', '100%', 'important')
     return { ...sizes, browserDefault: fontSizeOf(root) }
   } finally {
+    root.style.removeProperty('transition')
+    if (inlineTransition) root.style.transition = inlineTransition
     if (frame) frame.style.display = frameDisplay
   }
 }
@@ -97,17 +157,19 @@ function measureBaseFontSizes(doc: Document, view: Window): { root: number; body
 export function makeFontSizesScalable(doc: Document): void {
   const view = doc.defaultView
   if (!view || !doc.body) return
-  const { root, body, browserDefault } = measureBaseFontSizes(doc, view)
-
-  // The root keeps the book's size, so rem margins and widths don't grow with the text.
-  // Both are set inline with !important to win over any selector the book uses.
-  doc.documentElement.style.setProperty(DEFAULT_FONT_SIZE_PROPERTY, `${browserDefault}px`)
-  doc.documentElement.style.setProperty('font-size', `${root}px`, 'important')
-  doc.body.style.setProperty('font-size', `calc(${body}px * ${FONT_SCALE})`, 'important')
+  const { root, body, browserDefault, monospace } = measureBookFontSizes(doc, view)
 
   for (const sheet of Array.from(doc.styleSheets)) scaleSheet(sheet)
   for (const el of Array.from(doc.body.querySelectorAll<HTMLElement>('[style]'))) {
     // Elements outside the HTML, SVG and MathML namespaces have no style object, e.g. Word's <o:p>
     if (el.style) scaleFontSize(el.style)
   }
+
+  // The root keeps the book's size, so rem margins and widths don't grow with the text.
+  // Measured sizes are set inline with !important to win over any selector the book uses.
+  doc.documentElement.setAttribute(SCALABLE_ATTRIBUTE, '')
+  doc.documentElement.style.setProperty(DEFAULT_FONT_SIZE_PROPERTY, `${browserDefault}px`)
+  doc.documentElement.style.setProperty('font-size', `${root}px`, 'important')
+  doc.body.style.setProperty('font-size', scaledPx(body), 'important')
+  for (const { el, size } of monospace) el.style.setProperty('font-size', scaledPx(size), 'important')
 }
