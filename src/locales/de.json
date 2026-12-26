@@ -1223,6 +1223,7 @@
   "ToastCachePurgeFailed": "Cache leeren fehlgeschlagen",
   "ToastCachePurgeSuccess": "Cache geleert",
   "ToastCannotAddParentDirectory": "Ein übergeordnetes Verzeichnis eines bereits hinzugefügten Ordners kann nicht hinzugefügt werden",
+  "ToastChapterStartSet": "Kapitelanfang auf {0} gesetzt",
   "ToastChaptersHaveErrors": "Kapitel sind fehlerhaft",
   "ToastChaptersMustHaveTitles": "Kapitel benötigen eindeutige Namen",
   "ToastChaptersRemoved": "Kapitel entfernt",
@@ -1355,5 +1356,6 @@
   "TooltipAddChapters": "Kapitel hinzufügen",
   "TooltipAddOneSecond": "1 Sekunde hinzufügen",
   "TooltipCollectionDragHandle": "Zum Neuanordnen ziehen",
+  "TooltipStopAndMoveChapterStart": "Beendet die Wiedergabe und setzt den Kapitelanfang auf die aktuelle Position",
   "TooltipSubtractOneSecond": "1 Sekunde abziehen"
 }

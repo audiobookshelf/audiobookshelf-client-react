@@ -1223,6 +1223,7 @@
   "ToastCachePurgeFailed": "清除缓存失败",
   "ToastCachePurgeSuccess": "缓存清除成功",
   "ToastCannotAddParentDirectory": "无法添加已添加文件夹的上级目录",
+  "ToastChapterStartSet": "章节开始时间已设为 {0}",
   "ToastChaptersHaveErrors": "章节有错误",
   "ToastChaptersMustHaveTitles": "章节必须有标题",
   "ToastChaptersRemoved": "章节已删除",
@@ -1355,5 +1356,6 @@
   "TooltipAddChapters": "添加章节",
   "TooltipAddOneSecond": "加 1 秒",
   "TooltipCollectionDragHandle": "拖动以重新排序",
+  "TooltipStopAndMoveChapterStart": "停止播放，并将章节开始时间移至当前播放位置",
   "TooltipSubtractOneSecond": "减 1 秒"
 }

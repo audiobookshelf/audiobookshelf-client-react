@@ -1223,6 +1223,7 @@
   "ToastCachePurgeFailed": "Det gick inte att rensa cacheminnet",
   "ToastCachePurgeSuccess": "Cacheminnet har rensats",
   "ToastCannotAddParentDirectory": "Det går inte att lägga till en överordnad mapp till en mapp som redan har lagts till.",
+  "ToastChapterStartSet": "Kapitelstart inställd på {0}",
   "ToastChaptersHaveErrors": "Kapitlen har fel",
   "ToastChaptersMustHaveTitles": "Kapitel måste ha titlar",
   "ToastChaptersRemoved": "Kapitlen har tagits bort",
@@ -1355,5 +1356,6 @@
   "TooltipAddChapters": "Lägg till kapitel",
   "TooltipAddOneSecond": "Öka med 1 sekund",
   "TooltipCollectionDragHandle": "Dra för att ändra ordning.",
+  "TooltipStopAndMoveChapterStart": "Stoppa uppspelningen och flytta kapitelstarten till den förflutna tiden",
   "TooltipSubtractOneSecond": "Minska med 1 sekund"
 }
