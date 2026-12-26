@@ -1,7 +1,7 @@
 name: 🐞 Web Client Bug Report
 description: File a bug/issue with the Audiobookshelf web client
 title: '[Bug]: '
-labels: ['bug', 'triage']
+labels: ['bug']
 body:
   - type: markdown
     attributes:
