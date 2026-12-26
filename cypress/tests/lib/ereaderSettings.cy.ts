@@ -15,12 +15,12 @@ describe('buildFoliateUserStyles', () => {
     const css = stylesFor()
     expect(lineHeightDeclaration(css)).to.equal('1.15 !important')
     expect(css).to.not.include('rem')
-    expect(css).to.include('font-size: 100%;')
+    expect(css).to.include('--ereader-font-scale: 1;')
   })
 
   it('keeps line-height independent of font scale', () => {
     const css = stylesFor({ fontScale: 200 })
-    expect(css).to.include('font-size: 200%;')
+    expect(css).to.include('--ereader-font-scale: 2;')
     expect(lineHeightDeclaration(css)).to.equal('1.15 !important')
     expect(css).to.not.include('2.3rem')
   })

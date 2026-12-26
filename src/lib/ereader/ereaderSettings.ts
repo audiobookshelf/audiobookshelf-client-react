@@ -1,5 +1,6 @@
 import type { FoliateViewElement } from '@/components/ereader/foliate'
 import { usesPageBasedProgress } from '@/lib/ereader/ereaderEbook'
+import { buildFontScaleStyles, FONT_SCALE_BASE_STYLES, makeFontSizesScalable } from '@/lib/ereader/ereaderFontScale'
 
 export type EreaderTheme = 'dark' | 'light' | 'sepia'
 export type EreaderFont = 'serif' | 'sans-serif'
@@ -106,9 +107,9 @@ export function buildFoliateUserStyles(settings: EreaderSettings): string {
 html, body {
   background-color: ${background} !important;
 }
+${buildFontScaleStyles(fontScale)}
 body {
   font-family: ${settings.font};
-  font-size: ${fontScale * 100}%;
 }
 * {
   color: ${color} !important;
@@ -139,7 +140,18 @@ export function applyEreaderSettingsToView(view: FoliateViewElement, settings: E
   if (!renderer?.setStyles) return
 
   if (supportsReflowableSettings(ebookFormat)) {
-    renderer.setStyles(buildFoliateUserStyles(settings))
+    renderer.setStyles([FONT_SCALE_BASE_STYLES, buildFoliateUserStyles(settings)])
     renderer.setAttribute('max-column-count', settings.spread === 'none' ? '1' : '2')
+  }
+}
+
+/** Prepare a newly loaded chapter for the reader settings. Fixed-layout books have no setStyles and keep their exact sizes. */
+export function prepareChapterForEreaderSettings(view: FoliateViewElement, doc: Document, ebookFormat: string): void {
+  if (!view.renderer?.setStyles || !supportsReflowableSettings(ebookFormat)) return
+  try {
+    makeFontSizesScalable(doc)
+  } catch (error) {
+    // The chapter is still readable, so don't let it stop the rest of the reader's setup
+    console.error('Failed to make chapter font sizes scalable', error)
   }
 }
