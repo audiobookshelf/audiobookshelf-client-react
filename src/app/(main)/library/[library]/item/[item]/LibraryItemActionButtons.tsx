@@ -192,7 +192,9 @@ export default function LibraryItemActionButtons({
             size="small"
             className="mr-2 flex h-9 items-center px-4"
           >
-            <span className="material-symbols fill -ml-2 pr-1 text-2xl">{isItemPlaying ? 'pause' : 'play_arrow'}</span>
+            <span aria-hidden="true" className="material-symbols fill -ml-2 pr-1 text-2xl">
+              {isItemPlaying ? 'pause' : 'play_arrow'}
+            </span>
             {isItemPlaying ? t('ButtonPause') : t('ButtonPlay')}
           </Btn>
         )}
