@@ -121,6 +121,30 @@ describe('e-reader font scale', () => {
     }
   })
 
+  it('scales a chapter with a form whose style property is shadowed by an input', () => {
+    const form = '<form style="color: red"><input name="style"></form>'
+    expectScales({ body: `${form}<p class="target" style="font-size: 14px">Text</p>` }, 14)
+    expectScales({ body: `<pre>${form}</pre><p class="target" style="font-size: 14px">Text</p>` }, 14)
+  })
+
+  it('is not stalled by a very long number in a font size', () => {
+    const css = `div { font-size: env(a${'1'.repeat(3000)}); } p { font-size: 14px; }`
+    const start = performance.now()
+    openChapter({ css }, 100, 200)
+    expect(performance.now() - start).to.be.lessThan(500)
+  })
+
+  it('logs an error instead of throwing when a chapter cannot be processed', () => {
+    const consoleError = cy.stub(console, 'error')
+    const doc = {
+      get defaultView(): Window {
+        throw new Error('broken chapter')
+      }
+    } as unknown as Document
+    prepareChapterForEreaderSettings({ renderer: { setStyles: () => {} } } as unknown as FoliateViewElement, doc, 'epub')
+    expect(consoleError.callCount).to.equal(1)
+  })
+
   it('scales the font element, and lets book CSS override it', () => {
     const body = '<font size="2" class="target">Text</font>'
     expectScales({ body }, 13)

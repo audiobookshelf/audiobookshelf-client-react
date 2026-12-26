@@ -147,5 +147,11 @@ export function applyEreaderSettingsToView(view: FoliateViewElement, settings: E
 
 /** Prepare a newly loaded chapter for the reader settings. Fixed-layout books have no setStyles and keep their exact sizes. */
 export function prepareChapterForEreaderSettings(view: FoliateViewElement, doc: Document, ebookFormat: string): void {
-  if (view.renderer?.setStyles && supportsReflowableSettings(ebookFormat)) makeFontSizesScalable(doc)
+  if (!view.renderer?.setStyles || !supportsReflowableSettings(ebookFormat)) return
+  try {
+    makeFontSizesScalable(doc)
+  } catch (error) {
+    // The chapter is still readable, so don't let it stop the rest of the reader's setup
+    console.error('Failed to make chapter font sizes scalable', error)
+  }
 }

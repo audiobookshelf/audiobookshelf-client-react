@@ -21,8 +21,9 @@ const KEYWORD_PX: Record<string, number> = {
   'xxx-large': 48
 }
 
-/** Lengths that don't follow the parent's font size. em, % and the like inherit the scale and must not get it twice. */
-const FIXED_LENGTH = /-?\d*\.?\d+(?:px|pt|pc|in|cm|mm|q|rem)\b/gi
+/** Lengths that don't follow the parent's font size. em, % and the like inherit the scale and must not get it twice.
+ * Digits can match in only one way, so a book can't stall the reader with a very long number. */
+const FIXED_LENGTH = /(?<![\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|in|cm|mm|q|rem)\b/gi
 
 function scaledKeyword(keyword: string): string {
   return `calc(${KEYWORD_PX[keyword] / KEYWORD_PX.medium} * var(${DEFAULT_FONT_SIZE_PROPERTY}, 16px) * ${FONT_SCALE})`
@@ -64,6 +65,14 @@ function scaledPx(px: number): string {
   return `calc(${px}px * ${FONT_SCALE})`
 }
 
+/**
+ * Elements outside the HTML, SVG and MathML namespaces have no style object, e.g. Word's <o:p>.
+ * On a form that holds an input named "style", the property returns that input instead.
+ */
+function inlineStyleOf(el: HTMLElement): CSSStyleDeclaration | null {
+  return typeof el.style?.getPropertyValue === 'function' ? el.style : null
+}
+
 function scaleFontSize(style: CSSStyleDeclaration): void {
   const value = style.getPropertyValue('font-size')
   // Skip var(): a length inside it may be part of a custom property's name
@@ -98,7 +107,7 @@ interface BookFontSizes {
   root: number
   body: number
   browserDefault: number
-  monospace: Array<{ el: HTMLElement; size: number }>
+  monospace: Array<{ style: CSSStyleDeclaration; size: number }>
 }
 
 /**
@@ -118,7 +127,8 @@ function measureMonospace(doc: Document, view: Window): BookFontSizes['monospace
   const affected: BookFontSizes['monospace'] = []
   for (const el of Array.from(doc.body.querySelectorAll<HTMLElement>('*'))) {
     const { isMonospace, size } = measure(el)
-    if (el.style && (isMonospace || styles.get(el.parentElement)?.isMonospace)) affected.push({ el, size })
+    const style = inlineStyleOf(el)
+    if (style && (isMonospace || styles.get(el.parentElement)?.isMonospace)) affected.push({ style, size })
   }
   return affected
 }
@@ -161,8 +171,8 @@ export function makeFontSizesScalable(doc: Document): void {
 
   for (const sheet of Array.from(doc.styleSheets)) scaleSheet(sheet)
   for (const el of Array.from(doc.body.querySelectorAll<HTMLElement>('[style]'))) {
-    // Elements outside the HTML, SVG and MathML namespaces have no style object, e.g. Word's <o:p>
-    if (el.style) scaleFontSize(el.style)
+    const style = inlineStyleOf(el)
+    if (style) scaleFontSize(style)
   }
 
   // The root keeps the book's size, so rem margins and widths don't grow with the text.
@@ -171,5 +181,5 @@ export function makeFontSizesScalable(doc: Document): void {
   doc.documentElement.style.setProperty(DEFAULT_FONT_SIZE_PROPERTY, `${browserDefault}px`)
   doc.documentElement.style.setProperty('font-size', `${root}px`, 'important')
   doc.body.style.setProperty('font-size', scaledPx(body), 'important')
-  for (const { el, size } of monospace) el.style.setProperty('font-size', scaledPx(size), 'important')
+  for (const { style, size } of monospace) style.setProperty('font-size', scaledPx(size), 'important')
 }
