@@ -15,25 +15,25 @@ function setReducedMotion(value: 'reduce' | 'no-preference') {
   )
 }
 
-function Names() {
-  return NAMES.map((name) => (
+function Names({ names }: { names: string[] }) {
+  return names.map((name) => (
     <a key={name} href="#" className="me-1">
       {name}
     </a>
   ))
 }
 
-function mountMarquee() {
+function mountMarquee(names = NAMES) {
   cy.mount(
     <div style={{ width: 200, marginInlineStart: 20 }}>
       <div data-cy="marquee" className="relative min-w-0">
         <div className={`${MARQUEE_TRACK_CLASS} w-max whitespace-nowrap`}>
           <span className="inline-block">
-            <Names />
+            <Names names={names} />
           </span>
           <span className={`${MARQUEE_LOOP_GAP_CLASS} hidden whitespace-pre`}>{'\u00A0'.repeat(15)}</span>
           <span className={`${MARQUEE_LOOP_COPY_CLASS} hidden`}>
-            <Names />
+            <Names names={names} />
           </span>
         </div>
       </div>
@@ -61,6 +61,17 @@ function expectStartShown() {
     const segment = $box[0].querySelector(`.${MARQUEE_TRACK_CLASS} > span`)!
     expect(segment.getBoundingClientRect().left).to.be.closeTo($box[0].getBoundingClientRect().left, 1)
   })
+}
+
+function expectLinkInView(index: number) {
+  cy.get(`.${MARQUEE_TRACK_CLASS} > span:first-child a`)
+    .eq(index)
+    .should(($link) => {
+      const link = $link[0].getBoundingClientRect()
+      const box = $link[0].closest('[data-cy="marquee"]')!.getBoundingClientRect()
+      expect(link.left).to.be.at.least(box.left - 1)
+      expect(link.right).to.be.at.most(box.right + 1)
+    })
 }
 
 describe('Marquee styles', () => {
@@ -92,16 +103,23 @@ describe('Marquee styles', () => {
     mountMarquee()
 
     cy.get(`.${MARQUEE_TRACK_CLASS} > span:first-child a`).last().focus()
-    cy.get(`.${MARQUEE_TRACK_CLASS} > span:first-child a`)
-      .last()
-      .should(($link) => {
-        const link = $link[0].getBoundingClientRect()
-        const box = $link[0].closest('[data-cy="marquee"]')!.getBoundingClientRect()
-        expect(link.left).to.be.at.least(box.left - 1)
-        expect(link.right).to.be.at.most(box.right + 1)
-      })
+    expectLinkInView(2)
 
     cy.contains('button', 'Next control').focus()
     expectStartShown()
+
+    // The browser must not bring the old scroll position back, or a click would land on another name.
+    cy.get(`.${MARQUEE_TRACK_CLASS} > span:first-child a`)
+      .first()
+      .then(($link) => $link[0].focus({ preventScroll: true }))
+    expectStartShown()
+  })
+
+  it('brings a partly visible focused link into view with reduced motion', () => {
+    setReducedMotion('reduce')
+    mountMarquee(['Alexandra Montgomery', 'Bart Featherstone'])
+
+    cy.get(`.${MARQUEE_TRACK_CLASS} > span:first-child a`).last().focus()
+    expectLinkInView(1)
   })
 })

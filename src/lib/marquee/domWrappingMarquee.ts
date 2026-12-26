@@ -42,6 +42,15 @@ export class DomWrappingMarquee {
     this.segment = segment
     this.loopCopy = loopCopy
     this.setLoopVisible(false)
+
+    // With reduced motion the line is a scroll box: show the link a keyboard user is on, and go back to the start when focus leaves.
+    container.addEventListener('focusin', ({ target }) => {
+      if (!(target instanceof HTMLElement) || !target.matches(':focus-visible') || getComputedStyle(container).overflowX !== 'hidden') return
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+    container.addEventListener('focusout', ({ relatedTarget }) => {
+      if (!container.contains(relatedTarget as Node | null)) container.scrollLeft = 0
+    })
   }
 
   private setLoopVisible(visible: boolean) {

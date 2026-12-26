@@ -28,9 +28,10 @@
     animation: none;
   }
 
-  /* Without the scroll, a focused link past the edge would stay hidden. A scroll box brings it into view; on blur the line is clipped at its start again. */
-  :global(.marquee--overflow:focus-within) {
+  /* Without the animation, a focused link past the edge would stay hidden. A scroll box lets DomWrappingMarquee bring it into view, clear of the edge fade. */
+  :global(.marquee--overflow) {
     overflow: hidden;
+    scroll-padding-inline: 0.25rem 10%;
   }
 
   :global(.marquee--overflow .marquee-loop-gap),
