@@ -25,7 +25,7 @@ import { withBasePath } from '@/lib/basePath'
 import { addReaderKeydownListener } from '@/lib/ereader/ereaderOpen'
 import { FixedLayoutZoomController, getFixedLayoutPageSize } from '@/lib/ereader/ereaderFixedLayoutZoom'
 import { attachEpubSecurity } from '@/lib/ereader/ereaderSecurity'
-import { applyEreaderSettingsToView, type EreaderSettings } from '@/lib/ereader/ereaderSettings'
+import { applyEreaderSettingsToView, prepareChapterForEreaderSettings, type EreaderSettings } from '@/lib/ereader/ereaderSettings'
 import { normalizeEreaderToc, type EreaderTocItem } from '@/lib/ereader/ereaderToc'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react'
 
@@ -349,6 +349,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
 
         const onLoad = (event: Event) => {
           const { doc, index } = (event as CustomEvent<{ doc: Document; index?: number }>).detail
+          prepareChapterForEreaderSettings(view, doc, ebookFormat)
           if (isComic) {
             currentComicImageUrlRef.current = getComicPageImageUrlFromDoc(doc)
             if (typeof index === 'number') notifyComicPage(index)
@@ -412,6 +413,9 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
           removeEpubSecurity = attachEpubSecurity(view)
         }
 
+        // Foliate keeps the styles and applies them to each chapter it loads, so the first one is laid out at the right size
+        applyEreaderSettingsToView(view, settings, ebookFormat)
+
         const toc = normalizeEreaderToc(view.book?.toc)
         tocRef.current = toc
         onTocReadyRef.current?.(toc)
@@ -431,7 +435,6 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
           await view.init({ showTextStart: true })
         }
 
-        applyEreaderSettingsToView(view, settings, ebookFormat)
         isReadyRef.current = true
       } catch (error) {
         console.error('Failed to initialize foliate reader', error)
