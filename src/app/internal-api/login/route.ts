@@ -3,6 +3,7 @@ import { getServerBaseUrl, serverFetch, setLanguageCookie, setTokenCookies } fro
 import { getTypeSafeTranslations } from '../../../lib/getTypeSafeTranslations'
 import { isSupportedLanguageCode } from '../../../lib/languages'
 import { isUserAdminOrUp } from '../../../lib/userPermissions'
+import { getLoginHeaders } from '@/lib/loginHeaders'
 import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 import { UpdateServerSettingsResponse, UserLoginWithTokensResponse } from '../../../types/api'
 
@@ -60,18 +61,11 @@ export async function POST(request: Request) {
     const { username, password, initServerLanguage } = await request.json()
 
     const audiobookshelfServerUrl = getServerBaseUrl()
-    // Pass through the browser's user agent so the Abs server can store it on the auth session at login.
-    const userAgent = request.headers.get('user-agent')
 
     // Make login request to the Audiobookshelf server
     const loginResponse = await serverFetch(`${audiobookshelfServerUrl}/login`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // Tells the Abs server to return the refresh token
-        'x-return-tokens': 'true',
-        ...(userAgent ? { 'User-Agent': userAgent } : {})
-      },
+      headers: getLoginHeaders(request.headers),
       body: JSON.stringify({ username, password })
     })
 
