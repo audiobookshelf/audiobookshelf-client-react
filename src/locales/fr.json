@@ -245,7 +245,7 @@
   "HeaderStatsLongestItems": "Éléments les plus longs",
   "HeaderStatsMinutesListeningChart": "Minutes d’écoute (7 derniers jours)",
   "HeaderStatsRecentSessions": "Sessions récentes",
-  "HeaderStatsTop10Authors": "Les 10 auteurs les plus écoutés",
+  "HeaderStatsTop10Authors": "Les 10 auteurs les plus populaires",
   "HeaderStatsTop5Genres": "Les 5 genres les plus écoutés",
   "HeaderTableOfContents": "Table des matières",
   "HeaderTools": "Outils",
@@ -1223,6 +1223,7 @@
   "ToastCachePurgeFailed": "Échec de la purge du cache",
   "ToastCachePurgeSuccess": "Cache purgé avec succès",
   "ToastCannotAddParentDirectory": "Vous ne pouvez pas ajouter le dossier parent d’un dossier déjà ajouté",
+  "ToastChapterStartSet": "Début du chapitre défini sur {0}",
   "ToastChaptersHaveErrors": "Les chapitres contiennent des erreurs",
   "ToastChaptersMustHaveTitles": "Chaque chapitre doit avoir un titre",
   "ToastChaptersRemoved": "Chapitres supprimés",
@@ -1355,5 +1356,6 @@
   "TooltipAddChapters": "Ajouter des chapitres",
   "TooltipAddOneSecond": "Ajouter 1 seconde",
   "TooltipCollectionDragHandle": "Faire glisser pour réorganiser",
+  "TooltipStopAndMoveChapterStart": "Arrêter la lecture et déplacer le début du chapitre au temps écoulé",
   "TooltipSubtractOneSecond": "Soustraire 1 seconde"
 }
