@@ -17,6 +17,26 @@ describe('getClientOriginFromHeaders', () => {
     )
   })
 
+  it('builds a valid refresh redirect when a proxy appends the HTTPS header twice', () => {
+    const headers = headersOf({ 'x-forwarded-host': 'abs.example.com:8443', 'x-forwarded-proto': 'https' })
+    headers.append('x-forwarded-proto', 'https')
+
+    const url = new URL('/audiobookshelf/internal-api/refresh', getClientOriginFromHeaders(headers))
+    expect(url.href).to.equal('https://abs.example.com:8443/audiobookshelf/internal-api/refresh')
+  })
+
+  it('preserves HTTP for repeated HTTP values and recognizes HTTPS in a proxy chain', () => {
+    const origin = (proto: string) => getClientOriginFromHeaders(headersOf({ host: 'abs.example.com', 'x-forwarded-proto': proto }))
+
+    expect(origin('http, http')).to.equal('http://abs.example.com')
+    expect(origin('http, HTTPS')).to.equal('https://abs.example.com')
+    expect(origin('https,http')).to.equal('https://abs.example.com')
+  })
+
+  it('falls back to the host default for unsupported protocols', () => {
+    expect(getClientOriginFromHeaders(headersOf({ host: 'localhost:3000', 'x-forwarded-proto': 'ftp' }))).to.equal('http://localhost:3000')
+  })
+
   it('uses http for localhost and https otherwise when no scheme is forwarded', () => {
     expect(getClientOriginFromHeaders(headersOf({ host: 'localhost:3000' }))).to.equal('http://localhost:3000')
     expect(getClientOriginFromHeaders(headersOf({ host: 'abs.example.com' }))).to.equal('https://abs.example.com')
