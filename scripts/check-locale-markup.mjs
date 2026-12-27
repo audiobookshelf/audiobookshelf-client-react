@@ -29,14 +29,6 @@ const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const localesDir = path.join(repoRoot, 'src', 'locales')
 const SOURCE_FILE = 'en-us.json'
 
-/** Broken translations that still have to be fixed in Weblate. Remove each one once it is fixed. */
-const KNOWN_ISSUES = new Set([
-  'ar.json LabelSettingsFindCoversHelp',
-  'ar.json LabelSettingsParseSubtitlesHelp',
-  'be.json MessageShareURLWillBe',
-  'lt.json LabelAddedAt'
-])
-
 const TAG = /<(\/?)([A-Za-z][\w-]*)>/y
 const HTML_ENTITY = /&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);/i
 
@@ -125,22 +117,10 @@ let failures = 0
 let warningCount = 0
 
 function report(file, key, errors, warnings = []) {
-  const id = `${file} ${key}`
-  const known = KNOWN_ISSUES.has(id)
-  if (known && !errors.length) console.warn(`note: ${id} is fixed, remove it from KNOWN_ISSUES`)
-  for (const error of errors) {
-    if (known) {
-      console.warn(`warning: ${id}: ${error} (known issue)`)
-      warningCount++
-    } else {
-      console.error(`error: ${id}: ${error}`)
-      failures++
-    }
-  }
-  for (const warning of warnings) {
-    console.warn(`warning: ${id}: ${warning}`)
-    warningCount++
-  }
+  for (const error of errors) console.error(`error: ${file} ${key}: ${error}`)
+  for (const warning of warnings) console.warn(`warning: ${file} ${key}: ${warning}`)
+  failures += errors.length
+  warningCount += warnings.length
 }
 
 const sourceStrings = readStrings(SOURCE_FILE)
