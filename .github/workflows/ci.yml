@@ -13,6 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Finds PRs that only change translations (not en-us.json), so they can skip the component tests
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      translations_only: ${{ steps.diff.outputs.translations_only }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # The PR's merge commit and its parents
+          fetch-depth: 2
+
+      - name: Check which files changed
+        id: diff
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$files"
+          if [ -n "$files" ] && ! grep -qvE '^src/locales/[^/]+\.json$' <<< "$files" && ! grep -qxF 'src/locales/en-us.json' <<< "$files"; then
+            echo "translations_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   quality:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci') }}
     runs-on: ubuntu-24.04
@@ -47,7 +69,9 @@ jobs:
         run: pnpm check-locales
 
   test:
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci') }}
+    needs: changes
+    # !cancelled() so that the tests still run on pushes, where the changes job is skipped, or if it fails
+    if: ${{ !cancelled() && needs.changes.outputs.translations_only != 'true' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci')) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
