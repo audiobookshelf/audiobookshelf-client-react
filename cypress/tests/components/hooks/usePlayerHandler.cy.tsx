@@ -282,6 +282,27 @@ describe('usePlayerHandler', () => {
       shouldBeAt(2500)
     })
 
+    it('jumps from the position of the other device when that is in another file', () => {
+      cy.then(() => (server.trackDurations = [1800, 1800]))
+      load('book', 100)
+      shouldPlay()
+      pauseByUser()
+      cy.then(() => {
+        server.restart()
+        server.holdStarts = true
+      })
+      otherDeviceMovesTo(3000)
+      shouldHaveStarts(2)
+      cy.then(() => {
+        const { jumpForwardAmount } = handler.state.settings
+        handler.controls.jumpForward()
+        handler.controls.jumpForward()
+        server.releaseStart!()
+        shouldStayPaused()
+        shouldBeAt(3000 + 2 * jumpForwardAmount)
+      })
+    })
+
     it('plays when play is pressed while the session is being re-created', () => {
       load('book', 100)
       shouldPlay()
@@ -352,6 +373,34 @@ describe('usePlayerHandler', () => {
       cy.then(() => handler.controls.pause())
       cy.then(() => server.releaseStart!())
       shouldStayPaused()
+    })
+  })
+
+  describe('replaying a finished transcoded item', () => {
+    it('shows 0:00, not the old start position, while the first segment loads', () => {
+      cy.then(() => (server.trackDurations = [600]))
+      load('book', 100)
+      shouldPlay()
+      pauseByUser()
+      cy.then(() => server.restart())
+      otherDeviceMovesTo(300)
+      shouldHaveStarts(2)
+      shouldBeState(PlayerState.LOADED)
+      audio().should(($audio) => expect($audio[0].currentTime).to.be.closeTo(300, 2))
+      // Moved on the element, as playback itself would, so that the start position stays 300
+      audio().then(($audio) => void ($audio[0].currentTime = 598))
+      cy.then(() => handler.controls.playPause())
+      cy.get('[data-cy="state"]', { timeout: 20000 }).should('have.text', PlayerState.FINISHED)
+
+      cy.intercept('GET', '**/hls/*/output-0.aac', (req) => req.reply({ delay: 3000, headers: { 'content-type': 'audio/aac' }, body: aacSegment() }))
+      cy.then(() => handler.controls.playPause())
+      shouldPlay()
+      cy.wait(500)
+      audio().then(($audio) => {
+        expect($audio[0].currentTime, 'still waiting for the first segment').to.equal(0)
+        expect(handler.controls.getCurrentTime(), 'position').to.equal(0)
+        expect(getPlayerProgress().currentTime, 'time shown in the player').to.equal(0)
+      })
     })
   })
 

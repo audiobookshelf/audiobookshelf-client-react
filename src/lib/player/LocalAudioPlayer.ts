@@ -61,6 +61,8 @@ export class LocalAudioPlayer {
   private startTime = 0
   private trackStartTime = 0
   private isTrackLoading = false
+  // The last load failed before reaching startTime, so the element's own time is meaningless
+  private hasLoadFailed = false
   private playWhenReady = false
 
   // Supported MIME types (detected on init)
@@ -164,7 +166,8 @@ export class LocalAudioPlayer {
       this.startTime = this.currentTrack?.startOffset ?? 0
       this.loadCurrentTrack()
     } else {
-      // Finished all tracks
+      // Finished all tracks. Playing again starts from the beginning.
+      this.startTime = 0
       console.log('[LocalAudioPlayer] Playback finished')
       this.emit('stateChange', PlayerState.FINISHED)
       this.emit('finished', undefined)
@@ -172,6 +175,7 @@ export class LocalAudioPlayer {
   }
 
   private handleError = (event: Event): void => {
+    if (this.isTrackLoading) this.hasLoadFailed = true
     this.isTrackLoading = false
     const error = new Error('Audio playback error')
     console.error('[LocalAudioPlayer] Error:', event)
@@ -245,6 +249,7 @@ export class LocalAudioPlayer {
    */
   private setHlsStream(): void {
     this.isTrackLoading = false
+    this.hasLoadFailed = false
     this.trackStartTime = 0
     this.currentTrackIndex = 0
 
@@ -337,6 +342,7 @@ export class LocalAudioPlayer {
 
     // Calculate time offset within the track
     this.isTrackLoading = true
+    this.hasLoadFailed = false
     this.trackStartTime = Math.max(0, this.startTime - track.startOffset)
     this.player.src = track.relativeContentUrl
 
@@ -422,7 +428,7 @@ export class LocalAudioPlayer {
    * Get current global playback time (across all tracks)
    */
   getCurrentTime(): number {
-    if (this.isTrackLoading) return this.startTime
+    if (this.isTrackLoading || this.hasLoadFailed) return this.startTime
     // hls.js moves the element from 0 to the start position only after the first segment has loaded.
     if (this.isHlsTranscode && this.player?.currentTime === 0) return this.startTime
     const trackOffset = this.currentTrack?.startOffset ?? 0
@@ -486,8 +492,8 @@ export class LocalAudioPlayer {
       } else {
         // Seek within current track
         const offsetTime = Math.max(0, Math.min(boundedTime - currentTrack.startOffset, currentTrack.duration))
-        if (this.isTrackLoading) {
-          // Retarget the pending load to this newer position.
+        if (this.isTrackLoading || this.hasLoadFailed) {
+          // Retarget the pending (or failed) load to this newer position.
           this.startTime = currentTrack.startOffset + offsetTime
           this.trackStartTime = offsetTime
         }
