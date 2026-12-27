@@ -230,6 +230,10 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   // transcode retry, closePlayer). Each one awaits closeSession before touching the refs and player, and
   // must give up if a newer operation started in the meantime.
   const playRequestRef = useRef(0)
+  // Whether the user wants audio to play. A session re-created by a transcode retry starts only if so.
+  const playIntentRef = useRef(false)
+  // Latest seek of a paused player during a transcode retry. It is newer than the time in the session being started.
+  const pausedSeekDuringRetryRef = useRef<number | null>(null)
 
   // Refs for values needed in callbacks (to avoid stale closures)
   const playbackRateRef = useRef(settings.playbackRate)
@@ -268,11 +272,14 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     const player = playerRef.current
     if (!player || !item) return
 
+    const startTime = pausedSeekDuringRetryRef.current ?? session.currentTime
+    pausedSeekDuringRetryRef.current = null
+
     void (async () => {
       if (playerKindRef.current === 'cast') {
         await player.set(item, audioTracks, hlsTranscode, session.currentTime, true)
       } else {
-        player.set(item, audioTracks, hlsTranscode, session.currentTime, true)
+        player.set(item, audioTracks, hlsTranscode, startTime, playIntentRef.current)
       }
     })()
   }, [])
@@ -372,6 +379,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       })
     } finally {
       isRetryingTranscodeRef.current = false
+      pausedSeekDuringRetryRef.current = null
     }
   }
 
@@ -383,6 +391,16 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     (player: PlayerBackend) => {
       player.on('stateChange', (state) => {
         setPlayerState(state)
+
+        // The browser can also start and pause playback. The audio element also pauses
+        // when its audio is replaced or fails, or a track ends, which says nothing about what the user wants.
+        const isAutomaticPause =
+          player instanceof LocalAudioPlayer && (playerStateRef.current === PlayerState.LOADING || player.isBetweenTracks || player.hasFailed)
+        if (state === PlayerState.PLAYING) {
+          playIntentRef.current = true
+        } else if (state === PlayerState.PAUSED && !isAutomaticPause) {
+          playIntentRef.current = false
+        }
 
         if (state === PlayerState.PLAYING) {
           // Start sync interval when playing
@@ -483,6 +501,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       playerKindRef.current = targetKind
       setupPlayerListeners(player)
 
+      // Switching the output always starts playback
+      playIntentRef.current = true
       await startSession(item, player.playableMimeTypes, episodeId ?? undefined, resumeTime, getSessionOptions(targetKind))
     },
     [closeSession, getSessionId, setupPlayerListeners, startSession, stopSyncInterval]
@@ -509,6 +529,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const load = useCallback(
     async (libraryItem: LibraryItem, episodeId?: string | null, startTimeOverride?: number) => {
       const request = ++playRequestRef.current
+      playIntentRef.current = true
+      pausedSeekDuringRetryRef.current = null
 
       // Enter LOADING before closing the previous session so UI does not keep
       // showing PLAYING for the newly selected item while closeSession awaits.
@@ -540,22 +562,25 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
         setupPlayerListeners(playerRef.current)
       }
 
-      // Start session - this will trigger handleSessionReady which starts playback
+      // Start session - this will trigger handleSessionReady which starts playback unless the user paused meanwhile
       await startSession(libraryItem, playerRef.current.playableMimeTypes, episodeId ?? undefined, startTimeOverride, getSessionOptions(targetKind))
     },
     [closeSession, getSessionId, stopSyncInterval, setupPlayerListeners, startSession]
   )
 
   const play = useCallback(() => {
+    playIntentRef.current = true
     playerRef.current?.play()
   }, [])
 
   const pause = useCallback(() => {
+    playIntentRef.current = false
     playerRef.current?.pause()
   }, [])
 
   const playPause = useCallback(() => {
     if (playerStateRef.current === PlayerState.LOADING) return
+    playIntentRef.current = playerStateRef.current !== PlayerState.PLAYING
     playerRef.current?.playPause()
   }, [])
 
@@ -563,6 +588,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     (time: number, shouldSync = true) => {
       if (!playerRef.current) return
       const isPlaying = playerStateRef.current === PlayerState.PLAYING
+      if (isRetryingTranscodeRef.current && !playIntentRef.current) pausedSeekDuringRetryRef.current = time
       void Promise.resolve(playerRef.current.seek(time, isPlaying))
       setPlaybackTime(playerRef.current.getCurrentTime())
       // Update progress if paused
