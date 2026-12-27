@@ -51,6 +51,7 @@
     "undici": "^8.14.0"
   },
   "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.9",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
     "@types/react": "^19.2.18",
