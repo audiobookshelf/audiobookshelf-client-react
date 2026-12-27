@@ -1055,7 +1055,7 @@
   "MessageRestoreBackupConfirmWithDate": "Are you sure you want to restore the backup created on {0}?",
   "MessageRestoreBackupWarning": "Restoring a backup will overwrite the entire database located at /config and cover images in /metadata/items and /metadata/authors.<br></br><br></br>Backups do not modify any files in your library folders. If you have enabled server settings to store cover art and metadata in your library folders then those are not backed up or overwritten.<br></br><br></br>All clients using your server will be automatically refreshed.",
   "MessageScheduleLibraryScanNote": "For most users, it is recommended to leave this feature disabled and keep the folder watcher setting enabled. The folder watcher will automatically detect changes in your library folders. The folder watcher doesn't work for every file system (like NFS) so scheduled library scans can be used instead.",
-  "MessageSearchResultsFor": "Search results for",
+  "MessageSearchResultsForQuery": "Search results for \"{0}\"",
   "MessageSelected": "{0} selected",
   "MessageSeriesMayHaveBeenRemoved": "This series may have been removed.",
   "MessageSeriesNotFound": "Series not found",

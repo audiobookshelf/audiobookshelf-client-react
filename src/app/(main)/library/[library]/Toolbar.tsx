@@ -84,9 +84,7 @@ export default function Toolbar() {
         {showSearchSummary && (
           <>
             <div className="grow" />
-            <p className="text-foreground text-base">
-              {t('MessageSearchResultsFor')} &quot;{searchQuery}&quot;
-            </p>
+            <p className="text-foreground text-base">{t('MessageSearchResultsForQuery', { 0: searchQuery })}</p>
             <div className="grow" />
           </>
         )}

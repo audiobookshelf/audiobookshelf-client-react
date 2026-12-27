@@ -34,8 +34,7 @@ const KNOWN_ISSUES = new Set([
   'ar.json LabelSettingsFindCoversHelp',
   'ar.json LabelSettingsParseSubtitlesHelp',
   'be.json MessageShareURLWillBe',
-  'lt.json LabelAddedAt',
-  'lt.json MessageSearchResultsFor'
+  'lt.json LabelAddedAt'
 ])
 
 const TAG = /<(\/?)([A-Za-z][\w-]*)>/y
