@@ -245,7 +245,7 @@
   "HeaderStatsLongestItems": "Elementele cu cea mai mare durată",
   "HeaderStatsMinutesListeningChart": "Minute ascultate (ultimele 7 zile)",
   "HeaderStatsRecentSessions": "Sesiuni recente",
-  "HeaderStatsTop10Authors": "Top 10 Autori",
+  "HeaderStatsTop10Authors": "Top 10 autori",
   "HeaderStatsTop5Genres": "Top 5 Genuri",
   "HeaderTableOfContents": "Cuprins",
   "HeaderTools": "Unelte",
@@ -1223,6 +1223,7 @@
   "ToastCachePurgeFailed": "Nu s-a putut goli memoria cache",
   "ToastCachePurgeSuccess": "Memoria cache a fost golită",
   "ToastCannotAddParentDirectory": "Nu poți adăuga un dosar părinte al unui dosar deja adăugat",
+  "ToastChapterStartSet": "Începutul capitolului a fost setat la {0}",
   "ToastChaptersHaveErrors": "Capitolele conțin erori",
   "ToastChaptersMustHaveTitles": "Fiecare capitol trebuie să aibă un titlu",
   "ToastChaptersRemoved": "Capitole eliminate",
@@ -1355,5 +1356,6 @@
   "TooltipAddChapters": "Adaugă capitole",
   "TooltipAddOneSecond": "Adaugă 1 secundă",
   "TooltipCollectionDragHandle": "Trage pentru a schimba ordinea",
+  "TooltipStopAndMoveChapterStart": "Oprește redarea și mută începutul capitolului la timpul scurs",
   "TooltipSubtractOneSecond": "Scade 1 secundă"
 }
