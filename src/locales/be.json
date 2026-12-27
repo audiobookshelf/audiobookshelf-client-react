@@ -744,7 +744,7 @@
   "MessageSetChaptersFromTracksDescription": "Задаць раздзелы, выкарыстоўваючы кожны аўдыяфайл у якасці раздзела і назву аўдыяфайла ў якасці загалоўка раздзела",
   "MessageShareExpirationWillBe": "Тэрмін дзеяння будзе <strong>{0}</strong>",
   "MessageShareExpiresIn": "Тэрмін дзеяння заканчваецца праз {0}",
-  "MessageShareURLWillBe": "URL-адрас для абагульвання будзе <strong>{0</strong>",
+  "MessageShareURLWillBe": "URL-адрас для абагульвання будзе <strong>{0}</strong>",
   "MessageStartPlaybackAtTime": "Пачаць прайграванне для \"{0}\" з {1}?",
   "MessageTaskAudioFileNotWritable": "Аўдыяфайл \"{0}\" недаступны для запісу",
   "MessageTaskCanceledByUser": "Задача скасавана карыстальнікам",
