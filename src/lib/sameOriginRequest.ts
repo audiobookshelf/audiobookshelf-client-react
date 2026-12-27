@@ -6,9 +6,17 @@ type HeaderGetter = { get(name: string): string | null }
  * Origin the browser used to reach the client (scheme://host[:port]).
  * The server may use an internal hostname; the browser must be sent to the URL it used.
  */
-export function getClientOriginFromHeaders(headerStore: HeaderGetter): string {
-  const host = headerStore.get('x-forwarded-host') || headerStore.get('host') || 'localhost'
-  const protocol = headerStore.get('x-forwarded-proto') || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
+export function getClientOriginFromHeaders(headerStore: HeaderGetter, fallbackHost = 'localhost'): string {
+  const host = headerStore.get('x-forwarded-host') || headerStore.get('host') || fallbackHost
+  const protocols = headerStore
+    .get('x-forwarded-proto')
+    ?.toLowerCase()
+    .split(',')
+    .map((value) => value.trim())
+  if (protocols?.includes('https')) return `https://${host}`
+  if (protocols?.includes('http')) return `http://${host}`
+
+  const protocol = host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https'
   return `${protocol}://${host}`
 }
 
