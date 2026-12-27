@@ -93,9 +93,7 @@ export default function LibrariesList(props: LibrariesListProps) {
         </div>
       )}
       {hasBookLibrary && (
-        <p className="text-foreground-subdued mt-4 text-xs">
-          **<strong>{t('ButtonMatchBooks')}</strong> {t('MessageMatchBooksDescription')}
-        </p>
+        <p className="text-foreground-subdued mt-4 text-xs">**{t.rich('MessageMatchBooksExplanation', { strong: (chunks) => <strong>{chunks}</strong> })}</p>
       )}
       <ConfirmDialog
         isOpen={showConfirmDialog}

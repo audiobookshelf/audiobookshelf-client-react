@@ -105,7 +105,7 @@ function ReviewCard({ title, canvas, loading, fileName, aspectRatio, variant, on
         await navigator.share(shareData)
       } catch (error) {
         if (error instanceof Error && error.name !== 'AbortError') {
-          showToast(`${t('ToastFailedToShare')}: ${error.message}`, { type: 'error' })
+          showToast(t('ToastFailedToShareWithError', { 0: error.message }), { type: 'error' })
         }
       }
     })
