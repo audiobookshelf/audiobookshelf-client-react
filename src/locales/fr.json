@@ -1055,7 +1055,6 @@
   "MessageRestoreBackupConfirmWithDate": "Voulez-vous vraiment restaurer la sauvegarde créée le {0} ?",
   "MessageRestoreBackupWarning": "La restauration de cette sauvegarde remplacera toute la base de données située dans /config ainsi que les couvertures stockées dans /metadata/items et /metadata/authors.<br></br><br></br>La restauration ne modifiera aucun fichier dans les dossiers de votre bibliothèque. Si le serveur est configuré pour y stocker les couvertures et les métadonnées, celles-ci ne sont pas incluses dans les sauvegardes et ne seront pas écrasées.<br></br><br></br>Tous les clients connectés à votre serveur seront automatiquement actualisés.",
   "MessageScheduleLibraryScanNote": "Dans la plupart des cas, il est recommandé de laisser cette fonctionnalité désactivée et de garder la surveillance des dossiers active. Celle-ci détecte automatiquement les modifications dans les dossiers de la bibliothèque. Si votre système de fichiers ne prend pas en charge cette surveillance, comme c’est le cas de NFS, vous pouvez planifier des analyses de la bibliothèque.",
-  "MessageSearchResultsFor": "Résultats de recherche pour",
   "MessageSelected": "{0} sélectionnés",
   "MessageSeriesMayHaveBeenRemoved": "Cette série a peut-être été supprimée.",
   "MessageSeriesNotFound": "Série introuvable",

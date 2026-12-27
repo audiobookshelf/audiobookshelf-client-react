@@ -740,7 +740,6 @@
   "MessageRemoveFromPlayerQueue": "Remover da lista do reprodutor",
   "MessageRemoveUserWarning": "Tem certeza de que deseja apagar definitivamente o usuário \"{0}\"?",
   "MessageRestoreBackupWarning": "Restaurar um backup sobrescreverá totalmente o banco de dados localizado em /config e as imagens de capa em /metadata/items & /metadata/authors.<br></br><br></br>Backups não alteram quaisquer arquivos nas pastas da sua biblioteca. Se a configuração do servidor de armazenar a arte da capa e os metadados nas pastas da sua biblioteca estiver ativa, esses itens não estão no backup e não serão sobrescritos.<br></br><br></br>Todos os clientes usando o seu servidor serão atualizados automaticamente.",
-  "MessageSearchResultsFor": "Resultado da busca por",
   "MessageSelected": "{0} selecionado(s)",
   "MessageSetChaptersFromTracksDescription": "Definir os capítulos usando cada arquivo de áudio como um capítulo e o nome do arquivo como o título do capítulo",
   "MessageShareExpirationWillBe": "Válido até <strong>{0}</strong>",

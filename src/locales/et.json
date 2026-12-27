@@ -562,7 +562,6 @@
   "MessageRemoveFromPlayerQueue": "Eemalda esitusjärjekorrast",
   "MessageRemoveUserWarning": "Olete kindel, et soovite kasutaja \"{0}\" lõplikult kustutada?",
   "MessageRestoreBackupWarning": "Varukoopia taastamine kirjutab üle kogu /config ja /metadata/items & /metadata/authors kaustas oleva andmebaasi. <br></br><br></br>Varukoopiad ei muuda teie raamatukogukaustades olevaid faile. Kui olete lubanud serveri sätetel salvestada kaane kunsti ja metaandmed teie raamatukogu kaustadesse, siis neid ei varundata ega kirjutata üle.<br></br><br></br>Kõik teie serveri kasutavad kliendid värskendatakse automaatselt.",
-  "MessageSearchResultsFor": "Otsingutulemused märksõnale",
   "MessageSelected": "{0} valitud",
   "MessageSetChaptersFromTracksDescription": "Määrake peatükid, kasutades iga helifaili peatükina ja peatüki pealkirjana helifaili nime",
   "MessageStartPlaybackAtTime": "Alustage \"{0}\" esitamist kell {1}?",

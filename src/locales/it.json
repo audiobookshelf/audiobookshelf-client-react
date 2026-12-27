@@ -824,7 +824,6 @@
   "MessageRemoveFromPlayerQueue": "Rimuovi dalla coda di riproduzione",
   "MessageRemoveUserWarning": "Sei sicuro di voler eliminare definitivamente l'utente \"{0}\"?",
   "MessageRestoreBackupWarning": "Il ripristino di un backup sovrascriverà l'intero database situato in /config e le immagini di copertina in /metadata/items e /metadata/authors.<br></br><br></br>I backup non modificano alcun file nelle cartelle della libreria. Se hai abilitato le impostazioni del server per archiviare copertine e metadati nelle cartelle della libreria, questi non vengono inclusi nel backup né sovrascritti.<br></br><br></br>Tutti i client che utilizzano il tuo server verranno aggiornati automaticamente.",
-  "MessageSearchResultsFor": "cerca risultati per",
   "MessageSelected": "{0} selezionati",
   "MessageSetChaptersFromTracksDescription": "Impostare i capitoli utilizzando ciascun file audio come capitolo e il titolo del capitolo come nome del file audio",
   "MessageShareExpirationWillBe": "Scadrà tra <strong>{0}</strong>",

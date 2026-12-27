@@ -723,7 +723,6 @@
   "MessageRemoveFromPlayerQueue": "إزالة من قائمة انتظار المشغل",
   "MessageRemoveUserWarning": "هل أنت متأكد أنك تريد حذف المستخدم \"{0}\" نهائيًا؟",
   "MessageRestoreBackupWarning": "ستؤدي استعادة النسخ الاحتياطي إلى الكتابة فوق قاعدة البيانات بأكملها الموجودة في /config وصور الأغلفة في /metadata/items و /metadata/authors.<br></br><br></br>لا تعدل النسخ الاحتياطية أي ملفات في مجلدات مكتبتك. إذا قمت بتمكين إعدادات الخادم لتخزين صور الأغلفة والبيانات الوصفية في مجلدات مكتبتك، فلن يتم نسخها احتياطيًا أو الكتابة فوقها.<br></br><br></br>سيتم تحديث جميع العملاء الذين يستخدمون الخادم الخاص بك تلقائيًا.",
-  "MessageSearchResultsFor": "نتائج البحث عن",
   "MessageSelected": "تم تحديد {0}",
   "MessageSetChaptersFromTracksDescription": "تعيين الفصول باستخدام كل ملف صوتي كفصل وعنوان الفصل كاسم الملف الصوتي",
   "MessageShareExpirationWillBe": "سيكون تاريخ الانتهاء <strong>{0}</strong>",

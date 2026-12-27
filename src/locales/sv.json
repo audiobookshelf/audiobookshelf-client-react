@@ -1055,7 +1055,6 @@
   "MessageRestoreBackupConfirmWithDate": "Vill du återställa säkerhetskopian som skapades {0}?",
   "MessageRestoreBackupWarning": "När du återställer en säkerhetskopia skrivs hela databasen i /config och omslagsbilderna i /metadata/items och /metadata/authors över.<br></br><br></br>Säkerhetskopior ändrar inga filer i biblioteksmapparna. Om du har ställt in servern så att omslag och metadata sparas i biblioteksmapparna säkerhetskopieras eller skrivs de inte över.<br></br><br></br>Alla klienter som använder servern uppdateras automatiskt.",
   "MessageScheduleLibraryScanNote": "För de flesta rekommenderas att låta funktionen vara avstängd och i stället aktivera mappbevakning. Mappbevakningen upptäcker automatiskt ändringar i bibliotekets mappar. Den fungerar inte med alla filsystem (till exempel NFS), så schemalagda bibliotekssökningar kan användas i stället.",
-  "MessageSearchResultsFor": "Sökresultat för",
   "MessageSelected": "{0} valda",
   "MessageSeriesMayHaveBeenRemoved": "Serien kan ha tagits bort.",
   "MessageSeriesNotFound": "Serien hittades inte.",

@@ -740,7 +740,6 @@
   "MessageRemoveFromPlayerQueue": "Poista soittimen jonosta",
   "MessageRemoveUserWarning": "Oletko varma, että haluat poistaa käyttäjän \"{0}\" pysyvästi?",
   "MessageRestoreBackupWarning": "Varmuuskopion palauttaminen korvaa koko /config:ssa sijaitsevan tietokannan, ja kansikuvat /metadata/items & /metadata/authors:ssa.<br></br><br></br>Varmuuskopiot eivät muuta kirjastokansioissasi olevia tiedostoja. Jos olet ottanut käyttöön palvelinasetuksissa kansikuvien ja metatietojen tallentamisen kirjaston kansioihin, niitä ei varmuuskopioida tai korvata.<br></br><br></br>Kaikki palvelintasi käyttävät asiakkaat virkistetään automaattisesti.",
-  "MessageSearchResultsFor": "Hakutulokset haulle",
   "MessageSelected": "{0} valittuna",
   "MessageSetChaptersFromTracksDescription": "Aseta luvut käyttämällä kutakin äänitiedostoa lukuna ja luvun otsikkoa äänitiedoston nimenä",
   "MessageShareExpirationWillBe": "Umpeutuminen on <strong>{0}</strong>",

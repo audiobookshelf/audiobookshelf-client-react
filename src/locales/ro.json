@@ -1055,7 +1055,6 @@
   "MessageRestoreBackupConfirmWithDate": "Sigur vrei să restaurezi copia de siguranță creată la {0}?",
   "MessageRestoreBackupWarning": "Restaurarea unei copii de siguranță va suprascrie întreaga bază de date din /config și imaginile de copertă din /metadata/items și /metadata/authors.<br></br><br></br>Restaurarea nu modifică niciun fișier din dosarele bibliotecii. Dacă ai configurat serverul să salveze copertele și metadatele în dosarele bibliotecii, acestea nu vor fi incluse în copiile de siguranță și nici nu vor fi suprascrise.<br></br><br></br>Toate aplicațiile client conectate la server se vor reîmprospăta automat.",
   "MessageScheduleLibraryScanNote": "Pentru majoritatea utilizatorilor, se recomandă ca această funcție să rămână dezactivată, iar monitorizarea dosarelor să rămână activată. Monitorizarea detectează automat modificările din dosarele bibliotecii. Pe sistemele de fișiere care nu permit monitorizarea, cum ar fi NFS, poți folosi în schimb scanări programate ale bibliotecii.",
-  "MessageSearchResultsFor": "Rezultatele căutării pentru",
   "MessageSelected": "Selecție: {0}",
   "MessageSeriesMayHaveBeenRemoved": "Este posibil ca această serie să fi fost eliminată.",
   "MessageSeriesNotFound": "Seria nu a fost găsită",

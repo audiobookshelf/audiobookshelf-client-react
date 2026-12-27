@@ -1055,7 +1055,6 @@
   "MessageRestoreBackupConfirmWithDate": "Sind Sie sicher, dass Sie das am {0} erstellte Backup wiederherstellen möchten?",
   "MessageRestoreBackupWarning": "Bei der Wiederherstellung einer Sicherung wird die gesamte Datenbank unter /config und die Titelbilder in /metadata/items und /metadata/authors überschrieben.<br></br><br></br>Bei der Sicherung werden keine Dateien in deinen Bibliotheksordnern verändert. Wenn du die Servereinstellungen aktiviert hast, um Cover und Metadaten in deinen Bibliotheksordnern zu speichern, werden diese nicht gesichert oder überschrieben.<br></br><br></br>Alle Clients, die Ihren Server nutzen, werden automatisch aktualisiert.",
   "MessageScheduleLibraryScanNote": "Für die meisten Benutzer empfiehlt es sich, diese Funktion deaktiviert zu lassen und stattdessen die Einstellung zur Ordnerüberwachung (Folder Watcher) aktiviert zu halten. Die Ordnerüberwachung erkennt automatisch Änderungen in Ihren Bibliotheksordnern. Da die Ordnerüberwachung nicht mit jedem Dateisystem (wie etwa NFS) funktioniert, können alternativ regelmäßige Bibliotheks-Scans verwendet werden.",
-  "MessageSearchResultsFor": "Suchergebnisse für",
   "MessageSelected": "{0} ausgewählt",
   "MessageSeriesMayHaveBeenRemoved": "Diese Serie wurde möglicherweise entfernt.",
   "MessageSeriesNotFound": "Serien nicht gefunden",
