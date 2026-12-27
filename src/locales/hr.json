@@ -764,7 +764,6 @@
   "MessageRemoveFromPlayerQueue": "Ukloni iz redoslijeda izvođenja",
   "MessageRemoveUserWarning": "Sigurno želite trajno izbrisati korisnika \"{0}\"?",
   "MessageRestoreBackupWarning": "Vraćanjem sigurnosne kopije prepisat ćete cijelu bazu podataka koja se nalazi u /config i slike naslovnice u /metadata/items i /metadata/authors.<br></br><br></br>Sigurnosne kopije ne mijenjaju datoteke koje se nalaze u mapama vaših knjižnica. Ako ste u postavkama poslužitelja uključili mogućnost spremanja naslovnica i meta-podataka u mape knjižnice, te se datoteke neće niti sigurnosno pohraniti niti prepisati. <br></br><br></br>Svi klijenti koji se spajaju na vaš poslužitelj automatski će se osvježiti.",
-  "MessageSearchResultsFor": "Rezultati pretrage za",
   "MessageSelected": "{0} odabrano",
   "MessageSetChaptersFromTracksDescription": "Postavi poglavlja koristeći svaku zvučnu datoteku kao poglavlje, a naslov poglavlja kao ime datoteke",
   "MessageShareExpirationWillBe": "Vrijeme isteka će biti <strong>{0}</strong>",

@@ -736,7 +736,6 @@
   "MessageRemoveFromPlayerQueue": "「次に再生」から削除",
   "MessageRemoveUserWarning": "ユーザー \"{0}\" を完全に削除してもよろしいですか？",
   "MessageRestoreBackupWarning": "バックアップを復元すると、/config にあるデータベース全体と /metadata/items および /metadata/authors のカバー画像が上書きされます。<br></br><br></br>バックアップはライブラリーフォルダー内のファイルを変更しません。カバーアートとメタデータをライブラリーフォルダーに保存するサーバー設定を有効にしている場合、それらはバックアップされず上書きもされません。<br></br><br></br>サーバーを使用しているすべてのクライアントは自動的に更新されます。",
-  "MessageSearchResultsFor": "検索結果:",
   "MessageSelected": "{0}件選択中",
   "MessageSetChaptersFromTracksDescription": "各オーディオファイルをチャプターとして設定し、チャプタータイトルにはファイル名を使用します",
   "MessageShareExpirationWillBe": "有効期限は <strong>{0}</strong> になります",

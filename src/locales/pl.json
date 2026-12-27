@@ -741,7 +741,6 @@
   "MessageRemoveFromPlayerQueue": "Usuń z kolejki odtwarzacza",
   "MessageRemoveUserWarning": "Czy na pewno chcesz trwale usunąć użytkownika \"{0}\"?",
   "MessageRestoreBackupWarning": "Przywrócenie kopii zapasowej spowoduje nadpisanie bazy danych w folderze /config oraz okładek w folderze /metadata/items & /metadata/authors.<br></br><br></br>Kopie zapasowe nie modyfikują żadnego pliku w folderach z plikami audio. Jeśli włączyłeś ustawienia serwera, aby przechowywać okładki i metadane w folderach biblioteki, to nie są one zapisywane w kopii zapasowej lub nadpisywane<br></br><br></br>Wszyscy klienci korzystający z Twojego serwera będą automatycznie odświeżani.",
-  "MessageSearchResultsFor": "Wyniki wyszukiwania dla",
   "MessageSelected": "{0} wybranych",
   "MessageSetChaptersFromTracksDescription": "Ustaw rozdziały, używając każdego pliku audio jako rozdziału, a tytuł rozdziału jako nazwy pliku audio.",
   "MessageShareExpirationWillBe": "Czas udostępniania <strong>{0}</strong>",

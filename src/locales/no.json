@@ -740,7 +740,6 @@
   "MessageRemoveFromPlayerQueue": "fjerne fra avspillingskø",
   "MessageRemoveUserWarning": "Er du sikker på at du vil slette bruker \"{0}\" for godt?",
   "MessageRestoreBackupWarning": "gjenoppretting av sikkerhetskopi vil overskrive hele databasen under /config og omslagsbilde under /metadata/items og /metadata/authors.<br></br><br></br>Sikkerhetskopier endrer ikke noen filer under dine bibliotekmapper. Hvis du har aktivert tjenerinstillingen for å lagre omslagsbilder og metadata i bibliotekmapper så vil ikke de filene bli tatt sikkerhetskopi eller overskrevet.<br></br><br></br>Alle klientene som bruker din tjener vil bli fornyet automatisk.",
-  "MessageSearchResultsFor": "Søk resultat for",
   "MessageSelected": "{0} valgt",
   "MessageSetChaptersFromTracksDescription": "Sett kapitler ved å bruke hver lydfil som kapittel og kapitteltittel som lydfilnavnet",
   "MessageShareExpirationWillBe": "Utløp vil være <strong>{0}</strong>",
