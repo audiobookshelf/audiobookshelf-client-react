@@ -45,23 +45,24 @@ export default function Toolbar() {
 
   const isSeriesDetailPage = Boolean(detailToolbarTitle)
 
-  // Determine item name based on current page and library type
-  let itemName = ''
+  // The count with its item name, based on the current page and library type
+  const count = itemCount ?? 0
+  let countLabel = String(count)
   if (isSeriesPage) {
-    itemName = t('LabelSeries')
+    countLabel = t('LabelXSeries', { count })
   } else if (pathname.endsWith('/collections')) {
-    itemName = t('LabelCollections')
+    countLabel = t('LabelXCollections', { count })
   } else if (pathname.endsWith('/playlists')) {
-    itemName = t('LabelPlaylists')
+    countLabel = t('LabelXPlaylists', { count })
   } else if (pathname.endsWith('/authors')) {
-    itemName = t('LabelAuthors')
+    countLabel = t('LabelXAuthors', { count })
   } else if (isNarratorsPage) {
-    itemName = t('LabelNarrators')
+    countLabel = t('LabelXNarrators', { count })
   } else if (pathname.endsWith('/items') || isIssuesPage || isCollectionDetailPage || isPlaylistDetailPage) {
     if (library?.mediaType === 'podcast') {
-      itemName = isPlaylistDetailPage ? t('LabelEpisodes') : t('LabelPodcasts')
+      countLabel = isPlaylistDetailPage ? t('LabelXEpisodes', { count }) : t('LabelXPodcasts', { count })
     } else if (library?.mediaType === 'book') {
-      itemName = t('LabelBooks')
+      countLabel = t('LabelXBooks', { count })
     }
   }
 
@@ -76,7 +77,6 @@ export default function Toolbar() {
   // Wait for itemCount so the mobile count badge is present before flex filter/sort measure their widths
   const showToolbarExtras = isBookshelfPage && itemCount !== null && !isBookshelfEmpty && !isSeriesDetailPage && !isSearchPage && !isSelectionMode
   const showContextMenu = contextMenuItems.length > 0 && (!isBookshelfEmpty || isSeriesDetailPage) && !isSearchPage && !isSelectionMode
-  const countBadgeLabel = itemName ? `${itemCount} ${itemName}` : String(itemCount)
 
   return (
     <div className="bg-bg box-shadow-toolbar relative z-40 h-10 w-full" cy-id="library-toolbar">
@@ -92,15 +92,13 @@ export default function Toolbar() {
         {showBookshelfSummary && (
           <>
             <p className="text-foreground hidden text-base md:block">
-              <span>
-                {itemCount} {itemName}
-              </span>
+              <span>{countLabel}</span>
               {itemCountSupplement ? <span className="text-foreground-muted">{itemCountSupplement}</span> : null}
             </p>
             <div
               className="bg-foreground/10 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-sm md:hidden"
-              aria-label={countBadgeLabel}
-              title={countBadgeLabel}
+              aria-label={countLabel}
+              title={countLabel}
             >
               {itemCount}
             </div>

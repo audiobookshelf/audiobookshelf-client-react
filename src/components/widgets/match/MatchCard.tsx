@@ -220,9 +220,7 @@ export default function MatchCard({ book, isPodcast = false, currentBookDuration
             {book.author && <p className="text-foreground-muted truncate text-base whitespace-nowrap">{t('LabelByAuthor', { 0: book.author })}</p>}
             {genresText && <p className="text-foreground-subdued text-xs leading-5">{genresText}</p>}
             {'trackCount' in book && book.trackCount !== undefined && (
-              <p className="text-foreground-subdued text-xs leading-5">
-                {book.trackCount} {t('LabelEpisodes')}
-              </p>
+              <p className="text-foreground-subdued text-xs leading-5">{t('LabelXEpisodes', { count: book.trackCount })}</p>
             )}
           </div>
         )}

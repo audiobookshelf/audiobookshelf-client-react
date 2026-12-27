@@ -292,9 +292,7 @@ export default function AddPodcastClient() {
                 )}
                 {genres.length > 0 && <p className="text-foreground-muted text-xs leading-5">{genres.join(', ')}</p>}
                 {podcast.trackCount != null && (
-                  <p className="text-foreground-muted text-xs leading-5">
-                    {podcast.trackCount} {t('HeaderEpisodes')}
-                  </p>
+                  <p className="text-foreground-muted text-xs leading-5">{t('LabelXEpisodes', { count: podcast.trackCount })}</p>
                 )}
               </div>
             </div>
