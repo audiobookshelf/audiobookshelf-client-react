@@ -35,8 +35,8 @@ jobs:
               return
             }
             const { data: access } = await github.rest.repos.getCollaboratorPermissionLevel({ owner, repo, username: author })
-            if (['admin', 'write'].includes(access.permission)) {
-              core.info(`${author} is a maintainer`)
+            if (['admin', 'maintain', 'write', 'triage'].includes(access.role_name)) {
+              core.info(`${author} has the ${access.role_name} role`)
               return
             }
 
@@ -80,7 +80,7 @@ jobs:
               repo,
               issue_number: pr.number,
               body: [
-                `Thank you for the PR! We only review PRs for open issues labeled \`${LABEL}\`. ${reason} It has been closed automatically, but it can be reopened.`,
+                `Thank you for the PR! Beginning in December 2026, we only review PRs for open issues labeled \`${LABEL}\`. ${reason} It has been closed automatically, but it can be reopened.`,
                 '',
                 `1. Find or open an issue for this change, and wait for a maintainer to label it \`${LABEL}\`.`,
                 '2. Add the issue to this PR\'s description, for example `Fixes #1234`, and leave a comment here. A maintainer will reopen the PR.',
