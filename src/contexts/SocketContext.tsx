@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Socket, io } from 'socket.io-client'
 
-interface SocketContextType {
+export interface SocketContextType {
   socket: Socket | null
   isConnected: boolean
   connectionError: string | null
@@ -17,7 +17,7 @@ interface SocketContextType {
   getIsUserOnline: (userId: string) => boolean
 }
 
-const SocketContext = createContext<SocketContextType | undefined>(undefined)
+export const SocketContext = createContext<SocketContextType | undefined>(undefined)
 
 interface SocketInitPayload {
   userId: string

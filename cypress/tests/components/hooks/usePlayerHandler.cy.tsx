@@ -1,24 +1,31 @@
+import { closePlaybackSession, startPlaybackSession, syncPlaybackSession } from '@/app/actions/playbackActions'
+import { SocketContext, type SocketContextType } from '@/contexts/SocketContext'
 import { ToastProvider } from '@/contexts/ToastContext'
-import type { UsePlayerHandlerReturn } from '@/hooks/usePlayerHandler'
+import { usePlayerHandler, type UsePlayerHandlerReturn } from '@/hooks/usePlayerHandler'
 import { getPlayerProgress } from '@/lib/player/playerProgressStore'
 import type { LibraryItem, PlaybackSession, StartSessionPayload } from '@/types/api'
 import { PlayerState, PlayMethod } from '@/types/api'
+import { stubServerAction } from '../../../support/stubServerAction'
 
 /*
  * Runs the real hook and the real LocalAudioPlayer on real (silent) audio.
- * Only the modules that need a Next server or a socket connection are replaced.
+ * Only the server is fake: its actions, its audio files and the socket connection.
  */
-
-type UsePlayerHandler = () => UsePlayerHandlerReturn
-type ModuleFactory = (module: { exports: unknown }) => void
-
-declare const __webpack_modules__: Record<string, ModuleFactory>
 
 const SAMPLE_RATE = 8000
 const WAV_HEADER_BYTES = 44
 const RESPONSE_BYTES = 1024 * 1024
 const HLS_SEGMENT_SECONDS = 10
 const CLOSE_SESSION_MS = 100
+
+const noSocket: SocketContextType = {
+  socket: null,
+  isConnected: false,
+  connectionError: null,
+  usersOnline: [],
+  getOnlineUser: () => undefined,
+  getIsUserOnline: () => false
+}
 
 interface StartCall {
   itemId: string
@@ -76,18 +83,18 @@ function makeSession(itemId: string, payload: StartSessionPayload): PlaybackSess
   } as unknown as PlaybackSession
 }
 
-const fakeActions = {
-  startPlaybackSession: async (itemId: string, payload: StartSessionPayload) => {
+function stubPlaybackActions() {
+  stubServerAction(startPlaybackSession, async (itemId, payload) => {
     server.starts.push({ itemId, payload })
     const session = makeSession(itemId, payload)
     if (server.holdStarts) await new Promise<void>((resolve) => (server.releaseStart = resolve))
     return session
-  },
-  syncPlaybackSession: async (_sessionId: string, data: { currentTime: number }) => {
+  })
+  stubServerAction(syncPlaybackSession, async (_sessionId, data) => {
     server.syncs.push(data.currentTime)
-  },
+  })
   // Takes a moment, like the real one. When playing audio fails, the browser's own pause arrives in the meantime.
-  closePlaybackSession: () => new Promise<void>((resolve) => setTimeout(resolve, CLOSE_SESSION_MS))
+  stubServerAction(closePlaybackSession, () => new Promise<void>((resolve) => setTimeout(resolve, CLOSE_SESSION_MS)))
 }
 
 function wavHeader(dataBytes: number): Uint8Array {
@@ -151,29 +158,11 @@ function interceptAudio() {
 }
 
 describe('usePlayerHandler', () => {
-  let usePlayerHandler: UsePlayerHandler
   let handler: UsePlayerHandlerReturn
-
-  before(() => {
-    const replaceModule = (id: string, exports: unknown) => {
-      expect(__webpack_modules__, 'module to replace').to.have.property(id)
-      __webpack_modules__[id] = (module) => {
-        module.exports = exports
-      }
-    }
-    replaceModule('./src/app/actions/playbackActions.ts', fakeActions)
-    replaceModule('./src/contexts/SocketContext.tsx', { useSocketEvent: () => {} })
-    replaceModule('./src/contexts/ChromecastContext.tsx', {
-      subscribeCastSessionActive: () => () => {}
-    })
-    // Imported only now, so that it picks up the replacements
-    cy.wrap(import(/* webpackMode: "eager" */ '@/hooks/usePlayerHandler')).then((hookModule) => {
-      usePlayerHandler = (hookModule as { usePlayerHandler: UsePlayerHandler }).usePlayerHandler
-    })
-  })
 
   beforeEach(() => {
     server.reset()
+    stubPlaybackActions()
     interceptAudio()
 
     function Probe() {
@@ -181,9 +170,11 @@ describe('usePlayerHandler', () => {
       return <div data-cy="state">{handler.state.playerState}</div>
     }
     cy.mount(
-      <ToastProvider>
-        <Probe />
-      </ToastProvider>
+      <SocketContext.Provider value={noSocket}>
+        <ToastProvider>
+          <Probe />
+        </ToastProvider>
+      </SocketContext.Provider>
     )
     cy.get('[data-cy="state"]').should('have.text', PlayerState.IDLE)
   })

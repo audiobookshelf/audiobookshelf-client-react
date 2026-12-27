@@ -9,6 +9,16 @@ export default defineConfig({
       framework: 'next',
       bundler: 'webpack',
       webpackConfig: {
+        module: {
+          rules: [
+            {
+              test: /actions\.ts$/i,
+              include: path.resolve(__dirname, 'src/app'),
+              enforce: 'pre',
+              use: path.resolve(__dirname, 'cypress/support/serverActionLoader.cjs')
+            }
+          ]
+        },
         resolve: {
           alias: {
             '@': path.resolve(__dirname, 'src')
