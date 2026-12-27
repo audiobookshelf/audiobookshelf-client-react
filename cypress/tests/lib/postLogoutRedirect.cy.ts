@@ -27,6 +27,13 @@ describe('replacePostLogoutRedirectUri', () => {
     }
   })
 
+  it('keeps a redirect URI the admin put in the OpenID logout URL', () => {
+    for (const custom of ['https://portal.example.com', 'https://portal.example.com/login', 'portal']) {
+      const url = `https://idp.example.com/logout?post_logout_redirect_uri=${encodeURIComponent(custom)}&id_token_hint=abc`
+      expect(replacePostLogoutRedirectUri(url, LOGIN_URL)).to.equal(url)
+    }
+  })
+
   it('leaves a value that is not an absolute URL unchanged', () => {
     for (const url of ['/login?post_logout_redirect_uri=x', 'idp.example.com/logout?post_logout_redirect_uri=x', '']) {
       expect(replacePostLogoutRedirectUri(url, LOGIN_URL)).to.equal(url)

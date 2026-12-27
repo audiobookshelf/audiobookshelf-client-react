@@ -1,19 +1,20 @@
 /**
- * Point the `post_logout_redirect_uri` of an end-session URL at `postLogoutRedirectUri`.
+ * Point the `post_logout_redirect_uri` of an end-session URL at `loginUrl`.
  *
  * The server builds that parameter from the request it receives, which is not the public address
- * behind a reverse proxy. A URL without the parameter, or one that is not absolute, is returned as is.
+ * behind a reverse proxy. Only its origin can be wrong, so a value with another path was set by the
+ * admin in the OpenID logout URL and is kept. A URL without the parameter is returned as is.
  */
-export function replacePostLogoutRedirectUri(endSessionUrl: string, postLogoutRedirectUri: string): string {
-  let url: URL
+export function replacePostLogoutRedirectUri(endSessionUrl: string, loginUrl: string): string {
   try {
-    url = new URL(endSessionUrl)
+    const url = new URL(endSessionUrl)
+    const current = url.searchParams.get('post_logout_redirect_uri')
+    if (!current || new URL(current).pathname !== new URL(loginUrl).pathname) return endSessionUrl
+
+    url.searchParams.set('post_logout_redirect_uri', loginUrl)
+    return url.toString()
   } catch {
+    // One of the addresses is not an absolute URL
     return endSessionUrl
   }
-
-  if (!url.searchParams.has('post_logout_redirect_uri')) return endSessionUrl
-
-  url.searchParams.set('post_logout_redirect_uri', postLogoutRedirectUri)
-  return url.toString()
 }
