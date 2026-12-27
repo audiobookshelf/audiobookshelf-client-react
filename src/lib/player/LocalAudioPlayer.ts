@@ -74,6 +74,16 @@ export class LocalAudioPlayer {
     return this.audioTracks[this.currentTrackIndex] ?? null
   }
 
+  /** The element paused because its track ended, and playback goes on with the next track */
+  get isBetweenTracks(): boolean {
+    return this.playWhenReady && !!this.player?.ended && this.currentTrackIndex < this.audioTracks.length - 1
+  }
+
+  /** The audio failed. The browser then also pauses the element if it was playing. */
+  get hasFailed(): boolean {
+    return !!this.player?.error
+  }
+
   /**
    * Initialize the audio element and detect supported MIME types
    */
@@ -413,6 +423,8 @@ export class LocalAudioPlayer {
    */
   getCurrentTime(): number {
     if (this.isTrackLoading) return this.startTime
+    // hls.js moves the element from 0 to the start position only after the first segment has loaded.
+    if (this.isHlsTranscode && this.player?.currentTime === 0) return this.startTime
     const trackOffset = this.currentTrack?.startOffset ?? 0
     return this.player ? trackOffset + this.player.currentTime : 0
   }
@@ -453,6 +465,7 @@ export class LocalAudioPlayer {
 
     if (this.isHlsTranscode) {
       // HLS: just seek within the stream
+      this.startTime = boundedTime
       const offsetTime = boundedTime - (this.currentTrack?.startOffset ?? 0)
       this.player.currentTime = Math.max(0, offsetTime)
     } else {
