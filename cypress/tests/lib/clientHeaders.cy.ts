@@ -1,7 +1,7 @@
 import { getClientHeaders } from '@/lib/clientHeaders'
 
-describe('Playback session headers', () => {
-  it('forwards only the client address chain and user agent to the playback API', () => {
+describe('Client headers', () => {
+  it('forwards only the client address chain and user agent', () => {
     const incoming = new Headers({
       'x-forwarded-for': '2001:db8::1, 192.0.2.2',
       'user-agent': 'Test browser',
@@ -16,7 +16,7 @@ describe('Playback session headers', () => {
     })
   })
 
-  it('does not invent a client IP when the header is missing', () => {
-    expect(getClientHeaders(new Headers())).not.to.have.property('X-Forwarded-For')
+  it('omits headers that are missing from the request', () => {
+    expect(getClientHeaders(new Headers())).to.deep.equal({})
   })
 })
