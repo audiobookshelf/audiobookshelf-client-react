@@ -993,7 +993,6 @@
   "MessageMarkAllEpisodesNotFinished": "Marquer tous les épisodes comme non terminés",
   "MessageMarkAsFinished": "Marquer comme terminé",
   "MessageMarkAsNotFinished": "Marquer comme non terminé",
-  "MessageMatchBooksDescription": "recherchera des correspondances entre les livres de la bibliothèque et ceux du fournisseur sélectionné pour compléter les informations et les couvertures manquantes. Les informations existantes seront conservées.",
   "MessageNoAudioTracks": "Aucune piste audio",
   "MessageNoAuthorsFound": "Aucun auteur trouvé",
   "MessageNoBackups": "Aucune sauvegarde",

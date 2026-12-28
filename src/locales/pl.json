@@ -702,7 +702,6 @@
   "MessageMarkAllEpisodesNotFinished": "Oznacz wszystkie odcinki jako nieukończone",
   "MessageMarkAsFinished": "Oznacz jako ukończone",
   "MessageMarkAsNotFinished": "Oznacz jako nieukończone",
-  "MessageMatchBooksDescription": "spróbuje dopasować książki w bibliotece bez plików audio, korzystając z wybranego dostawcy wyszukiwania i wypełnić puste szczegóły i okładki. Nie nadpisuje informacji.",
   "MessageNoAudioTracks": "Brak ścieżek audio",
   "MessageNoBackups": "Brak kopii zapasowych",
   "MessageNoBookmarks": "Brak zakładek",

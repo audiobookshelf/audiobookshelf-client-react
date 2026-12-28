@@ -701,7 +701,6 @@
   "MessageMarkAllEpisodesNotFinished": "Merkitse kaikki jaksot ei-päättyneiksi",
   "MessageMarkAsFinished": "Merkitse valmiiksi",
   "MessageMarkAsNotFinished": "Merkitse Ei-päättyneiksi",
-  "MessageMatchBooksDescription": "yrittää yhdistää kirjaston kirjoja valitun hakupalvelun kirjaan ja täyttää tyhjät tiedot ja kansikuvan. Ei korvaa yksityiskohtia.",
   "MessageNoAudioTracks": "Ei ääniraitoja",
   "MessageNoBackups": "Ei varmuuskopioita",
   "MessageNoBookmarks": "Ei kirjanmerkkejä",
