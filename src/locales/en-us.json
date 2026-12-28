@@ -1065,6 +1065,7 @@
   "MessageSelected": "{0} selected",
   "MessageSeriesMayHaveBeenRemoved": "This series may have been removed.",
   "MessageSeriesNotFound": "Series not found",
+  "MessageSeriesSequenceCannotContainSpaces": "Series sequence cannot contain spaces",
   "MessageSetChaptersFromTracksDescription": "Set chapters using each audio file as a chapter and chapter title as the audio file name",
   "MessageShareExpirationWillBe": "Expiration will be <strong>{0}</strong>",
   "MessageShareExpiresIn": "Expires in {0}",
