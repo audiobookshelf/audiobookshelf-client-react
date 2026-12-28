@@ -32,7 +32,7 @@ function MetadataFilterCard({ name, count, filterKey, icon }: MetadataFilterCard
       return t('LabelXBooks', { count })
     }
     if (library.mediaType === 'podcast') {
-      return `${count} Podcast${count === 1 ? '' : 's'}`
+      return t('LabelXPodcasts', { count })
     }
     return t('LabelXBooks', { count })
   }, [count, filterKey, library.mediaType, t])

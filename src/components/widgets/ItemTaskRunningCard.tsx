@@ -66,7 +66,7 @@ export default function ItemTaskRunningCard({ task }: ItemTaskRunningCardProps) 
   const isSuccess = isFinished && !isFailed
 
   const title = useMemo(() => {
-    return getTaskString(t, task.titleKey, task.titleSubs, task.title, 'No Title')
+    return getTaskString(t, task.titleKey, task.titleSubs, task.title, t('LabelNoTitle'))
   }, [t, task.title, task.titleKey, task.titleSubs])
 
   const description = useMemo(() => {

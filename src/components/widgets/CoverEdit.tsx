@@ -156,7 +156,7 @@ export default function CoverEdit({ libraryItem }: CoverEditProps) {
         showToast(t('ToastItemCoverUpdateSuccess'), { type: 'success' })
       } catch (error) {
         console.error('Error removing cover:', error)
-        showToast(error instanceof Error ? error.message : 'Failed to remove cover', { type: 'error' })
+        showToast(error instanceof Error ? error.message : t('ErrorRemoveCover'), { type: 'error' })
       }
     })
   }
@@ -214,7 +214,7 @@ export default function CoverEdit({ libraryItem }: CoverEditProps) {
     })
   }
 
-  const localCoverImageCount = `${localCovers.length} local ${localCovers.length === 1 ? 'image' : 'images'}`
+  const localCoverImageCount = t('LabelLocalImages', { count: localCovers.length })
 
   const handleCoverClick = (cover: string) => {
     setSelectedCoverForPreview(cover)

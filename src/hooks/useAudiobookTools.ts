@@ -65,7 +65,7 @@ export function useAudiobookTools({ initialLibraryItem }: UseAudiobookToolsOptio
 
   const isTaskFinished = !!task?.isFinished
   const taskFailed = isTaskFinished && !!task?.isFailed
-  const taskError = taskFailed ? task?.error || 'Unknown Error' : null
+  const taskError = taskFailed ? task?.error || t('ErrorUnknown') : null
   const progress = getTaskProgress(libraryItemId) || '0%'
   const audioFilesEncoding = getAudioFilesEncoding(libraryItemId) || {}
   const audioFilesFinished = getAudioFilesFinished(libraryItemId) || {}
@@ -164,12 +164,12 @@ export function useAudiobookTools({ initialLibraryItem }: UseAudiobookToolsOptio
         setProcessing(true)
         await encodeM4bAction(libraryItemId, encodingOptions)
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : 'Unknown Error'
+        const errorMsg = error instanceof Error ? error.message : t('ErrorUnknown')
         showToast(errorMsg, { type: 'error' })
         setProcessing(false)
       }
     })
-  }, [encodingOptions, libraryItemId, showToast])
+  }, [encodingOptions, libraryItemId, showToast, t])
 
   const handleCancelEncodeClick = useCallback(() => {
     setIsCancelingEncode(true)
