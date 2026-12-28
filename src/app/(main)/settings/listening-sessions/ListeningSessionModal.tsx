@@ -39,10 +39,10 @@ export default function ListeningSessionModal({ isOpen, session, onClose, onSess
   const playMethodName = useMemo(() => {
     if (!currentSession) return t('LabelUnknown')
 
-    if (currentSession.playMethod === PlayMethod.DIRECT_PLAY) return 'Direct Play'
-    if (currentSession.playMethod === PlayMethod.TRANSCODE) return 'Transcode'
-    if (currentSession.playMethod === PlayMethod.DIRECT_STREAM) return 'Direct Stream'
-    if (currentSession.playMethod === PlayMethod.LOCAL) return 'Local'
+    if (currentSession.playMethod === PlayMethod.DIRECT_PLAY) return t('LabelDirectPlay')
+    if (currentSession.playMethod === PlayMethod.TRANSCODE) return t('LabelTranscode')
+    if (currentSession.playMethod === PlayMethod.DIRECT_STREAM) return t('LabelDirectStream')
+    if (currentSession.playMethod === PlayMethod.LOCAL) return t('LabelLocal')
 
     return t('LabelUnknown')
   }, [currentSession, t])

@@ -63,7 +63,7 @@ export default function UsersTable({ users, dateFormat, timeFormat, onEditUser }
     if (!deviceInfo) return ''
     if (deviceInfo.manufacturer && deviceInfo.model) return `${deviceInfo.manufacturer} ${deviceInfo.model}`
 
-    return `${deviceInfo.osName || 'Unknown'} ${deviceInfo.osVersion || ''} ${deviceInfo.browserName || ''}`
+    return [deviceInfo.osName || t('LabelUnknown'), deviceInfo.osVersion, deviceInfo.browserName].filter(Boolean).join(' ')
   }
 
   const columns: DataTableColumn<User>[] = [
