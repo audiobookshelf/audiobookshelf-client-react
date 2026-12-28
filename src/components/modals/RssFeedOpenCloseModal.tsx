@@ -94,7 +94,7 @@ export default function RssFeedOpenCloseModal({ isOpen, onClose, entity, viewMod
     } catch (error: unknown) {
       console.error('Failed to open RSS feed', error)
       const msg = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : null
-      showToast(msg || 'Failed to open RSS feed', { type: 'error' })
+      showToast(msg || t('ErrorOpenRssFeed'), { type: 'error' })
     } finally {
       setProcessing(false)
     }
@@ -138,7 +138,7 @@ export default function RssFeedOpenCloseModal({ isOpen, onClose, entity, viewMod
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-col sm:flex-row sm:items-center">
                     <span className="text-foreground-subdued w-48 shrink-0 text-xs uppercase">{t('LabelPreventIndexingShort')}</span>
-                    <span className="text-foreground">{meta.preventIndexing ? 'Yes' : 'No'}</span>
+                    <span className="text-foreground">{meta.preventIndexing ? t('ButtonYes') : t('ButtonNo')}</span>
                   </div>
                   {hasOwnerName && (
                     <div className="flex flex-col sm:flex-row sm:items-center">
