@@ -34,7 +34,7 @@ export default function PlayerTrackBar({
 }: PlayerTrackBarProps) {
   const t = useTypeSafeTranslations()
   const { isPlayerFullscreen, isLandscapeCompact } = usePlayerShellLayout()
-  const { duration, settings, chapters, playerState, transcodePercentReady, isHlsTranscode } = playerHandler.state
+  const { duration, settings, chapters, playerState, isBuffering, transcodePercentReady, isHlsTranscode } = playerHandler.state
   const { seek } = playerHandler.controls
   const { playbackRate, useChapterTrack } = settings
   const { currentTime, bufferedTime } = usePlayerProgress()
@@ -78,7 +78,7 @@ export default function PlayerTrackBar({
         <PlayerTrackSlider
           dual={dual}
           sliderLabel={sliderLabel}
-          isLoading={isLoading}
+          isLoading={isLoading || isBuffering}
           isHlsTranscode={isHlsTranscode}
           duration={duration}
           chapters={chapters}
