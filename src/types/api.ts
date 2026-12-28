@@ -106,6 +106,10 @@ export interface ServerSettings {
   // Bookshelf Display
   homeBookshelfView: BookshelfView
   bookshelfView: BookshelfView
+  /** Default for the per-user "Collapse Series" library toggle */
+  collapseSeriesByDefault: boolean
+  /** Default for the per-user "Show Subtitles" library toggle */
+  showSubtitlesByDefault: boolean
 
   // Podcasts
   podcastEpisodeSchedule: string // Cron expression

@@ -301,6 +301,18 @@ export default function GeneralSettingsClient() {
             tooltip={t('LabelSettingsBookshelfViewHelp')}
           />
           <SettingsToggleSwitch
+            label={t('LabelSettingsCollapseSeriesByDefault')}
+            value={serverSettings?.collapseSeriesByDefault}
+            onChange={(value) => handleSettingChanged('collapseSeriesByDefault', value)}
+            tooltip={t('LabelSettingsCollapseSeriesByDefaultHelp')}
+          />
+          <SettingsToggleSwitch
+            label={t('LabelSettingsShowSubtitlesByDefault')}
+            value={serverSettings?.showSubtitlesByDefault}
+            onChange={(value) => handleSettingChanged('showSubtitlesByDefault', value)}
+            tooltip={t('LabelSettingsShowSubtitlesByDefaultHelp')}
+          />
+          <SettingsToggleSwitch
             label={t('LabelSettingsSortingIgnorePrefixes')}
             value={serverSettings?.sortingIgnorePrefix}
             onChange={(value) => handleSettingChanged('sortingIgnorePrefix', value)}

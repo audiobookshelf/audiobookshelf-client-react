@@ -160,8 +160,15 @@ export function LibraryProvider({ children, library }: { children: React.ReactNo
         }
       }
 
+      // Server admin defaults apply only when the user has not set the toggle yet
+      const serverDefaults: Partial<GlobalSettings> = {
+        collapseSeries: !!serverSettings?.collapseSeriesByDefault,
+        showSubtitles: !!serverSettings?.showSubtitlesByDefault
+      }
+
       const merged: LibrarySettings = {
         ...DEFAULT_SETTINGS,
+        ...serverDefaults,
         ...globalParsed,
         ...perLibraryParsed
       }
@@ -180,7 +187,7 @@ export function LibraryProvider({ children, library }: { children: React.ReactNo
     } finally {
       setIsSettingsLoaded(true)
     }
-  }, [library.id, library.mediaType])
+  }, [library.id, library.mediaType, serverSettings?.collapseSeriesByDefault, serverSettings?.showSubtitlesByDefault])
 
   const updateSetting = useCallback(
     (key: LibrarySettingKey, value: LibrarySettings[LibrarySettingKey]) => {
