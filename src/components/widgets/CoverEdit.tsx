@@ -14,6 +14,7 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useCoverSearch } from '@/hooks/useCoverSearch'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { UploadError } from '@/lib/uploadErrors'
 import { uploadCoverFile } from '@/lib/coverUpload'
 import { getLibraryFileUrl, getLibraryItemCoverUrl, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { mergeClasses } from '@/lib/merge-classes'
@@ -134,7 +135,7 @@ export default function CoverEdit({ libraryItem }: CoverEditProps) {
         showToast(t('ToastItemCoverUpdateSuccess'), { type: 'success' })
       } catch (error) {
         console.error('Upload error:', error)
-        showToast(error instanceof Error ? error.message : t('ToastUnknownError'), { type: 'error' })
+        showToast(error instanceof UploadError ? error.displayMessage(t) : error instanceof Error ? error.message : t('ToastUnknownError'), { type: 'error' })
       }
     })
 

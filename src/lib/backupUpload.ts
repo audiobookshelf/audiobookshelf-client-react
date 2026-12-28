@@ -1,5 +1,5 @@
 import { withBasePath } from '@/lib/basePath'
-import { parseUploadErrorMessage } from '@/lib/uploadErrors'
+import { UploadError, uploadResponseError } from '@/lib/uploadErrors'
 import type { UploadProgressInfo } from '@/types/upload'
 
 /**
@@ -35,13 +35,12 @@ export async function uploadBackupArchive(file: File, onProgress?: (progress: Up
         }
         resolve()
       } else {
-        const msg = parseUploadErrorMessage(xhr.status, xhr.responseText || '')
-        reject(new Error(msg))
+        reject(uploadResponseError(xhr.status, xhr.responseText || ''))
       }
     }
 
     xhr.onerror = () => {
-      reject(new Error('Upload failed due to network error'))
+      reject(new UploadError())
     }
 
     xhr.send(form)

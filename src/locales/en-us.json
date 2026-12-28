@@ -173,6 +173,8 @@
   "ErrorUploadFetchMetadataAPI": "Error fetching metadata",
   "ErrorUploadFetchMetadataNoResults": "Could not fetch metadata - try updating title and/or author",
   "ErrorUploadLacksTitle": "Must have a title",
+  "ErrorUploadNetwork": "Upload failed due to network error",
+  "ErrorUploadStatus": "Upload failed with status {status}",
   "HeaderAccount": "Account",
   "HeaderAddCustomMetadataProvider": "Add Custom Metadata Provider",
   "HeaderAdvanced": "Advanced",

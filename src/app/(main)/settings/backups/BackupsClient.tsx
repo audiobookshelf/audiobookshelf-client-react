@@ -14,6 +14,7 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { ApiError } from '@/lib/apiErrors'
+import { UploadError } from '@/lib/uploadErrors'
 import { uploadBackupArchive } from '@/lib/backupUpload'
 import { withBasePath } from '@/lib/basePath'
 import { formatJsDatetime } from '@/lib/datefns'
@@ -138,7 +139,8 @@ export default function BackupsClient({ backupResponse, appliedBackupToast = fal
         router.refresh()
       } catch (error) {
         console.error('Failed to upload backup', error)
-        const message = error instanceof Error && error.message.trim() ? error.message : t('ToastBackupUploadFailed')
+        const message =
+          error instanceof UploadError ? error.displayMessage(t) : error instanceof Error && error.message.trim() ? error.message : t('ToastBackupUploadFailed')
         showToast(message, { type: 'error' })
       } finally {
         setIsUploadingBackup(false)
