@@ -1,5 +1,6 @@
 'use client'
 
+import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import IconBtn from '@/components/ui/IconBtn'
 import { TooltipCore } from '@/components/ui/Tooltip'
 import { usePrimaryInputCanHover } from '@/hooks/useMediaQuery'
@@ -17,6 +18,7 @@ const iconClassMap: Record<'sm' | 'lg', string> = {
 }
 
 export default function HelpTooltipIcon({ text, size = 'lg', ariaLabel }: HelpTooltipIconProps) {
+  const t = useTypeSafeTranslations()
   const primaryInputCanHover = usePrimaryInputCanHover()
   const openOnClick = !primaryInputCanHover
   const resolvedAriaLabel = ariaLabel ?? (typeof text === 'string' ? text : undefined)
@@ -35,7 +37,7 @@ export default function HelpTooltipIcon({ text, size = 'lg', ariaLabel }: HelpTo
       <IconBtn
         borderless
         size="custom"
-        ariaLabel={resolvedAriaLabel ?? 'Help'}
+        ariaLabel={resolvedAriaLabel ?? t('LabelHelp')}
         iconClass={iconClassMap[size]}
         className={mergeClasses('h-auto min-h-0 w-auto shadow-none', openOnClick ? 'cursor-pointer' : 'cursor-default')}
       >

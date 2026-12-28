@@ -1,5 +1,6 @@
 'use client'
 
+import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { isValidIcon } from '@/lib/absicons'
 import { mergeClasses } from '@/lib/merge-classes'
 
@@ -26,6 +27,7 @@ export default function LibraryIcon({
   ariaLabel,
   decorative = true
 }: LibraryIconProps) {
+  const t = useTypeSafeTranslations()
   const sizeClasses = size === 6 ? 'h-6 w-6 min-w-6' : 'h-5 w-5 min-w-5'
   const classList = mergeClasses('flex items-center justify-center', sizeClasses, fontSize, className)
 
@@ -37,7 +39,7 @@ export default function LibraryIcon({
     if (decorative) return ''
     // Convert icon name to readable text
     const readableName = iconToUse.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
-    return `${readableName} icon`
+    return t('AriaIcon', { name: readableName })
   })()
 
   return (

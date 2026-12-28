@@ -128,7 +128,7 @@ export default function DailyListeningChart({ daysListening }: DailyListeningCha
 
             {pointCentersSvg.map((c, i) => {
               const minutes = series[i]?.minutes ?? 0
-              const label = `${series[i]?.weekdayAbbr ?? ''} ${minutes} minutes`
+              const label = t('AriaListeningMinutes', { day: series[i]?.weekdayAbbr ?? '', count: minutes })
               return (
                 <g
                   key={series[i]?.dateKey ?? i}

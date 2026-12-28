@@ -1,4 +1,5 @@
 {
+  "AriaIcon": "{name} icon",
   "AriaLabelAccountMenu": "Account Menu",
   "AriaLabelChapterProgress": "Chapter progress",
   "AriaLabelDecreasePlaybackRate": "Decrease playback rate",
@@ -12,6 +13,9 @@
   "AriaLabelPlaybackRateWithValue": "Playback Rate: {0}x",
   "AriaLabelSearchResults": "Search results",
   "AriaLabelTextFormattingToolbar": "Text formatting toolbar",
+  "AriaListeningMinutes": "{day} {count, plural, one {# minute} other {# minutes}}",
+  "AriaSelect": "Select {name}",
+  "AriaSubmenu": "{name} submenu",
   "ButtonAdd": "Add",
   "ButtonAddApiKey": "Add API Key",
   "ButtonAddChapters": "Add Chapters",
@@ -486,6 +490,7 @@
   "LabelGroupClaim": "Group Claim",
   "LabelHasEbook": "Has ebook",
   "LabelHasSupplementaryEbook": "Has supplementary ebook",
+  "LabelHelp": "Help",
   "LabelHideSubtitles": "Hide Subtitles",
   "LabelHighestPriority": "Highest priority",
   "LabelHost": "Host",
