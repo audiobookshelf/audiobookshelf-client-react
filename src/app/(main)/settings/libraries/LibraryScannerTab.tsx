@@ -10,19 +10,21 @@ import { LibrarySettings } from '@/types/api'
 import { useMemo, useState } from 'react'
 import MoreInfoIcon from '@/components/ui/MoreInfoIcon'
 
+import type { TranslationKey } from '@/types/translations'
+
 interface MetadataSource {
   id: string
-  name: string
+  nameKey: TranslationKey
   include: boolean
 }
 
 const defaultMetadataSources: MetadataSource[] = [
-  { id: 'folderStructure', name: 'Folder structure', include: true },
-  { id: 'audioMetatags', name: 'Audio file meta tags OR ebook metadata', include: true },
-  { id: 'nfoFile', name: 'NFO file', include: true },
-  { id: 'txtFiles', name: 'desc.txt & reader.txt files', include: true },
-  { id: 'opfFile', name: 'OPF file', include: true },
-  { id: 'absMetadata', name: 'Audiobookshelf metadata file', include: true }
+  { id: 'folderStructure', nameKey: 'LabelMetadataFolderStructure', include: true },
+  { id: 'audioMetatags', nameKey: 'LabelMetadataAudioMetatags', include: true },
+  { id: 'nfoFile', nameKey: 'LabelMetadataNfoFile', include: true },
+  { id: 'txtFiles', nameKey: 'LabelMetadataTxtFiles', include: true },
+  { id: 'opfFile', nameKey: 'LabelMetadataOpfFile', include: true },
+  { id: 'absMetadata', nameKey: 'LabelMetadataAbsMetadata', include: true }
 ]
 
 const defaultMetadataSourceMap = Object.fromEntries(defaultMetadataSources.map((s) => [s.id, s]))
@@ -120,7 +122,7 @@ export default function LibraryScannerTab({ settings, onSettingsChange }: Librar
       </div>
       <div className="w-8 min-w-8 py-1 text-center">{source.include ? getSourcePriority(source.id) : ''}</div>
       <div className="inline-flex grow items-center justify-between px-2 py-3 text-sm sm:px-4 sm:text-base">
-        {source.name}
+        {t(source.nameKey)}
         {source.include && (index === firstActiveIndex || index === lastActiveIndex) && (
           <span className="text-foreground-subdued hidden px-2 text-xs font-semibold italic sm:inline-block">
             {index === firstActiveIndex ? t('LabelHighestPriority') : t('LabelLowestPriority')}

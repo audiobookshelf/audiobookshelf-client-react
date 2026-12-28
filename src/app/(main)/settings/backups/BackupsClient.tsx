@@ -31,7 +31,6 @@ import BackupScheduleModal from './BackupScheduleModal'
 import RestoreBackupModal from './RestoreBackupModal'
 
 /** Rare legacy backups message pre version 2 */
-const LEGACY_BACKUP_UNSUPPORTED_HINT = 'This backup was created with an old version of Audiobookshelf that is no longer supported'
 
 interface BackupsClientProps {
   backupResponse: GetBackupsResponse
@@ -423,8 +422,8 @@ function BackupsTable({ backups, dateFormat, timeFormat, onRestore, onDownload, 
                 </IconBtn>
               </>
             ) : (
-              <Tooltip text={LEGACY_BACKUP_UNSUPPORTED_HINT} position="bottom" maxWidth={320}>
-                <span className="material-symbols text-error text-2xl" role="img" aria-label={LEGACY_BACKUP_UNSUPPORTED_HINT}>
+              <Tooltip text={t('MessageLegacyBackupUnsupported')} position="bottom" maxWidth={320}>
+                <span className="material-symbols text-error text-2xl" role="img" aria-label={t('MessageLegacyBackupUnsupported')}>
                   error_outline
                 </span>
               </Tooltip>
