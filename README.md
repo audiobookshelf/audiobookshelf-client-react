@@ -53,3 +53,4 @@ Translations are managed in [Weblate](https://hosted.weblate.org/projects/audiob
 - Keys must stay sorted. `pnpm check-locales` checks this (it also runs in CI), and `pnpm format` fixes it.
 - A string with tags, like `<strong>do not</strong>`, can't contain `&` (write "and"), or Weblate stops checking that its translations keep the tags. `pnpm check-locales` checks this too.
 - Don't change the placeholders or tags of an existing English string, or its translations can break. Use a new key instead. `pnpm check-locales` compares every translation with the English string.
+
