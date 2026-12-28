@@ -649,7 +649,6 @@
   "MessageMarkAllEpisodesNotFinished": "Marca tots els episodis com a inacabats",
   "MessageMarkAsFinished": "Marcar com acabat",
   "MessageMarkAsNotFinished": "Marcar com no acabat",
-  "MessageMatchBooksDescription": "S'intentarà fer coincidir els llibres de la biblioteca amb un llibre del proveïdor de cerca seleccionat, i s'ompliran els detalls buits i la portada. No sobreescriu els detalls.",
   "MessageNoAudioTracks": "Sense pistes d'àudio",
   "MessageNoBackups": "Sense còpies de seguretat",
   "MessageNoBookmarks": "Sense marcadors",

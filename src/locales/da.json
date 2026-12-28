@@ -701,7 +701,6 @@
   "MessageMarkAllEpisodesNotFinished": "Markér alle episoder som ikke afsluttet",
   "MessageMarkAsFinished": "Markér som afsluttet",
   "MessageMarkAsNotFinished": "Markér som ikke afsluttet",
-  "MessageMatchBooksDescription": "vil forsøge at matche bøger i biblioteket med en bog fra den valgte søgeudbyder og udfylde tomme detaljer og omslag. Overskriver ikke detaljer.",
   "MessageNoAudioTracks": "Ingen lydspor",
   "MessageNoBackups": "Ingen sikkerhedskopier",
   "MessageNoBookmarks": "Ingen bogmærker",

@@ -993,7 +993,6 @@
   "MessageMarkAllEpisodesNotFinished": "Markera alla avsnitt som inte avslutade",
   "MessageMarkAsFinished": "Markera som avslutad",
   "MessageMarkAsNotFinished": "Markera som inte avslutad",
-  "MessageMatchBooksDescription": "försöker matcha böckerna i biblioteket mot den valda källan och fyller i uppgifter och omslag som saknas. Befintliga uppgifter ersätts inte.",
   "MessageNoAudioTracks": "Inga ljudfiler har hittats",
   "MessageNoAuthorsFound": "Inga författare hittades.",
   "MessageNoBackups": "Inga säkerhetskopior",

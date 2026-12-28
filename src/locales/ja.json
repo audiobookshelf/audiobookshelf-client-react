@@ -697,7 +697,6 @@
   "MessageMarkAllEpisodesNotFinished": "すべてのエピソードを未完了にする",
   "MessageMarkAsFinished": "完了済みにする",
   "MessageMarkAsNotFinished": "未完了にする",
-  "MessageMatchBooksDescription": "ライブラリー内の本を選択した検索プロバイダーの本と照合し、空の詳細とカバーアートを補完しようとします。既存の詳細は上書きしません。",
   "MessageNoAudioTracks": "オーディオトラックなし",
   "MessageNoBackups": "バックアップなし",
   "MessageNoBookmarks": "ブックマークなし",

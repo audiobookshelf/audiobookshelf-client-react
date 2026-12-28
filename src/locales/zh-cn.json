@@ -993,7 +993,6 @@
   "MessageMarkAllEpisodesNotFinished": "标记所有剧集为未完成",
   "MessageMarkAsFinished": "标记为已完成",
   "MessageMarkAsNotFinished": "标记为未完成",
-  "MessageMatchBooksDescription": "尝试将媒体库中的图书与所选搜索提供商的图书进行匹配，并填写空白的详细信息和封面。不覆盖详细信息。",
   "MessageNoAudioTracks": "没有音轨",
   "MessageNoAuthorsFound": "未找到作者",
   "MessageNoBackups": "没有备份",

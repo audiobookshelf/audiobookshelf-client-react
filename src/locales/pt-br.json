@@ -701,7 +701,6 @@
   "MessageMarkAllEpisodesNotFinished": "Marcar todos os episódios como não concluídos",
   "MessageMarkAsFinished": "Marcar como Concluído",
   "MessageMarkAsNotFinished": "Marcar como Não Concluído",
-  "MessageMatchBooksDescription": "tentará consultar os livros da biblioteca no fornecedor de busca selecionado e preencher os detalhes ausentes e a capa. Não sobrescreve os detalhes.",
   "MessageNoAudioTracks": "Sem trilhas de áudio",
   "MessageNoBackups": "Sem Backups",
   "MessageNoBookmarks": "Sem Marcadores",

@@ -697,7 +697,6 @@
   "MessageMarkAllEpisodesNotFinished": "Позначити всі епізоди незавершеними",
   "MessageMarkAsFinished": "Позначити як завершене",
   "MessageMarkAsNotFinished": "Позначити як незавершене",
-  "MessageMatchBooksDescription": "Спробує знайти книги у бібліотеці у вибраному джерелі пошуку та заповнити порожні подробиці й обкладинку. Не перезаписує подробиці.",
   "MessageNoAudioTracks": "Аудіодоріжки відсутні",
   "MessageNoBackups": "Резервні копії відсутні",
   "MessageNoBookmarks": "Немає закладок",

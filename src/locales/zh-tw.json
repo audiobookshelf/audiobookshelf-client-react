@@ -563,7 +563,6 @@
   "MessageMarkAllEpisodesNotFinished": "標記所有劇集為未完成",
   "MessageMarkAsFinished": "標記為已聽完",
   "MessageMarkAsNotFinished": "標記為未聽完",
-  "MessageMatchBooksDescription": "嘗試將媒體庫中的圖書與所選搜尋提供商的圖書進行匹配, 並填寫空白的詳細信息和封面. 不覆蓋詳細信息.",
   "MessageNoAudioTracks": "沒有音軌",
   "MessageNoBackups": "沒有備份",
   "MessageNoBookmarks": "沒有書籤",

@@ -710,7 +710,6 @@
   "MessageMarkAllEpisodesNotFinished": "Отметить все выпуски как непрослушанные",
   "MessageMarkAsFinished": "Отметить, как завершенную",
   "MessageMarkAsNotFinished": "Отметить, как не завершенную",
-  "MessageMatchBooksDescription": "попытается сопоставить книги в библиотеке с книгой из выбранного поставщика поиска и заполнить пустые детали и обложку. Не перезаписывает сведения.",
   "MessageNoAudioTracks": "Нет аудио треков",
   "MessageNoBackups": "Нет бэкапов",
   "MessageNoBookmarks": "Нет закладок",

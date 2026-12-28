@@ -697,7 +697,6 @@
   "MessageMarkAllEpisodesNotFinished": "모든 에피소드를 완료되지 않은 것으로 표시",
   "MessageMarkAsFinished": "완료로 표시",
   "MessageMarkAsNotFinished": "완료되지 않음으로 표시",
-  "MessageMatchBooksDescription": "라이브러리에 있는 책과 선택한 검색 제공업체의 책을 비교하고, 빈 세부 정보와 표지 그림을 채웁니다. 세부 정보를 덮어쓰지 않습니다.",
   "MessageNoAudioTracks": "오디오 트랙 없음",
   "MessageNoBackups": "백업 없음",
   "MessageNoBookmarks": "북마크 없음",

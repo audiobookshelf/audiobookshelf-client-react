@@ -701,7 +701,6 @@
   "MessageMarkAllEpisodesNotFinished": "Az összes epizód megjelölése nem befejezettnek",
   "MessageMarkAsFinished": "Megjelölés befejezettnek",
   "MessageMarkAsNotFinished": "Megjelölés nem befejezettnek",
-  "MessageMatchBooksDescription": "megpróbálja egyeztetni a könyvtár könyveit egy kiválasztott keresési szolgáltató könyvével, és kitölti az üres részleteket és a borítót. Nem írja felül a részleteket.",
   "MessageNoAudioTracks": "Nincsenek audiósávok",
   "MessageNoBackups": "Nincsenek biztonsági másolatok",
   "MessageNoBookmarks": "Nincsenek könyvjelzők",
