@@ -2,6 +2,7 @@
 
 import { MultiSelectItem } from '@/components/ui/MultiSelect'
 import TwoStageMultiSelect from '@/components/ui/TwoStageMultiSelect'
+import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { Series } from '@/types/api'
 import { useFormatter } from 'next-intl'
@@ -36,6 +37,7 @@ function TwoStageMultiSelectMatchFieldEditor({
   onReplaceAll
 }: TwoStageMultiSelectMatchFieldEditorProps) {
   const t = useTypeSafeTranslations()
+  const { showToast } = useGlobalToast()
   const format = useFormatter()
 
   const handleUseCurrentValue = useCallback(() => {
@@ -82,6 +84,8 @@ function TwoStageMultiSelectMatchFieldEditor({
         onItemAdded={onItemAdded}
         onItemRemoved={onItemRemoved}
         onItemEdited={onItemEdited}
+        onValidate={(content) => (/\s/.test(content.modifier) ? t('MessageSeriesSequenceCannotContainSpaces') : null)}
+        onValidationError={(message) => showToast(message, { type: 'error' })}
         disabled={disabled || !usageChecked}
         label={label}
       />
