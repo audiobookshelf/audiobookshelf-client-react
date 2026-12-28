@@ -94,7 +94,7 @@ export function useGlobalSearchTransformer({
     addGroup(searchResults.book, 'header-books', t('LabelBooks'), (item) => ({
       type: 'book',
       id: item.libraryItem.id,
-      title: item.libraryItem.media.metadata.title || 'Unknown Title',
+      title: item.libraryItem.media.metadata.title || t('LabelUnknownTitle'),
       subtitle: item.libraryItem.media.metadata.subtitle,
       author: item.libraryItem.media.metadata.authorName,
       link: `/library/${item.libraryItem.libraryId}/item/${item.libraryItem.id}`,
@@ -106,7 +106,7 @@ export function useGlobalSearchTransformer({
     addGroup(searchResults.podcast, 'header-podcasts', t('LabelPodcasts'), (item) => ({
       type: 'podcast',
       id: item.libraryItem.id,
-      title: item.libraryItem.media.metadata.title || 'Unknown Podcast',
+      title: item.libraryItem.media.metadata.title || t('LabelUnknownPodcast'),
       subtitle: item.libraryItem.media.metadata.author,
       link: `/library/${item.libraryItem.libraryId}/item/${item.libraryItem.id}`,
       imageSrc: getLibraryItemCoverSrc(item.libraryItem, getPlaceholderCoverUrl()),
@@ -134,7 +134,7 @@ export function useGlobalSearchTransformer({
       type: 'author',
       id: author.id,
       title: author.name,
-      subtitle: author.numBooks ? `${author.numBooks} books` : undefined,
+      subtitle: author.numBooks ? t('LabelXBooks', { count: author.numBooks }) : undefined,
       link: `/library/${author.libraryId}/authors/${author.id}`,
       originalItem: author
     }))
@@ -153,7 +153,7 @@ export function useGlobalSearchTransformer({
         type: 'series',
         id: item.series.id,
         title: item.series.name,
-        subtitle: item.books?.length ? `${item.books.length} books` : undefined,
+        subtitle: item.books?.length ? t('LabelXBooks', { count: item.books.length }) : undefined,
         link: `/library/${selectedLibraryId}/series/${item.series.id}`,
         imageSrc,
         originalItem: { ...item.series, books: item.books }
@@ -165,7 +165,7 @@ export function useGlobalSearchTransformer({
       type: 'tag',
       id: `tag-${tag.name}`,
       title: tag.name,
-      subtitle: `${tag.numItems} items`,
+      subtitle: t('LabelItemsPlural', { count: tag.numItems }),
       link: `/library/${selectedLibraryId}/items?filter=tags.${filterEncode(tag.name)}`
     }))
 
@@ -174,7 +174,7 @@ export function useGlobalSearchTransformer({
       type: 'genre',
       id: `genre-${genre.name}`,
       title: genre.name,
-      subtitle: `${genre.numItems} items`,
+      subtitle: t('LabelItemsPlural', { count: genre.numItems }),
       link: `/library/${selectedLibraryId}/items?filter=genres.${filterEncode(genre.name)}`
     }))
 
@@ -183,7 +183,7 @@ export function useGlobalSearchTransformer({
       type: 'narrator',
       id: `narrator-${narrator.name}`,
       title: narrator.name,
-      subtitle: `${narrator.numBooks} books`,
+      subtitle: t('LabelXBooks', { count: narrator.numBooks }),
       link: `/library/${selectedLibraryId}/items?filter=narrators.${filterEncode(narrator.name)}`
     }))
 
@@ -192,7 +192,7 @@ export function useGlobalSearchTransformer({
       type: 'collection',
       id: `collection-${collection.id}`,
       title: collection.name,
-      subtitle: collection.books?.length ? `${collection.books.length} books` : undefined,
+      subtitle: collection.books?.length ? t('LabelXBooks', { count: collection.books.length }) : undefined,
       link: `/library/${selectedLibraryId}/collection/${collection.id}`,
       originalItem: collection
     }))
@@ -202,7 +202,7 @@ export function useGlobalSearchTransformer({
       type: 'playlist',
       id: `playlist-${playlist.id}`,
       title: playlist.name,
-      subtitle: playlist.items?.length ? `${playlist.items.length} items` : undefined,
+      subtitle: playlist.items?.length ? t('LabelItemsPlural', { count: playlist.items.length }) : undefined,
       link: `/library/${selectedLibraryId}/playlist/${playlist.id}`,
       originalItem: playlist
     }))

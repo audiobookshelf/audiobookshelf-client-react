@@ -1,5 +1,6 @@
 'use client'
 
+import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getCollectionsAction, getPlaylistsAction, searchLibraryAction } from '@/app/actions/searchActions'
 import { useSocketEvent } from '@/contexts/SocketContext'
 import { Author, BookLibraryItem, Collection, LibraryItem, Playlist, PodcastLibraryItem, SearchLibraryResponse, Series } from '@/types/api'
@@ -93,6 +94,7 @@ function filterEntitiesByName<T extends { name: string }>(items: T[], query: str
 }
 
 export function useLibrarySearch(options: UseLibrarySearchOptions = {}): UseLibrarySearchReturn {
+  const t = useTypeSafeTranslations()
   const { autoSelectFirst = true, mediaTypes = DEFAULT_MEDIA_TYPES, libraryId } = options
 
   // Search state
@@ -275,12 +277,12 @@ export function useLibrarySearch(options: UseLibrarySearchOptions = {}): UseLibr
         }
       }
     } catch (error) {
-      setSearchError(error instanceof Error ? error.message : 'Failed to search')
+      setSearchError(error instanceof Error ? error.message : t('ErrorSearch'))
       setSearchResults(null)
     } finally {
       setIsSearching(false)
     }
-  }, [searchQuery, selectedLibraryId, autoSelectFirst, mediaTypes, fetchCollections, fetchPlaylists])
+  }, [searchQuery, selectedLibraryId, autoSelectFirst, mediaTypes, fetchCollections, fetchPlaylists, t])
 
   const clearSelection = useCallback(() => {
     setSelectedBook(null)
