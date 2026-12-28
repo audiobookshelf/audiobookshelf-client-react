@@ -3,7 +3,7 @@ import { isLibraryIssuesPage } from '@/hooks/useLibraryRouteGuard'
 import { getLibrarySortFilterUpdates } from '@/lib/libraryMediaTypeSortFilter'
 import { EntityType } from '@/types/api'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 export function useBookshelfQuery(entityType: EntityType, enabled = true) {
   const {
@@ -28,7 +28,11 @@ export function useBookshelfQuery(entityType: EntityType, enabled = true) {
 
   const currentParamsString = searchParams.toString()
 
-  const prevParamsRef = useRef(currentParamsString)
+  /**
+   * The URL params last applied to settings, or null before the first time. This is state, not a ref, so that it
+   * changes in the same render as the settings themselves.
+   */
+  const [appliedParamsString, setAppliedParamsString] = useState<string | null>(null)
 
   // Sync Settings <-> URL
   // 1. Initialize settings from URL on mount & navigation
@@ -38,7 +42,8 @@ export function useBookshelfQuery(entityType: EntityType, enabled = true) {
     const params = searchParams
     const hasParams = params.size > 0
 
-    const isNavigation = prevParamsRef.current !== currentParamsString
+    const isNavigation = appliedParamsString !== null && appliedParamsString !== currentParamsString
+    setAppliedParamsString(currentParamsString)
 
     // Only override if params are present and it is a fresh mount or navigation
     if (!hasParams && !isNavigation) return
@@ -88,12 +93,8 @@ export function useBookshelfQuery(entityType: EntityType, enabled = true) {
   useEffect(() => {
     if (!enabled || !isSettingsLoaded) return
 
-    const isNavigation = prevParamsRef.current !== currentParamsString
-
-    if (isNavigation) {
-      prevParamsRef.current = currentParamsString
-      return
-    }
+    // Settings don't include the current URL params yet. Writing them now would replace the URL's sort and filter with old ones
+    if (appliedParamsString !== currentParamsString) return
 
     const params = new URLSearchParams()
 
@@ -149,7 +150,8 @@ export function useBookshelfQuery(entityType: EntityType, enabled = true) {
     authorSortDesc,
     isSettingsLoaded,
     searchParams,
-    currentParamsString
+    currentParamsString,
+    appliedParamsString
   ])
 
   // Build query string for API (separate from URL params, but often similar)
