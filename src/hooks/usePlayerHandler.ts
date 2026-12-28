@@ -373,7 +373,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
       setPlayerState(PlayerState.LOADING)
 
-      await startSession(item, player.playableMimeTypes, episodeIdRef.current ?? undefined, undefined, {
+      // The server may not have received the seek that triggered the failed request
+      await startSession(item, player.playableMimeTypes, episodeIdRef.current ?? undefined, resumeTime, {
         ...getSessionOptions('local'),
         forceTranscode: true
       })
