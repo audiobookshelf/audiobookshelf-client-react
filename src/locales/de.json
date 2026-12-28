@@ -1065,6 +1065,7 @@
   "MessageSelected": "{0} ausgewählt",
   "MessageSeriesMayHaveBeenRemoved": "Diese Serie wurde möglicherweise entfernt.",
   "MessageSeriesNotFound": "Serien nicht gefunden",
+  "MessageSeriesSequenceCannotContainSpaces": "Die Serienreihenfolge darf keine Leerzeichen enthalten",
   "MessageSetChaptersFromTracksDescription": "Kapitelerstellung basiert auf den existierenden einzelnen Audiodateien. Pro existierende Audiodatei wird 1 Kapitel erstellt, wobei deren Kapitelname aus dem Audiodateinamen extrahiert wird",
   "MessageShareExpirationWillBe": "Läuft am <strong>{0}</strong> ab",
   "MessageShareExpiresIn": "Läuft in {0} ab",
