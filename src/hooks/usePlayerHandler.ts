@@ -7,6 +7,7 @@ import { mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
 import { AudioTrack } from '@/lib/player/AudioTrack'
 import { CastPlayer } from '@/lib/player/CastPlayer'
 import { getCastRemotePlayerHandles } from '@/lib/player/chromecastConstants'
+import { isServerUp } from '@/lib/player/isServerUp'
 import { LocalAudioPlayer } from '@/lib/player/LocalAudioPlayer'
 import { PLAYER_PROGRESS_POLL_MS, resetPlayerProgress, setPlayerProgress } from '@/lib/player/playerProgressStore'
 import { computeTranscodePercentReady } from '@/lib/player/streamProgressUtils'
@@ -70,6 +71,8 @@ interface UsePlayerHandlerOptions {
 export interface PlayerHandlerState {
   /** Current player state */
   playerState: PlayerState
+  /** Playing, but silent until more audio is loaded */
+  isBuffering: boolean
   /** Total duration in seconds */
   duration: number
   /** HLS transcode segments ready on server (0–1); direct play stays at 1 */
@@ -176,6 +179,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
   // Player state
   const [playerState, setPlayerState] = useState<PlayerState>(PlayerState.IDLE)
+  const [isWaitingForAudio, setIsWaitingForAudio] = useState(false)
   const currentTimeRef = useRef(0)
   const bufferedTimeRef = useRef(0)
   const [duration, setDuration] = useState(0)
@@ -234,6 +238,10 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const playIntentRef = useRef(false)
   // Latest seek during a transcode retry. It is newer than the time in the session being started.
   const seekDuringRetryRef = useRef<number | null>(null)
+  // Set while the current transcoded stream replaces a failed one: the segment that one failed on
+  const rebuiltAfterRef = useRef<{ failedSegment: number | null } | null>(null)
+  // The player keeps the audio of the previous item until the session of the new one is ready
+  const isPreviousItemAudioRef = useRef(false)
 
   // Refs for values needed in callbacks (to avoid stale closures)
   const playbackRateRef = useRef(settings.playbackRate)
@@ -274,6 +282,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
 
     const startTime = seekDuringRetryRef.current ?? session.currentTime
     seekDuringRetryRef.current = null
+    isPreviousItemAudioRef.current = false
 
     void (async () => {
       if (playerKindRef.current === 'cast') {
@@ -284,10 +293,19 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     })()
   }, [])
 
-  const handleSessionError = useCallback((error: Error) => {
-    console.error('[usePlayerHandler] Session error:', error)
+  /** Playback must not start by itself later, when the server is back. Pressing play tries again. */
+  const stopInErrorState = useCallback(() => {
+    playIntentRef.current = false
     setPlayerState(PlayerState.ERROR)
   }, [])
+
+  const handleSessionError = useCallback(
+    (error: Error) => {
+      console.error('[usePlayerHandler] Session error:', error)
+      stopInErrorState()
+    },
+    [stopInErrorState]
+  )
 
   const { startSession, closeSession, syncProgress, startSyncInterval, stopSyncInterval, getSessionId, wasClosedLocally } = usePlaybackSession({
     actions: playbackActions,
@@ -353,25 +371,44 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   retryWithForceTranscodeRef.current = async () => {
     const item = libraryItemRef.current
     const player = playerRef.current
-    if (!item || !player) return
+    if (!item || !(player instanceof LocalAudioPlayer)) return
     if (playerKindRef.current !== 'local' || isCastingRef.current) return
-    if (isHlsTranscodeRef.current || isRetryingTranscodeRef.current) return
+    if (isRetryingTranscodeRef.current) return
+
+    // Switching from direct play to a transcoded stream does not count as a rebuild
+    if (isHlsTranscodeRef.current) {
+      const previous = rebuiltAfterRef.current
+      if (previous && !player.hasRecoveredFrom(previous.failedSegment)) {
+        console.error('[usePlayerHandler] The new HLS stream failed too - giving up')
+        stopInErrorState()
+        return
+      }
+      rebuiltAfterRef.current = { failedSegment: player.failedHlsSegment }
+    }
 
     isRetryingTranscodeRef.current = true
     const request = ++playRequestRef.current
 
     try {
-      console.log('[usePlayerHandler] Audio player error switching to HLS stream')
+      console.log('[usePlayerHandler] Audio player error - starting a new HLS stream')
 
       const resumeTime = player.getCurrentTime()
       stopSyncInterval()
+      // Right away: until then the player shows a play button, although playback may go on by itself
+      setPlayerState(PlayerState.LOADING)
+
+      const canStart = await isServerUp()
+      if (request !== playRequestRef.current) return
+      if (!canStart) {
+        console.error('[usePlayerHandler] The server is down - giving up')
+        stopInErrorState()
+        return
+      }
 
       if (getSessionId()) {
         await closeSession(() => resumeTime)
       }
       if (request !== playRequestRef.current) return
-
-      setPlayerState(PlayerState.LOADING)
 
       // The server may not have received the seek that triggered the failed request
       await startSession(item, player.playableMimeTypes, episodeIdRef.current ?? undefined, resumeTime, {
@@ -394,9 +431,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
         setPlayerState(state)
 
         // The browser can also start and pause playback. The audio element also pauses
-        // when its audio is replaced or fails, or a track ends, which says nothing about what the user wants.
-        const isAutomaticPause =
-          player instanceof LocalAudioPlayer && (playerStateRef.current === PlayerState.LOADING || player.isBetweenTracks || player.hasFailed)
+        // when its audio is replaced, or a track ends, which says nothing about what the user wants.
+        const isAutomaticPause = player instanceof LocalAudioPlayer && (playerStateRef.current === PlayerState.LOADING || player.isBetweenTracks)
         if (state === PlayerState.PLAYING) {
           playIntentRef.current = true
         } else if (state === PlayerState.PAUSED && !isAutomaticPause) {
@@ -428,12 +464,15 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
         setPlaybackTime(currentTimeRef.current, time)
       })
 
+      player.on('bufferingChange', setIsWaitingForAudio)
+
       player.on('durationChange', (dur) => {
         setDuration(dur)
       })
 
       player.on('error', (error) => {
         console.error('[usePlayerHandler] Player error:', error)
+        if (isPreviousItemAudioRef.current) return
         void retryWithForceTranscodeRef.current()
       })
 
@@ -483,6 +522,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       if (!item) return
 
       const request = ++playRequestRef.current
+      rebuiltAfterRef.current = null
       const resumeTime = playerRef.current?.getCurrentTime() ?? 0
       const episodeId = episodeIdRef.current
 
@@ -532,6 +572,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       const request = ++playRequestRef.current
       playIntentRef.current = true
       seekDuringRetryRef.current = null
+      rebuiltAfterRef.current = null
+      isPreviousItemAudioRef.current = true
 
       // Enter LOADING before closing the previous session so UI does not keep
       // showing PLAYING for the newly selected item while closeSession awaits.
@@ -569,10 +611,20 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     [closeSession, getSessionId, stopSyncInterval, setupPlayerListeners, startSession]
   )
 
+  /** After the audio of the current item failed for good, pressing play tries once more. Returns whether it does. */
+  const retryFailedAudio = useCallback(() => {
+    if (playerStateRef.current !== PlayerState.ERROR || !(playerRef.current instanceof LocalAudioPlayer)) return false
+    if (isPreviousItemAudioRef.current || isRetryingTranscodeRef.current) return false
+    rebuiltAfterRef.current = null
+    void retryWithForceTranscodeRef.current()
+    return true
+  }, [])
+
   const play = useCallback(() => {
     playIntentRef.current = true
+    if (retryFailedAudio()) return
     playerRef.current?.play()
-  }, [])
+  }, [retryFailedAudio])
 
   const pause = useCallback(() => {
     playIntentRef.current = false
@@ -582,8 +634,9 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const playPause = useCallback(() => {
     if (playerStateRef.current === PlayerState.LOADING) return
     playIntentRef.current = playerStateRef.current !== PlayerState.PLAYING
+    if (retryFailedAudio()) return
     playerRef.current?.playPause()
-  }, [])
+  }, [retryFailedAudio])
 
   const seek = useCallback(
     (time: number, shouldSync = true) => {
@@ -658,34 +711,38 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     }
   }, [stopSyncInterval])
 
-  const closePlayer = useCallback(async (localOnly = false) => {
-    const savedTime = playerRef.current?.getCurrentTime() ?? currentTimeRef.current
-    playRequestRef.current++ // cancels a load that is still waiting for the old session to close
-    stopPlaybackImmediately()
-    await closeSession(localOnly ? undefined : () => savedTime, localOnly)
+  const closePlayer = useCallback(
+    async (localOnly = false) => {
+      const savedTime = playerRef.current?.getCurrentTime() ?? currentTimeRef.current
+      playRequestRef.current++ // cancels a load that is still waiting for the old session to close
+      stopPlaybackImmediately()
+      await closeSession(localOnly ? undefined : () => savedTime, localOnly)
 
-    // Reset state
-    setPlayerState(PlayerState.IDLE)
-    currentTimeRef.current = 0
-    bufferedTimeRef.current = 0
-    resetPlayerProgress()
-    setDuration(0)
-    setTranscodePercentReady(1)
-    setSessionId(null)
-    setDisplayTitle(null)
-    setDisplayAuthor(null)
-    setChapters([])
-    setCurrentChapter(null)
-    setNextChapter(null)
-    setPreviousChapter(null)
-    setPlayMethod(null)
-    isHlsTranscodeRef.current = false
-    setIsHlsTranscode(false)
-    audioTracksRef.current = []
-    libraryItemRef.current = null
-    episodeIdRef.current = null
-    playerKindRef.current = 'local'
-  }, [closeSession, stopPlaybackImmediately])
+      // Reset state
+      setPlayerState(PlayerState.IDLE)
+      currentTimeRef.current = 0
+      bufferedTimeRef.current = 0
+      resetPlayerProgress()
+      setDuration(0)
+      setTranscodePercentReady(1)
+      setSessionId(null)
+      setDisplayTitle(null)
+      setDisplayAuthor(null)
+      setChapters([])
+      setCurrentChapter(null)
+      setNextChapter(null)
+      setPreviousChapter(null)
+      setPlayMethod(null)
+      isHlsTranscodeRef.current = false
+      setIsHlsTranscode(false)
+      audioTracksRef.current = []
+      libraryItemRef.current = null
+      episodeIdRef.current = null
+      rebuiltAfterRef.current = null
+      playerKindRef.current = 'local'
+    },
+    [closeSession, stopPlaybackImmediately]
+  )
 
   // Keep the saved chapter-track preference, but treat it as off when this item has no chapters
   const effectiveSettings = useMemo(() => {
@@ -739,6 +796,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   return {
     state: {
       playerState,
+      isBuffering: isWaitingForAudio && playerState === PlayerState.PLAYING,
       duration,
       transcodePercentReady,
       volume: settings.volume,

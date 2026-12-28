@@ -8,6 +8,8 @@ type PlayerEventMap = {
   stateChange: PlayerState
   timeupdate: number
   buffertimeUpdate: number
+  /** Never emitted: the cast device reports buffering as LOADING */
+  bufferingChange: boolean
   durationChange: number
   error: Error
   finished: void
