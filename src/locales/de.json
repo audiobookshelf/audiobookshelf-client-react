@@ -212,7 +212,7 @@
   "HeaderOpenIDConnectAuthentication": "OpenID Connect Authentifizierung",
   "HeaderOpenListeningSessions": "Aktive Hörbuch-Sitzungen",
   "HeaderOpenRSSFeed": "RSS-Feed öffnen",
-  "HeaderOpenShareListeningSessions": "geteilte Hör-Session öffnen",
+  "HeaderOpenShareListeningSessions": "Aktive geteilte Hörbuch-Sitzungen",
   "HeaderOtherFiles": "Sonstige Dateien",
   "HeaderPasswordAuthentication": "Passwortauthentifizierung",
   "HeaderPermissions": "Berechtigungen",
