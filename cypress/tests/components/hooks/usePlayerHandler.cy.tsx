@@ -326,6 +326,27 @@ describe('usePlayerHandler', () => {
   })
 
   describe('playing player whose session is re-created', () => {
+    for (const savedTime of [144, 0]) {
+      it(`keeps an unbuffered seek after restart when the server still reports ${savedTime}s`, () => {
+        cy.then(() => {
+          server.trackDurations = [7200]
+          server.progress = savedTime
+        })
+        load()
+        shouldPlay()
+        pauseByUser()
+        cy.then(() => server.restart())
+        cy.then(() => handler.controls.play())
+        shouldPlay()
+
+        cy.then(() => handler.controls.seek(4898))
+        shouldHaveStarts(2)
+        cy.then(() => expect(server.starts[1].payload.forceTranscode).to.equal(true))
+        shouldPlay()
+        shouldBeAt(4898)
+      })
+    }
+
     it('keeps playing, although the browser pauses the failed audio', () => {
       load('book', 100)
       shouldPlay()
