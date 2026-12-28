@@ -725,7 +725,6 @@
   "MessageMarkAllEpisodesNotFinished": "Označi sve nastavke kao nezavršene",
   "MessageMarkAsFinished": "Označi kao završeno",
   "MessageMarkAsNotFinished": "Označi kao nezavršeno",
-  "MessageMatchBooksDescription": "će pokušati prepoznati knjige iz knjižnice u katalogu odabranog pružatelja podatka te nadopuniti podatke koji nedostaju i naslovnice. Ne prepisuje postojeće podatke.",
   "MessageNoAudioTracks": "Nema zvučnih zapisa",
   "MessageNoBackups": "Nema sigurnosnih kopija",
   "MessageNoBookmarks": "Nema knjižnih oznaka",
