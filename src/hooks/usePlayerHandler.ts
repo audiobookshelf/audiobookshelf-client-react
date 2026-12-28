@@ -232,8 +232,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const playRequestRef = useRef(0)
   // Whether the user wants audio to play. A session re-created by a transcode retry starts only if so.
   const playIntentRef = useRef(false)
-  // Latest seek of a paused player during a transcode retry. It is newer than the time in the session being started.
-  const pausedSeekDuringRetryRef = useRef<number | null>(null)
+  // Latest seek during a transcode retry. It is newer than the time in the session being started.
+  const seekDuringRetryRef = useRef<number | null>(null)
 
   // Refs for values needed in callbacks (to avoid stale closures)
   const playbackRateRef = useRef(settings.playbackRate)
@@ -272,8 +272,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     const player = playerRef.current
     if (!player || !item) return
 
-    const startTime = pausedSeekDuringRetryRef.current ?? session.currentTime
-    pausedSeekDuringRetryRef.current = null
+    const startTime = seekDuringRetryRef.current ?? session.currentTime
+    seekDuringRetryRef.current = null
 
     void (async () => {
       if (playerKindRef.current === 'cast') {
@@ -380,7 +380,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
       })
     } finally {
       isRetryingTranscodeRef.current = false
-      pausedSeekDuringRetryRef.current = null
+      seekDuringRetryRef.current = null
     }
   }
 
@@ -531,7 +531,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     async (libraryItem: LibraryItem, episodeId?: string | null, startTimeOverride?: number) => {
       const request = ++playRequestRef.current
       playIntentRef.current = true
-      pausedSeekDuringRetryRef.current = null
+      seekDuringRetryRef.current = null
 
       // Enter LOADING before closing the previous session so UI does not keep
       // showing PLAYING for the newly selected item while closeSession awaits.
@@ -589,7 +589,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     (time: number, shouldSync = true) => {
       if (!playerRef.current) return
       const isPlaying = playerStateRef.current === PlayerState.PLAYING
-      if (isRetryingTranscodeRef.current && !playIntentRef.current) pausedSeekDuringRetryRef.current = time
+      if (isRetryingTranscodeRef.current) seekDuringRetryRef.current = time
       void Promise.resolve(playerRef.current.seek(time, isPlaying))
       setPlaybackTime(playerRef.current.getCurrentTime())
       // Update progress if paused
