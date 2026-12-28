@@ -11,6 +11,16 @@ const PLAYER_POPOVER_SELECTOR = '[role="dialog"][id$="-popover"]'
 /** Keys that belong to the e-reader while it is open. A player feature added on one of them will not run then. */
 const EREADER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Escape'])
 
+/** Whether a form field or editable content has focus, in this document or the given one. */
+export function isInputFocused(doc: Document = document): boolean {
+  const el = doc.activeElement
+  if (!el) return false
+  const tag = el.tagName.toLowerCase()
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return true
+  if ((el as HTMLElement).isContentEditable) return true
+  return false
+}
+
 /**
  * Registers keyboard hotkeys for the audio player.
  * Disabled while streaming is off, an input has focus, a modal is open, or a combobox menu is open.
@@ -25,15 +35,6 @@ export function useAudioPlayerHotkeys(state: PlayerHandlerState, controls: Playe
 
   useEffect(() => {
     if (!enabled) return
-
-    function isInputFocused(): boolean {
-      const el = document.activeElement
-      if (!el) return false
-      const tag = el.tagName.toLowerCase()
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return true
-      if ((el as HTMLElement).isContentEditable) return true
-      return false
-    }
 
     function shouldIgnoreHotkeys(): boolean {
       return (
