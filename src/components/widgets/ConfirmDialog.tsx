@@ -125,7 +125,7 @@ export default function ConfirmDialog({
   }, [isOpen, handleClose])
 
   // Default title if not provided
-  const dialogTitle = title || 'Confirm'
+  const dialogTitle = title || t('LabelConfirm')
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} persistent={processing} className="w-sm">

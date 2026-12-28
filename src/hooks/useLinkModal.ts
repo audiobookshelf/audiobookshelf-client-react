@@ -1,5 +1,6 @@
 'use client'
 
+import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Editor, Text } from 'slate'
 import { ReactEditor } from 'slate-react'
@@ -7,6 +8,7 @@ import { ReactEditor } from 'slate-react'
 import { getLinkUrl, getSelectedText, isLinkActive, unwrapLink, upsertLink } from '@/components/ui/slate/Link'
 
 export const useLinkModal = (editor: Editor) => {
+  const t = useTypeSafeTranslations()
   const [isOpen, setIsOpen] = useState(false)
   const [text, setText] = useState('')
   const [url, setUrl] = useState('')
@@ -60,11 +62,11 @@ export const useLinkModal = (editor: Editor) => {
   // Validate URL on change
   useEffect(() => {
     if (url.trim() && !validateUrl(url)) {
-      setUrlError('Please enter a valid http:// or https:// URL')
+      setUrlError(t('ErrorInvalidHttpUrl'))
     } else {
       setUrlError('')
     }
-  }, [url, validateUrl])
+  }, [url, validateUrl, t])
 
   const isValidUrl = useMemo(() => validateUrl(url), [url, validateUrl])
 
