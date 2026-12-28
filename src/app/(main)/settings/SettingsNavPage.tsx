@@ -10,8 +10,8 @@ import { SETTINGS_NAV_ITEMS } from './settingsNavItems'
 export default function SettingsNavPage() {
   const t = useTypeSafeTranslations()
   const { Source, serverSettings } = useUser()
-  const installSource = Source || 'Unknown'
-  const serverVersion = serverSettings?.version || 'Error'
+  const installSource = Source || ''
+  const serverVersion = serverSettings?.version || ''
 
   const items = useMemo(
     () =>
