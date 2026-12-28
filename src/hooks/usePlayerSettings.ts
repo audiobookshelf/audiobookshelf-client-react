@@ -13,6 +13,8 @@ export interface PlayerSettings {
   playbackRateIncrementDecrement: 0.1 | 0.05
   /** Current volume level (0-1) */
   volume: number
+  /** Lift quiet speech and turn loud passages down while playing in this browser */
+  autoLevel: boolean
 }
 
 export interface UsePlayerSettingsReturn {
@@ -46,7 +48,8 @@ const DEFAULT_SETTINGS: PlayerSettings = {
   jumpBackwardAmount: 10,
   playbackRate: 1.0,
   playbackRateIncrementDecrement: 0.1,
-  volume: 1
+  volume: 1,
+  autoLevel: false
 }
 
 // Playback rate bounds

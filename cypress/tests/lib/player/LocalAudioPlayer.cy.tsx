@@ -287,4 +287,41 @@ describe('LocalAudioPlayer', () => {
       expect(playStub.called).to.equal(false)
     })
   })
+
+  describe('auto level', () => {
+    const MODULE_PATH = /\/audio-worklets\/auto-level-processor\.js$/
+
+    it('applies the volume after auto level, so auto level cannot undo a lower volume', () => {
+      // The component test server serves public/, so the real processor module loads
+      cy.get<HTMLAudioElement>('#audio-player').then(($audio) => {
+        stubElement($audio[0])
+        player.setVolume(0.5)
+        player.setAutoLevel(true)
+      })
+      // Once routed through Web Audio the element plays at full volume and the graph applies 0.5 ** 2
+      cy.get<HTMLAudioElement>('#audio-player').should('have.prop', 'volume', 1)
+    })
+
+    it('leaves playback untouched when the processor cannot load', () => {
+      cy.intercept('GET', MODULE_PATH, { statusCode: 404, body: '' }).as('module')
+      cy.get<HTMLAudioElement>('#audio-player').then(($audio) => {
+        stubElement($audio[0])
+        player.setVolume(0.5)
+        player.setAutoLevel(true)
+      })
+      cy.wait('@module')
+      cy.get<HTMLAudioElement>('#audio-player').should('have.prop', 'volume', 0.25)
+    })
+
+    it('waits for playback before creating the audio context', () => {
+      cy.window().then((win) => {
+        cy.spy(win, 'AudioContext').as('AudioContext')
+      })
+      cy.get<HTMLAudioElement>('#audio-player').then(($audio) => {
+        stubElement($audio[0], { paused: true })
+        player.setAutoLevel(true)
+      })
+      cy.get('@AudioContext').should('not.have.been.called')
+    })
+  })
 })
