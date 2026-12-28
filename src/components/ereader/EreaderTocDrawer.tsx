@@ -7,7 +7,7 @@ import type { EreaderTheme } from '@/lib/ereader/ereaderSettings'
 import { EREADER_THEME_SEARCH_INPUT } from '@/lib/ereader/ereaderSettings'
 import type { EreaderTocItem } from '@/lib/ereader/ereaderToc'
 import { mergeClasses } from '@/lib/merge-classes'
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 
 interface EreaderTocDrawerProps {
   isOpen: boolean
@@ -44,6 +44,19 @@ export default function EreaderTocDrawer({
 }: EreaderTocDrawerProps) {
   const t = useTypeSafeTranslations()
   const [draftQuery, setDraftQuery] = useState(searchQuery)
+  const drawerRef = useRef<HTMLElement>(null)
+
+  // The closed drawer is inert, so focus left inside it goes back to what opened it
+  useEffect(() => {
+    if (!isOpen) return
+    const drawer = drawerRef.current
+    const opener = document.activeElement as HTMLElement | null
+    return () => {
+      const focused = document.activeElement
+      // The browser may already have moved focus to the body. Not a layout effect: React puts focus back after those.
+      if (focused === document.body || drawer?.contains(focused)) opener?.focus()
+    }
+  }, [isOpen])
 
   useEffect(() => {
     if (isOpen) setDraftQuery(searchQuery)
@@ -65,6 +78,8 @@ export default function EreaderTocDrawer({
     <>
       {isOpen && <button type="button" className="absolute inset-0 z-20 bg-black/20" onClick={onClose} aria-label={t('ButtonClose')} />}
       <aside
+        ref={drawerRef}
+        inert={!isOpen}
         className={mergeClasses(
           'absolute inset-s-0 top-0 z-30 flex h-full w-96 max-w-full flex-col shadow-xl transition-transform duration-200',
           shellClass,

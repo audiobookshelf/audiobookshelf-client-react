@@ -21,6 +21,8 @@ import {
   usesPageBasedProgress,
   type EbookProgressUpdate
 } from '@/lib/ereader/ereaderEbook'
+import { isAbsModalOpen } from '@/components/modals/Modal'
+import { isInputFocused } from '@/hooks/useAudioPlayerHotkeys'
 import { withBasePath } from '@/lib/basePath'
 import { addReaderKeydownListener } from '@/lib/ereader/ereaderOpen'
 import { FixedLayoutZoomController, getFixedLayoutPageSize } from '@/lib/ereader/ereaderFixedLayoutZoom'
@@ -327,6 +329,9 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
             event.preventDefault()
             onCloseRef.current?.()
           } else if (!isReadyRef.current) {
+            return
+          } else if (isAbsModalOpen() || isInputFocused((event.target as Node).ownerDocument ?? document)) {
+            // Left and Right belong to the modal or the field. A field inside the book is in the chapter's own document.
             return
           } else if (event.key === 'ArrowLeft') {
             event.preventDefault()
