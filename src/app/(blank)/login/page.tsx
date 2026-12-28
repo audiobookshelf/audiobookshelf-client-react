@@ -1,3 +1,4 @@
+import { getTypeSafeTranslations } from '@/lib/getTypeSafeTranslations'
 import { completeOidcLogin, getClientBaseUrl, getServerStatus } from '@/lib/api'
 import { AuthFormData } from '@/types/api'
 import { redirect } from 'next/navigation'
@@ -34,9 +35,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       </div>
     )
   } catch (error) {
+    const t = await getTypeSafeTranslations()
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="mb-4 text-center text-sm text-red-500">{error instanceof Error ? error.message : 'Server error'}</div>
+        <div className="mb-4 text-center text-sm text-red-500">{error instanceof Error ? error.message : t('ErrorServer')}</div>
       </div>
     )
   }
