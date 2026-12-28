@@ -1055,6 +1055,7 @@
   "MessageRestoreBackupConfirmWithDate": "你确定要恢复创建于 {0} 的备份吗？",
   "MessageRestoreBackupWarning": "恢复备份将覆盖位于 /config 的整个数据库，以及 /metadata/items 和 /metadata/authors 中的封面图像。<br></br><br></br>备份不会修改你的媒体库文件夹中的任何文件。如果你已启用将封面和元数据存储在媒体库文件夹中的服务器设置，则这些内容不会被备份或覆盖。<br></br><br></br>使用你服务器的所有客户端都将自动刷新。",
   "MessageScheduleLibraryScanNote": "对大多数用户来说，建议禁用此功能并保持文件夹监视器设置处于启用状态。文件夹监视器会自动检测媒体库文件夹中的更改。文件夹监视器不适用于所有文件系统（例如 NFS），因此可以改用定时媒体库扫描。",
+  "MessageSearchResultsForQuery": "搜索 \"{0}\" 的结果",
   "MessageSelected": "已选择 {0} 项",
   "MessageSeriesMayHaveBeenRemoved": "该系列可能已被删除。",
   "MessageSeriesNotFound": "未找到系列",
