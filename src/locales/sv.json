@@ -1065,6 +1065,7 @@
   "MessageSelected": "{0} valda",
   "MessageSeriesMayHaveBeenRemoved": "Serien kan ha tagits bort.",
   "MessageSeriesNotFound": "Serien hittades inte.",
+  "MessageSeriesSequenceCannotContainSpaces": "Seriesekvensen får inte innehålla mellanslag",
   "MessageSetChaptersFromTracksDescription": "Använd varje ljudfil som ett kapitel och ljudfilens namn som kapitlets rubrik",
   "MessageShareExpirationWillBe": "Giltighetstiden blir <strong>{0}</strong>",
   "MessageShareExpiresIn": "Upphör om {0}",
