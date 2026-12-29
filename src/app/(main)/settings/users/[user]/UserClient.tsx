@@ -15,10 +15,16 @@ import { formatJsDatetime } from '@/lib/datefns'
 import { formatDuration } from '@/lib/formatDuration'
 import { GetListeningSessionsResponse, ListeningStats, MediaProgress, PlaybackSession, User } from '@/types/api'
 import { formatDistanceToNow } from 'date-fns'
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import UserListeningStatsSkeleton from './UserListeningStatsSkeleton'
 
 const strongTag = (chunks: React.ReactNode) => <strong>{chunks}</strong>
+
+function getMediaProgressItemHref(mediaProgress: MediaProgress): string | null {
+  if (!mediaProgress.libraryItemId) return null
+  return mediaProgress.libraryId ? `/library/${mediaProgress.libraryId}/item/${mediaProgress.libraryItemId}` : `/item/${mediaProgress.libraryItemId}`
+}
 
 const COVER_WIDTH = 50
 
@@ -111,7 +117,7 @@ export default function UserClient({ user }: { user: User }) {
           )
         }
 
-        return (
+        const coverEl = (
           <PreviewCover
             src={getLibraryItemCoverUrl(mediaProgress.libraryItemId, mediaProgress.mediaUpdatedAt)}
             width={COVER_WIDTH}
@@ -119,18 +125,36 @@ export default function UserClient({ user }: { user: User }) {
             showResolution={false}
           />
         )
+        const itemHref = getMediaProgressItemHref(mediaProgress)
+        return itemHref ? (
+          <Link href={itemHref} className="block w-fit" aria-label={mediaProgress.displayTitle || undefined}>
+            {coverEl}
+          </Link>
+        ) : (
+          coverEl
+        )
       }
     },
     {
       label: t('LabelItem'),
-      accessor: (mediaProgress) => (
-        <div className="min-w-0">
-          <p className="line-clamp-2 wrap-break-word" title={mediaProgress.displayTitle || undefined}>
-            {mediaProgress.displayTitle || 'Unknown'}
-          </p>
-          {mediaProgress.displaySubtitle ? <p className="text-foreground-muted truncate font-sans text-xs">{mediaProgress.displaySubtitle}</p> : null}
-        </div>
-      )
+      accessor: (mediaProgress) => {
+        const itemHref = getMediaProgressItemHref(mediaProgress)
+        const title = mediaProgress.displayTitle || 'Unknown'
+        return (
+          <div className="min-w-0">
+            {itemHref ? (
+              <Link href={itemHref} className="line-clamp-2 w-fit wrap-break-word hover:underline" title={mediaProgress.displayTitle || undefined}>
+                {title}
+              </Link>
+            ) : (
+              <p className="line-clamp-2 wrap-break-word" title={mediaProgress.displayTitle || undefined}>
+                {title}
+              </p>
+            )}
+            {mediaProgress.displaySubtitle ? <p className="text-foreground-muted truncate font-sans text-xs">{mediaProgress.displaySubtitle}</p> : null}
+          </div>
+        )
+      }
     },
     {
       label: t('LabelProgress'),
