@@ -328,7 +328,9 @@ function CompilationItemListRowBody({
                     onClick={handlePlayClick}
                     aria-label={t('ButtonPlay')}
                   >
-                    <span className="material-symbols fill text-[1.5em] text-white">play_arrow</span>
+                    <span className="material-symbols fill text-[1.5em] text-white" aria-hidden="true">
+                      play_arrow
+                    </span>
                   </button>
                 </div>
               )}
