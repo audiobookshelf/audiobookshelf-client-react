@@ -1,4 +1,5 @@
 import { getServerBaseUrl } from '@/lib/api'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 import { attachRefreshedSessionCookies, fetchBackendWithCookieRefresh, respondProxyFailure } from '@/lib/serverBackendProxy'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -12,6 +13,9 @@ import { NextRequest, NextResponse } from 'next/server'
  * reconnects do not wait in the server action queue.
  */
 export async function POST(request: NextRequest) {
+  const rejected = rejectCrossOriginRequest(request)
+  if (rejected) return rejected
+
   try {
     const cookieStore = await cookies()
     const result = await fetchBackendWithCookieRefresh(`${getServerBaseUrl()}/api/socket-ticket`, cookieStore, { method: 'POST' })
