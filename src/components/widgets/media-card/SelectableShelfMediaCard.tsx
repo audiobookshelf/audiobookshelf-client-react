@@ -3,12 +3,13 @@
 import BookMediaCard from '@/components/widgets/media-card/BookMediaCard'
 import PodcastEpisodeCard from '@/components/widgets/media-card/PodcastEpisodeCard'
 import PodcastMediaCard from '@/components/widgets/media-card/PodcastMediaCard'
+import { useUser } from '@/contexts/UserContext'
 import { useBookshelfCardSelection } from '@/hooks/useBookshelfCardSelection'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
-import type { EReaderDevice, LibraryItem, MediaProgress, UserPermissions } from '@/types/api'
+import type { EReaderDevice, LibraryItem } from '@/types/api'
 import { BookshelfView } from '@/types/api'
 
-export type SelectableShelfMediaCardType = 'book' | 'podcast' | 'episode'
+type SelectableShelfMediaCardType = 'book' | 'podcast' | 'episode'
 
 interface SelectableShelfMediaCardProps {
   scopeId: string
@@ -17,10 +18,8 @@ interface SelectableShelfMediaCardProps {
   bookshelfView: BookshelfView
   dateFormat: string
   timeFormat: string
-  userPermissions: UserPermissions
   ereaderDevices: EReaderDevice[]
   showSubtitles: boolean
-  mediaProgress?: MediaProgress
   shelfEntities: (ShelfNavigationEntity | null)[]
   entityIndex: number
   continueListeningShelf?: boolean
@@ -36,10 +35,8 @@ export default function SelectableShelfMediaCard({
   bookshelfView,
   dateFormat,
   timeFormat,
-  userPermissions,
   ereaderDevices,
   showSubtitles,
-  mediaProgress,
   shelfEntities,
   entityIndex,
   continueListeningShelf,
@@ -48,6 +45,12 @@ export default function SelectableShelfMediaCard({
   onDeleteSuccess
 }: SelectableShelfMediaCardProps) {
   const episode = cardType === 'episode' ? libraryItem.recentEpisode : undefined
+  const { userMediaProgress } = useUser()
+  const mediaProgress = episode
+    ? userMediaProgress.getByMediaItemId(episode.id)
+    : libraryItem.media?.id
+      ? userMediaProgress.getByMediaItemId(libraryItem.media.id)
+      : undefined
   const { isSelectionMode, selected, onSelect, selectionKey } = useBookshelfCardSelection(libraryItem, shelfEntities, episode, {
     scopeId,
     enabled: selectionEnabled,
@@ -59,7 +62,6 @@ export default function SelectableShelfMediaCard({
     bookshelfView,
     dateFormat,
     timeFormat,
-    userPermissions,
     ereaderDevices,
     showSubtitles,
     mediaProgress,

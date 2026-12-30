@@ -25,7 +25,7 @@ interface PillProps<T> {
   onEditDone?: (shouldRefocus?: boolean, cancelled?: boolean) => void
 }
 
-export const Pill = <T,>({
+const Pill = <T,>({
   item,
   id,
   isFocused,
@@ -62,8 +62,9 @@ export const Pill = <T,>({
   const inputWidthRef = useRef<number>(0)
   const pillContainerRef = useRef<HTMLDivElement>(null)
 
-  // Update input value when entering edit mode
+  // Update input value when entering edit mode. A validation error does not outlive the edit.
   useEffect(() => {
+    setHasValidationError(false)
     if (isEditing) {
       // itemText is now the editable portion
       setInputValue(itemText)
@@ -227,6 +228,8 @@ export const Pill = <T,>({
         )}
         tabIndex={-1}
         onMouseDown={(e) => e.preventDefault()}
+        // A click that reached the input wrapper would move focus there and end the edit
+        onClick={(e) => e.stopPropagation()}
         onKeyDown={handlePillKeyDown}
       >
         <span ref={sizerRef} className="invisible absolute px-1 text-xs whitespace-pre">

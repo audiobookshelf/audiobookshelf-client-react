@@ -1,5 +1,4 @@
-import { getServerBaseUrl } from '@/lib/api'
-import { proxyBackendBufferedResponse } from '@/lib/serverBackendProxy'
+import { buildBackendUrl, invalidPathParamResponse, proxyBackendBufferedResponse } from '@/lib/serverBackendProxy'
 import { cookies } from 'next/headers'
 import { NextRequest } from 'next/server'
 
@@ -12,7 +11,8 @@ import { NextRequest } from 'next/server'
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string; fileId: string }> }) {
   const { id, fileId } = await params
   const cookieStore = await cookies()
-  const backendUrl = `${getServerBaseUrl()}/api/items/${id}/file/${fileId}`
+  const backendUrl = buildBackendUrl`/api/items/${id}/file/${fileId}`
+  if (!backendUrl) return invalidPathParamResponse()
 
   return proxyBackendBufferedResponse(request, cookieStore, backendUrl, {
     logLabel: 'FileProxy',

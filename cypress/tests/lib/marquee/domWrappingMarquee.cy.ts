@@ -36,9 +36,9 @@ function appendMarqueeTrack(doc: Document, segmentText: string) {
 describe('DomWrappingMarquee', () => {
   it('keeps the loop copy hidden when the text fits', () => {
     cy.document().then((doc) => {
-      const { container, track, segment, gap, loopCopy } = appendMarqueeTrack(doc, 'Short')
+      const { container, segment, gap, loopCopy } = appendMarqueeTrack(doc, 'Short')
       container.style.width = '400px'
-      const marquee = new DomWrappingMarquee(container, track, segment, loopCopy)
+      const marquee = new DomWrappingMarquee(container, segment, loopCopy)
 
       expect(loopCopy.style.display).to.equal('none')
       expect(gap.style.display).to.equal('none')
@@ -56,7 +56,7 @@ describe('DomWrappingMarquee', () => {
   it('shows the loop copy and sets CSS scroll vars when the text overflows', () => {
     cy.document().then((doc) => {
       const { container, track, segment, gap, loopCopy } = appendMarqueeTrack(doc, 'Alice, Bob, Carol, Dave, Eve')
-      const marquee = new DomWrappingMarquee(container, track, segment, loopCopy)
+      const marquee = new DomWrappingMarquee(container, segment, loopCopy)
       marquee.init()
 
       expect(track.children).to.have.length(3)
@@ -99,7 +99,7 @@ describe('DomWrappingMarquee', () => {
       loopSecond.textContent = 'Bob'
       loopCopy.append(loopFirst, doc.createTextNode(', '), loopSecond)
 
-      const marquee = new DomWrappingMarquee(container, track, segment, loopCopy)
+      const marquee = new DomWrappingMarquee(container, segment, loopCopy)
       marquee.init()
 
       expect(track.querySelectorAll('a')).to.have.length(4)

@@ -8,7 +8,6 @@ import TextareaInput from '@/components/ui/TextareaInput'
 import TextInput from '@/components/ui/TextInput'
 import ConfirmDialog from '@/components/widgets/ConfirmDialog'
 import { useGlobalToast } from '@/contexts/ToastContext'
-import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { Playlist } from '@/types/api'
 import { useCallback, useEffect, useState, useTransition } from 'react'
@@ -25,7 +24,6 @@ interface PlaylistEditModalProps {
 
 export default function PlaylistEditModal({ isOpen, playlist, onClose, onSaved, onDeleted }: PlaylistEditModalProps) {
   const t = useTypeSafeTranslations()
-  const { userCanDelete } = useUser()
   const { showToast } = useGlobalToast()
   const [name, setName] = useState(playlist.name)
   const [description, setDescription] = useState(playlist.description ?? '')
@@ -106,15 +104,11 @@ export default function PlaylistEditModal({ isOpen, playlist, onClose, onSaved, 
             </div>
           </div>
           <ModalFooter
-            destructive={
-              userCanDelete
-                ? {
-                    label: t('ButtonRemove'),
-                    onClick: handleRemove,
-                    disabled: isPending
-                  }
-                : undefined
-            }
+            destructive={{
+              label: t('ButtonRemove'),
+              onClick: handleRemove,
+              disabled: isPending
+            }}
             primary={{
               label: t('ButtonSave'),
               onClick: handleSave,

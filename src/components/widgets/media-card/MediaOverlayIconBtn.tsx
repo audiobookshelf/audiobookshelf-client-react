@@ -9,12 +9,27 @@ const OVERLAY_ICON_SHARED_CLASSES = 'transform text-gray-200 duration-150 hover:
  * Omit for `medium` / `large` so `IconBtn` size utilities apply (e.g. draggable grip).
  */
 const ICON_SIZE_CLASSES = {
-  small: 'text-[1em]',
+  small: 'text-[1.25em]',
   medium: 'text-[1.5em]',
   large: 'text-[2em]'
 } as const
 
-/** Shared with [`DraggableMediaOverlayIconBtn`](./DraggableMediaOverlayIconBtn.tsx) so drag wrapping uses identical placement. */
+/**
+ * Padding inside a corner icon button, so the gap between the icon and the card edge is part of the button
+ * and a click there does not fall through to the card link. 0.3em of the 1.25em `small` icon is 0.375em of the card.
+ */
+export const MEDIA_OVERLAY_ICON_HIT_PADDING_CLASS = 'p-[0.3em]'
+
+/** Corner icons sit flush with the card edge; [`MEDIA_OVERLAY_ICON_HIT_PADDING_CLASS`] keeps the icon 0.375em from it. */
+const MEDIA_OVERLAY_ICON_FLUSH_POSITION_CLASSES = {
+  'top-start': 'top-0 inset-s-0',
+  'top-end': 'top-0 inset-e-0',
+  'bottom-start': 'bottom-0 inset-s-0',
+  'bottom-end': 'bottom-0 inset-e-0',
+  'top-center': 'top-0 inset-s-1/2 -translate-x-1/2'
+} as const
+
+/** Used by [`DraggableMediaOverlayIconBtn`](./DraggableMediaOverlayIconBtn.tsx), whose grip has no hit padding. */
 export const MEDIA_OVERLAY_ICON_POSITION_CLASSES = {
   'top-start': 'top-[0.375em] inset-s-[0.375em]',
   'top-end': 'top-[0.375em] inset-e-[0.375em]',
@@ -80,8 +95,15 @@ export default function MediaOverlayIconBtn({
   tabIndex
 }: MediaOverlayIconBtnProps) {
   return (
-    <div cy-id={cyId} data-overlay-action className={mergeClasses('absolute z-40', MEDIA_OVERLAY_ICON_POSITION_CLASSES[position])}>
-      <MediaOverlayIconBtnSurface icon={icon} onClick={onClick} ariaLabel={ariaLabel} className={className} selected={selected} tabIndex={tabIndex} />
+    <div cy-id={cyId} data-overlay-action className={mergeClasses('absolute z-40', MEDIA_OVERLAY_ICON_FLUSH_POSITION_CLASSES[position])}>
+      <MediaOverlayIconBtnSurface
+        icon={icon}
+        onClick={onClick}
+        ariaLabel={ariaLabel}
+        className={mergeClasses(MEDIA_OVERLAY_ICON_HIT_PADDING_CLASS, className)}
+        selected={selected}
+        tabIndex={tabIndex}
+      />
     </div>
   )
 }

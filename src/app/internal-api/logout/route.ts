@@ -2,8 +2,12 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { getServerBaseUrl, serverFetch } from '../../../lib/api'
 import { COOKIE_NAMES } from '../../../lib/cookies'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 
 export async function POST(request: Request) {
+  const rejected = rejectCrossOriginRequest(request)
+  if (rejected) return rejected
+
   try {
     const cookieStore = await cookies()
     const refreshToken = cookieStore.get('refresh_token')?.value

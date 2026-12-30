@@ -18,16 +18,16 @@ export function buildDemoListeningDaysForChartWindow(now: Date, base: Record<str
 }
 
 export const DAILY_CHART_WIDTH = 384
-export const DAILY_CHART_HEIGHT = 288
+const DAILY_CHART_HEIGHT = 288
 /** Total chart SVG height including x axis labels */
 export const DAILY_CHART_VIEWBOX_HEIGHT = DAILY_CHART_HEIGHT + 22
 /** Y position of the x axis labels */
 export const DAILY_CHART_X_LABEL_Y = DAILY_CHART_HEIGHT + 14
-export const DAILY_CHART_CONTENT_WIDTH = 360
+const DAILY_CHART_CONTENT_WIDTH = 360
 export const DAILY_CHART_MARGIN_LEFT = DAILY_CHART_WIDTH - DAILY_CHART_CONTENT_WIDTH
-export const DAILY_CHART_MARGIN_BOTTOM = DAILY_CHART_HEIGHT - 268
+const DAILY_CHART_MARGIN_BOTTOM = DAILY_CHART_HEIGHT - 268
 
-export interface DailyChartDayPoint {
+interface DailyChartDayPoint {
   dateKey: string
   weekdayAbbr: string
   minutes: number
@@ -61,25 +61,14 @@ function computeYAxisStep(mostListenedDay: number): number {
   return Math.max(1, factor)
 }
 
-/**
- * Consecutive calendar days with any listening, walking backward in the chart window only
- * If today has no listening time yet, it does not break the streak. Counting starts from yesterday
- */
-function computeStreakInChartWindow(series: DailyChartDayPoint[], daysSeconds: Record<string, number>): number {
-  let i = series.length - 1
+function computeStreakDays(daysSeconds: Record<string, number>, today: Date): number {
+  const hasListening = (day: Date) => daysSeconds[format(day, 'yyyy-MM-dd')] > 0
 
-  if (i >= 0) {
-    const todaySec = daysSeconds[series[i].dateKey] ?? 0
-    if (!todaySec || todaySec === 0) {
-      i--
-    }
-  }
-
+  let day = hasListening(today) ? today : addDays(today, -1)
   let streak = 0
-  for (; i >= 0; i--) {
-    const sec = daysSeconds[series[i].dateKey] ?? 0
-    if (!sec || sec === 0) break
+  while (hasListening(day)) {
     streak++
+    day = addDays(day, -1)
   }
   return streak
 }
@@ -127,7 +116,7 @@ export function buildDailyListeningChartModel(daysSeconds: Record<string, number
     totalMinutes += p.minutes
   }
   const averageMinutes = Math.round(totalMinutes / 7)
-  const streakDays = computeStreakInChartWindow(series, daysSeconds)
+  const streakDays = computeStreakDays(daysSeconds, today)
 
   return {
     series,

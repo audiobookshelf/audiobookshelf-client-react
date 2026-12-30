@@ -1,7 +1,7 @@
 'use client'
 
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { sanitizeHtml } from '@/lib/html-utils'
+import { isPlainTextHtml, sanitizeHtml } from '@/lib/html-utils'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 interface ExpandableHtmlProps {
@@ -73,7 +73,7 @@ function ExpandableHtml({ html, lineClamp = 4, className = '' }: ExpandableHtmlP
     <div className={className}>
       <div
         ref={contentRef}
-        className="default-style less-spacing max-w-none overflow-hidden transition-all duration-300"
+        className={`default-style less-spacing max-w-none overflow-hidden transition-all duration-300 ${isPlainTextHtml(sanitizedHtml) ? 'whitespace-pre-line' : ''}`}
         dir="auto"
         style={{
           display: '-webkit-box',

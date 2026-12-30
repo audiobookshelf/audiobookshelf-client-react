@@ -8,9 +8,9 @@ import { filterEncode } from '@/lib/filterUtils'
 import Link from 'next/link'
 import { memo, useMemo } from 'react'
 
-export type MetadataFilterKey = 'genres' | 'tags' | 'narrators'
+type MetadataFilterKey = 'genres' | 'tags' | 'narrators'
 
-export interface MetadataFilterCardProps {
+interface MetadataFilterCardProps {
   name: string
   count: number
   filterKey: MetadataFilterKey

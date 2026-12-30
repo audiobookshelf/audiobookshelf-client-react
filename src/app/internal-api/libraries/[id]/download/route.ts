@@ -1,5 +1,4 @@
-import { getServerBaseUrl } from '@/lib/api'
-import { proxyBackendStreamingDownload } from '@/lib/serverBackendProxy'
+import { buildBackendUrl, invalidPathParamResponse, proxyBackendStreamingDownload } from '@/lib/serverBackendProxy'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -15,7 +14,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const cookieStore = await cookies()
-  const backendUrl = `${getServerBaseUrl()}/api/libraries/${id}/download?ids=${encodeURIComponent(ids)}`
+  const baseUrl = buildBackendUrl`/api/libraries/${id}/download`
+  if (!baseUrl) return invalidPathParamResponse()
+  const backendUrl = `${baseUrl}?ids=${encodeURIComponent(ids)}`
 
   return proxyBackendStreamingDownload(request, cookieStore, backendUrl, {
     logLabel: 'LibraryItemsDownload',

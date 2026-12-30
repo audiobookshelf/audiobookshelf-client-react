@@ -54,7 +54,7 @@ export function useAppBarBatchActions({
   const router = useRouter()
   const pathname = usePathname()
   const { showToast } = useGlobalToast()
-  const { playItem } = useMediaContext()
+  const { playItem, beginPlayRequest } = useMediaContext()
   const { library, refetchFilterDataSilently } = useLibraryOptional()
   const [isPending, startTransition] = useTransition()
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null)
@@ -115,11 +115,14 @@ export function useAppBarBatchActions({
       return
     }
     const isEpisode = selectionKind === 'episode'
+    const isCurrentRequest = beginPlayRequest()
     runBatch(
       async () => {
         const payload = isEpisode
           ? await buildSelectedEpisodesPlayPayload(selectedItems)
           : await buildSelectedBooksPlayPayload(selectedItems, uniqueLibraryItemIds)
+        // The user asked to play something else while we were fetching
+        if (!isCurrentRequest()) return
         await playItem(payload)
       },
       {
@@ -128,7 +131,7 @@ export function useAppBarBatchActions({
         onSuccess: finishBatchAction
       }
     )
-  }, [finishBatchAction, libraryId, playItem, runBatch, selectedItems, selectionKind, showToast, t, uniqueLibraryItemIds])
+  }, [beginPlayRequest, finishBatchAction, libraryId, playItem, runBatch, selectedItems, selectionKind, showToast, t, uniqueLibraryItemIds])
 
   const handleToggleFinished = useCallback(() => {
     if (selectedItems.length === 0) return

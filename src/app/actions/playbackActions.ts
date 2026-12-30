@@ -1,7 +1,10 @@
 'use server'
 
 import * as api from '@/lib/api'
-import type { PlaybackSession, StartSessionPayload } from '@/types/api'
+import { ApiError } from '@/lib/apiErrors'
+import { apiPath } from '@/lib/backendPath'
+import { getClientHeaders } from '@/lib/clientHeaders'
+import type { MediaProgress, PlaybackSession, StartSessionPayload } from '@/types/api'
 import { headers } from 'next/headers'
 
 interface SessionSyncData {
@@ -16,18 +19,18 @@ interface SessionSyncData {
  * @param episodeId - Optional episode ID for podcasts
  */
 export async function startPlaybackSession(libraryItemId: string, payload: StartSessionPayload, episodeId?: string): Promise<PlaybackSession> {
-  const path = episodeId ? `/api/items/${libraryItemId}/play/${episodeId}` : `/api/items/${libraryItemId}/play`
+  const path = episodeId ? apiPath`/api/items/${libraryItemId}/play/${episodeId}` : apiPath`/api/items/${libraryItemId}/play`
 
-  const headersList = await headers()
-  const userAgent = headersList.get('user-agent') || ''
-
-  return api.apiRequest<PlaybackSession>(path, {
+  const session = await api.apiRequest<PlaybackSession>(path, {
     method: 'POST',
     body: JSON.stringify(payload),
-    headers: {
-      'User-Agent': userAgent
-    }
+    headers: getClientHeaders(await headers())
   })
+  // An empty response stays empty, so the caller still sees that no session started
+  if (!session) return session
+  // The server embeds the whole expanded library item (every podcast episode), which the player never reads.
+  // Drop it here so it is not serialized to the browser.
+  return { ...session, libraryItem: null }
 }
 
 /**
@@ -36,15 +39,10 @@ export async function startPlaybackSession(libraryItemId: string, payload: Start
  * @param syncData - Current time and listening time data
  */
 export async function syncPlaybackSession(sessionId: string, syncData: SessionSyncData): Promise<void> {
-  const headersList = await headers()
-  const userAgent = headersList.get('user-agent') || ''
-
-  await api.apiRequest<void>(`/api/session/${sessionId}/sync`, {
+  await api.apiRequest<void>(apiPath`/api/session/${sessionId}/sync`, {
     method: 'POST',
     body: JSON.stringify(syncData),
-    headers: {
-      'User-Agent': userAgent
-    }
+    headers: getClientHeaders(await headers())
   })
 }
 
@@ -54,16 +52,24 @@ export async function syncPlaybackSession(sessionId: string, syncData: SessionSy
  * @param syncData - Optional final sync data (null if no progress to save)
  */
 export async function closePlaybackSession(sessionId: string, syncData: SessionSyncData | null): Promise<void> {
-  const headersList = await headers()
-  const userAgent = headersList.get('user-agent') || ''
-
-  await api.apiRequest<void>(`/api/session/${sessionId}/close`, {
+  await api.apiRequest<void>(apiPath`/api/session/${sessionId}/close`, {
     method: 'POST',
     body: syncData ? JSON.stringify(syncData) : undefined,
-    headers: {
-      'User-Agent': userAgent
-    }
+    headers: getClientHeaders(await headers())
   })
+}
+
+/**
+ * Get the saved progress of a library item or episode, or null if there is none
+ */
+export async function getMediaProgressAction(libraryItemId: string, episodeId?: string | null): Promise<MediaProgress | null> {
+  try {
+    return await api.getMediaProgress(libraryItemId, episodeId)
+  } catch (error) {
+    // Checked here because the client doesn't get the status of a failed action
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
 }
 
 export async function createBookmarkAction(libraryItemId: string, payload: { time: number; title: string }) {

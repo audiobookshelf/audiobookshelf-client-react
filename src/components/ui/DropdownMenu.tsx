@@ -9,7 +9,7 @@ import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-export interface DropdownMenuSubitem {
+interface DropdownMenuSubitem {
   text: string
   value: string | number
 }

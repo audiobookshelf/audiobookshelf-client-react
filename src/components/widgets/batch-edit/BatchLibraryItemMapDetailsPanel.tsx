@@ -6,6 +6,7 @@ import MultiSelect, { type MultiSelectItem } from '@/components/ui/MultiSelect'
 import TextInput from '@/components/ui/TextInput'
 import Tooltip from '@/components/ui/Tooltip'
 import TwoStageMultiSelect from '@/components/ui/TwoStageMultiSelect'
+import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { mergeClasses } from '@/lib/merge-classes'
 import type { Author, BookMetadata, LibraryItem, Series } from '@/types/api'
@@ -134,6 +135,7 @@ export default function BatchLibraryItemMapDetailsPanel({
   ref
 }: BatchLibraryItemMapDetailsPanelProps) {
   const t = useTypeSafeTranslations()
+  const { showToast } = useGlobalToast()
   const [open, setOpen] = useState(true)
   const [mapType, setMapType] = useState<MapDetailsType>('overwrite')
   const [usage, setUsage] = useState<BatchUsage>({ ...EMPTY_USAGE })
@@ -372,6 +374,8 @@ export default function BatchLibraryItemMapDetailsPanel({
                       return { ...d, series: next }
                     })
                   }
+                  onValidate={(content) => (/\s/.test(content.modifier) ? t('MessageSeriesSequenceCannotContainSpaces') : null)}
+                  onValidationError={(message) => showToast(message, { type: 'error' })}
                   disabled={fieldDisabled('series')}
                 />
               </div>

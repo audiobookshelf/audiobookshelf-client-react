@@ -9,6 +9,16 @@ export default defineConfig({
       framework: 'next',
       bundler: 'webpack',
       webpackConfig: {
+        module: {
+          rules: [
+            {
+              test: /actions\.ts$/i,
+              include: path.resolve(__dirname, 'src/app'),
+              enforce: 'pre',
+              use: path.resolve(__dirname, 'cypress/support/serverActionLoader.cjs')
+            }
+          ]
+        },
         resolve: {
           alias: {
             '@': path.resolve(__dirname, 'src')
@@ -18,6 +28,11 @@ export default defineConfig({
     },
     setupNodeEvents(on) {
       on('before:browser:launch', (browser, launchOptions) => {
+        // Headless Chrome on CI has no pointing device, so (hover: hover) would not match and hover-only UI would never open.
+        // Pretend a mouse is the primary input (hover 2 = hover, pointer 4 = fine).
+        if (browser.family === 'chromium') {
+          launchOptions.args.push('--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4')
+        }
         if (browser.path?.includes('BraveSoftware')) {
           launchOptions.args.push('--no-first-run')
           launchOptions.args.push('--no-default-browser-check')

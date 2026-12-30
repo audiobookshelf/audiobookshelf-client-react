@@ -29,7 +29,7 @@ declare global {
  * Audiobookshelf sets `global.RouterBasePath` from `ROUTER_BASE_PATH` before starting Next, so
  * both processes agree. Standalone `next dev` falls back to the env var.
  */
-export function getConfiguredBasePath(): string {
+function getConfiguredBasePath(): string {
   if (typeof globalThis.RouterBasePath === 'string') {
     return normalizeBasePath(globalThis.RouterBasePath)
   }
@@ -74,6 +74,9 @@ export function getSafeRedirectPath(redirect: string | null | undefined): string
   try {
     const url = new URL(redirect, 'https://localhost')
     if (url.origin !== 'https://localhost') return null
+    // Dot segments ('/.//host', '/a/..//host', '/%2e//host') and backslashes normalize to '//host',
+    // which a browser treats as another origin, so check the parsed path rather than the input.
+    if (url.pathname.startsWith('//')) return null
     return `${url.pathname}${url.search}${url.hash}`
   } catch {
     return null

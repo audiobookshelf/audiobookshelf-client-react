@@ -1,15 +1,20 @@
 import type { LibraryItem } from '@/types/api'
 import { PlayerState } from '@/types/api'
-import Hls from 'hls.js'
+import Hls, { type ErrorData } from 'hls.js'
 import type { AudioTrack } from './AudioTrack'
+import { isServerUp } from './isServerUp'
 
 // Playable MIME types that we check browser support for
 const AUDIO_MIME_TYPES: string[] = ['audio/flac', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/aac', 'audio/x-ms-wma', 'audio/x-aiff', 'audio/webm']
+
+// How long playback can wait for audio while the server is down. That outlasts a normal server restart.
+const MAX_SERVER_WAIT_MS = 60000
 
 type PlayerEventMap = {
   stateChange: PlayerState
   timeupdate: number
   buffertimeUpdate: number
+  bufferingChange: boolean
   durationChange: number
   error: Error
   finished: void
@@ -61,7 +66,14 @@ export class LocalAudioPlayer {
   private startTime = 0
   private trackStartTime = 0
   private isTrackLoading = false
+  // The last load failed before reaching startTime, so the element's own time is meaningless
+  private hasLoadFailed = false
   private playWhenReady = false
+  // Gave up on the current audio. Only a new set() recovers from this.
+  private hasGivenUp = false
+  private waitTimer: ReturnType<typeof setInterval> | null = null
+  private failedSegment: number | null = null
+  private loadedSegments = new Set<number>()
 
   // Supported MIME types (detected on init)
   readonly playableMimeTypes: string[] = []
@@ -72,6 +84,26 @@ export class LocalAudioPlayer {
 
   private get currentTrack(): AudioTrack | null {
     return this.audioTracks[this.currentTrackIndex] ?? null
+  }
+
+  /** The element paused because its track ended, and playback goes on with the next track */
+  get isBetweenTracks(): boolean {
+    return this.playWhenReady && !!this.player?.ended && this.currentTrackIndex < this.audioTracks.length - 1
+  }
+
+  /** The segment the current HLS stream failed on, null if it failed for another reason */
+  get failedHlsSegment(): number | null {
+    return this.failedSegment
+  }
+
+  /**
+   * Whether the current HLS stream got further than the one it replaced, which failed on `previousFailedSegment`.
+   * Loading some audio is not enough: a stream that always breaks at the same spot does that every time.
+   */
+  hasRecoveredFrom(previousFailedSegment: number | null): boolean {
+    if (this.loadedSegments.size === 0) return false
+    if (previousFailedSegment !== null && this.loadedSegments.has(previousFailedSegment)) return true
+    return this.failedSegment !== previousFailedSegment
   }
 
   /**
@@ -94,6 +126,8 @@ export class LocalAudioPlayer {
     // Set up event listeners
     this.player.addEventListener('play', this.handlePlay)
     this.player.addEventListener('pause', this.handlePause)
+    this.player.addEventListener('waiting', this.handleWaiting)
+    this.player.addEventListener('playing', this.handlePlaying)
     this.player.addEventListener('progress', this.handleProgress)
     this.player.addEventListener('ended', this.handleEnded)
     this.player.addEventListener('error', this.handleError)
@@ -136,9 +170,58 @@ export class LocalAudioPlayer {
   }
 
   private handlePause = (): void => {
+    // Failed audio is paused by the browser or by giveUp(), which says nothing about what the user wants
+    if (this.hasGivenUp || this.player?.error) return
     // Changing src pauses the element; keep PLAYING until the load's seek lands.
     if (this.isTrackLoading && this.playWhenReady) return
+    this.stopWaiting()
     this.emit('stateChange', PlayerState.PAUSED)
+  }
+
+  /** Playback stopped because the next audio is not loaded yet */
+  private handleWaiting = (): void => {
+    this.startWaiting()
+  }
+
+  private handlePlaying = (): void => {
+    this.stopWaiting()
+  }
+
+  /** The browser and hls.js retry by themselves, but how long depends on how the connection fails */
+  private startWaiting(): void {
+    if (this.hasGivenUp) return
+    this.emit('bufferingChange', true)
+    // A share page can't start a new session, so there it only depends on the browser
+    if (!this.libraryItem) return
+    this.waitTimer ??= setInterval(() => void this.giveUpIfServerIsDown(), MAX_SERVER_WAIT_MS)
+  }
+
+  private stopWaiting(): void {
+    if (this.waitTimer) clearInterval(this.waitTimer)
+    this.waitTimer = null
+    this.emit('bufferingChange', false)
+  }
+
+  private async giveUpIfServerIsDown(): Promise<void> {
+    const timer = this.waitTimer
+    if (await isServerUp()) return
+    if (timer && timer === this.waitTimer) this.giveUp('server is down')
+  }
+
+  /**
+   * Stop waiting for the current audio. An HLS instance is not destroyed, because this can run inside one of
+   * its events, and because the element keeps its position while the media is attached.
+   */
+  private giveUp(reason: string): void {
+    if (this.hasGivenUp) return
+    this.hasGivenUp = true
+    console.error('[LocalAudioPlayer] Giving up:', reason)
+
+    this.stopWaiting()
+    this.hlsInstance?.stopLoad()
+    this.player?.pause()
+    this.emit('stateChange', PlayerState.ERROR)
+    this.emit('error', new Error(`Playback failed: ${reason}`))
   }
 
   private handleProgress = (): void => {
@@ -154,7 +237,8 @@ export class LocalAudioPlayer {
       this.startTime = this.currentTrack?.startOffset ?? 0
       this.loadCurrentTrack()
     } else {
-      // Finished all tracks
+      // Finished all tracks. Playing again starts from the beginning.
+      this.startTime = 0
       console.log('[LocalAudioPlayer] Playback finished')
       this.emit('stateChange', PlayerState.FINISHED)
       this.emit('finished', undefined)
@@ -162,6 +246,9 @@ export class LocalAudioPlayer {
   }
 
   private handleError = (event: Event): void => {
+    if (this.hasGivenUp) return
+    this.stopWaiting()
+    if (this.isTrackLoading) this.hasLoadFailed = true
     this.isTrackLoading = false
     const error = new Error('Audio playback error')
     console.error('[LocalAudioPlayer] Error:', event)
@@ -183,7 +270,7 @@ export class LocalAudioPlayer {
   }
 
   private handleLoadedMetadata = (): void => {
-    if (!this.player) return
+    if (!this.player || this.hasGivenUp) return
 
     // currentTime assignment is async, so getCurrentTime() must keep reporting trackStartTime
     // until 'seeked' confirms it landed.
@@ -219,6 +306,10 @@ export class LocalAudioPlayer {
     this.isHlsTranscode = isHlsTranscode
     this.playWhenReady = playWhenReady
     this.startTime = startTime
+    this.hasGivenUp = false
+    this.stopWaiting()
+    this.failedSegment = null
+    this.loadedSegments.clear()
 
     // Clean up any existing HLS instance
     this.destroyHlsInstance()
@@ -235,6 +326,7 @@ export class LocalAudioPlayer {
    */
   private setHlsStream(): void {
     this.isTrackLoading = false
+    this.hasLoadFailed = false
     this.trackStartTime = 0
     this.currentTrackIndex = 0
 
@@ -299,12 +391,49 @@ export class LocalAudioPlayer {
         } else {
           console.error('[HLS] Error:', data.type, data.details, data)
         }
+
+        if (data.fatal) {
+          this.failStream(data)
+        } else if (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR && data.response?.code === 404) {
+          void this.failIfStreamIsGone(data)
+        }
+      })
+
+      this.hlsInstance.on(Hls.Events.FRAG_BUFFERED, (_event, { frag }) => {
+        if (typeof frag.sn === 'number') this.loadedSegments.add(frag.sn)
       })
 
       this.hlsInstance.on(Hls.Events.DESTROYING, () => {
         console.log('[HLS] Destroying instance')
       })
     })
+  }
+
+  /**
+   * A 404 for a segment usually means that it is not transcoded yet, and hls.js keeps retrying. After a
+   * server restart the whole stream is gone, including its playlist, and retrying is pointless.
+   */
+  private async failIfStreamIsGone(data: ErrorData): Promise<void> {
+    const hls = this.hlsInstance
+    const playlistUrl = this.currentTrack?.relativeContentUrl
+    if (!hls || !playlistUrl) return
+
+    try {
+      const playlist = await fetch(playlistUrl, { method: 'HEAD', cache: 'no-store' })
+      if (playlist.status !== 404) return
+    } catch {
+      return // The server can't be reached: hls.js keeps retrying
+    }
+    // Some reverse proxies answer 404 for everything while the server is down
+    if (!(await isServerUp())) return
+
+    if (hls === this.hlsInstance) this.failStream(data)
+  }
+
+  private failStream(data: ErrorData): void {
+    if (this.hasGivenUp) return
+    this.failedSegment = typeof data.frag?.sn === 'number' ? data.frag.sn : null
+    this.giveUp(`HLS ${data.details}`)
   }
 
   /**
@@ -327,11 +456,13 @@ export class LocalAudioPlayer {
 
     // Calculate time offset within the track
     this.isTrackLoading = true
+    this.hasLoadFailed = false
     this.trackStartTime = Math.max(0, this.startTime - track.startOffset)
     this.player.src = track.relativeContentUrl
 
     console.log(`[LocalAudioPlayer] Loading track: ${track.relativeContentUrl}`)
     this.player.load()
+    if (this.playWhenReady) this.startWaiting()
   }
 
   /**
@@ -348,11 +479,14 @@ export class LocalAudioPlayer {
    * Completely destroy the player
    */
   destroy(): void {
+    this.stopWaiting()
     this.destroyHlsInstance()
 
     if (this.player) {
       this.player.removeEventListener('play', this.handlePlay)
       this.player.removeEventListener('pause', this.handlePause)
+      this.player.removeEventListener('waiting', this.handleWaiting)
+      this.player.removeEventListener('playing', this.handlePlaying)
       this.player.removeEventListener('progress', this.handleProgress)
       this.player.removeEventListener('ended', this.handleEnded)
       this.player.removeEventListener('error', this.handleError)
@@ -385,7 +519,8 @@ export class LocalAudioPlayer {
 
   playPause(): void {
     if (!this.player) return
-    if (this.player.paused) {
+    // The element is also paused while the next track loads
+    if (this.player.paused && !(this.isTrackLoading && this.playWhenReady)) {
       this.play()
     } else {
       this.pause()
@@ -394,25 +529,35 @@ export class LocalAudioPlayer {
 
   play(): void {
     this.playWhenReady = true
+    // The browser would only start the last file over, not the whole item
+    if (this.player?.ended && !this.isBetweenTracks) this.seek(0, true)
     if (this.isTrackLoading) {
       // finishTrackLoad resumes once the load's own seek lands.
+      this.startWaiting()
       return
     }
+    // Only the rest of the buffer is left to play
+    if (this.hasGivenUp) return
     const playPromise = this.player?.play()
     // play() returns a promise that rejects on failure; the 'error' event handler covers recovery
     playPromise?.catch(() => {})
   }
 
   pause(): void {
+    const wasWaitingForTrack = this.isTrackLoading && this.playWhenReady
     this.playWhenReady = false
     this.player?.pause()
+    // The element is already paused then, so it sends no event
+    if (wasWaitingForTrack) this.handlePause()
   }
 
   /**
    * Get current global playback time (across all tracks)
    */
   getCurrentTime(): number {
-    if (this.isTrackLoading) return this.startTime
+    if (this.isTrackLoading || this.hasLoadFailed) return this.startTime
+    // hls.js moves the element from 0 to the start position only after the first segment has loaded.
+    if (this.isHlsTranscode && this.player?.currentTime === 0) return this.startTime
     const trackOffset = this.currentTrack?.startOffset ?? 0
     return this.player ? trackOffset + this.player.currentTime : 0
   }
@@ -453,6 +598,7 @@ export class LocalAudioPlayer {
 
     if (this.isHlsTranscode) {
       // HLS: just seek within the stream
+      this.startTime = boundedTime
       const offsetTime = boundedTime - (this.currentTrack?.startOffset ?? 0)
       this.player.currentTime = Math.max(0, offsetTime)
     } else {
@@ -473,8 +619,8 @@ export class LocalAudioPlayer {
       } else {
         // Seek within current track
         const offsetTime = Math.max(0, Math.min(boundedTime - currentTrack.startOffset, currentTrack.duration))
-        if (this.isTrackLoading) {
-          // Retarget the pending load to this newer position.
+        if (this.isTrackLoading || this.hasLoadFailed) {
+          // Retarget the pending (or failed) load to this newer position.
           this.startTime = currentTrack.startOffset + offsetTime
           this.trackStartTime = offsetTime
         }

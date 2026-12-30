@@ -1,6 +1,5 @@
 'use client'
 
-import { getExpandedLibraryItemAction } from '@/app/actions/mediaActions'
 import PreviewCover from '@/components/covers/PreviewCover'
 import ViewEpisodeModal from '@/components/modals/ViewEpisodeModal'
 import BonusIndicator from '@/components/widgets/BonusIndicator'
@@ -8,17 +7,16 @@ import PodcastEpisodeListenActions from '@/components/widgets/episode/PodcastEpi
 import ExplicitIndicator from '@/components/widgets/ExplicitIndicator'
 import TrailerIndicator from '@/components/widgets/TrailerIndicator'
 import { useBookCoverAspectRatio, useLibrary } from '@/contexts/LibraryContext'
-import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useEpisodeListenActions } from '@/hooks/usetEpisodeListenActions'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { getLibraryItemCoverSrc, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { sanitizeEpisodeDescriptionHtml } from '@/lib/episode'
 import { buildRecentEpisodesQueueFromIndex } from '@/lib/playerQueue'
-import type { LibraryItem, PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
+import type { PodcastLibraryItem, RecentPodcastEpisode } from '@/types/api'
 import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
-import { useCallback, useMemo, useTransition } from 'react'
+import { useCallback, useMemo } from 'react'
 
 interface RecentEpisodeRowProps {
   episode: RecentPodcastEpisode
@@ -30,16 +28,14 @@ export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: Re
   const t = useTypeSafeTranslations()
   const { setBoundModal } = useLibrary()
   const { userMediaProgress } = useUser()
-  const { showToast } = useGlobalToast()
   const bookCoverAspectRatio = useBookCoverAspectRatio()
-  const [isPending, startTransition] = useTransition()
 
   const podcastTitle = episode.podcast.metadata?.title ?? ''
   const isExplicit = !!episode.podcast.metadata?.explicit
   const placeholderUrl = useMemo(() => getPlaceholderCoverUrl(), [])
 
-  const coverLibraryItem = useMemo(
-    (): LibraryItem => ({
+  const podcastLibraryItem = useMemo(
+    (): PodcastLibraryItem => ({
       id: episode.libraryItemId,
       libraryId: episode.libraryId,
       updatedAt: episode.updatedAt,
@@ -59,7 +55,7 @@ export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: Re
     [episode]
   )
 
-  const coverSrc = getLibraryItemCoverSrc(coverLibraryItem, placeholderUrl)
+  const coverSrc = getLibraryItemCoverSrc(podcastLibraryItem, placeholderUrl)
   const descriptionHtml = sanitizeEpisodeDescriptionHtml(episode.subtitle || episode.description || '')
 
   const publishedDateLabel = episode.publishedAt ? formatDistanceToNow(new Date(episode.publishedAt), { addSuffix: true }) : t('LabelUnknownPublishDate')
@@ -91,27 +87,12 @@ export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: Re
 
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
 
+  // The episode's podcast metadata is all the view modal needs, so it opens without fetching the (possibly huge) expanded podcast
   const handleRowClick = useCallback(() => {
-    if (isPending) return
-
-    startTransition(async () => {
-      try {
-        const fullLibraryItem = await getExpandedLibraryItemAction(episode.libraryItemId)
-        setBoundModal(
-          <ViewEpisodeModal
-            key={`view-episode-modal-${episode.id}`}
-            isOpen
-            libraryItem={fullLibraryItem as PodcastLibraryItem}
-            episode={episode}
-            onClose={clearBoundModal}
-          />
-        )
-      } catch (error) {
-        console.error('Failed to get library item', error)
-        showToast(t('ToastFailedToLoadData'), { type: 'error' })
-      }
-    })
-  }, [clearBoundModal, episode, isPending, setBoundModal, showToast, t])
+    setBoundModal(
+      <ViewEpisodeModal key={`view-episode-modal-${episode.id}`} isOpen libraryItem={podcastLibraryItem} episode={episode} onClose={clearBoundModal} />
+    )
+  }, [clearBoundModal, episode, podcastLibraryItem, setBoundModal])
 
   const itemHref = `/library/${episode.libraryId}/item/${episode.libraryItemId}`
 
@@ -156,7 +137,6 @@ export default function RecentEpisodeRow({ episode, episodeIndex, episodes }: Re
         <div dir="auto" className="mb-2 flex min-w-0 items-start gap-1">
           <button
             type="button"
-            disabled={isPending}
             className="focus-visible:outline-foreground-muted min-w-0 flex-1 cursor-pointer rounded-sm text-start text-sm font-semibold wrap-break-word focus-visible:outline-1 focus-visible:outline-offset-4 md:text-base"
             onClick={(e) => {
               e.stopPropagation()

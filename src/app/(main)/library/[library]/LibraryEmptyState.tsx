@@ -6,7 +6,7 @@ import { Library } from '@/types/api'
 import { useMemo, useTransition } from 'react'
 import { requestScanLibrary } from '../../settings/libraries/actions'
 
-export type LibraryEmptyStateVariant = 'library-empty' | 'no-home-shelves'
+type LibraryEmptyStateVariant = 'library-empty' | 'no-home-shelves'
 
 interface LibraryEmptyStateProps {
   library: Library

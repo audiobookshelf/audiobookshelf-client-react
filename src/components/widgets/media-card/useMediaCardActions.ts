@@ -4,7 +4,7 @@ import { removeBookFromCollectionAction } from '@/app/actions/collectionActions'
 import {
   deleteLibraryItemAction,
   deleteLibraryItemMediaEpisodeAction,
-  getExpandedLibraryItemAction,
+  getPlayableLibraryItemAction,
   removeFromContinueListeningAction,
   removeSeriesFromContinueListeningAction,
   rescanLibraryItemAction,
@@ -93,10 +93,10 @@ export function useMediaCardActions({
   const router = useRouter()
   const t = useTypeSafeTranslations()
   const { userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
-  const { library, refetchFilterDataSilently } = useLibrary()
+  const { refetchFilterDataSilently } = useLibrary()
   const { openEreader } = useEreader()
   const { showToast } = useGlobalToast()
-  const { addItemToQueue, removeItemFromQueue, playItem } = useMediaContext()
+  const { addItemToQueue, removeItemFromQueue, playItem, beginPlayRequest } = useMediaContext()
   const { downloadFile, showMoreInfo, audioFileToShow, closeMoreInfo } = useLibraryFileActions(libraryItem.id)
   const [processing, setProcessing] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -121,11 +121,16 @@ export function useMediaCardActions({
       return
     }
 
+    const isCurrentRequest = beginPlayRequest()
+
     try {
       setProcessing(true)
 
-      // Fetch the full library item via server action
-      const fullLibraryItem = await getExpandedLibraryItemAction(libraryItem.id)
+      // Fetch the item to play (a podcast keeps only this episode)
+      const playableLibraryItem = await getPlayableLibraryItemAction(libraryItem.id, episode?.id)
+
+      // The user asked to play something else while we were fetching
+      if (!isCurrentRequest()) return
 
       const queueItems = []
 
@@ -157,7 +162,7 @@ export function useMediaCardActions({
       }
 
       playItem({
-        libraryItem: fullLibraryItem,
+        libraryItem: playableLibraryItem,
         episodeId: episode?.id ?? null,
         queueItems
       })
@@ -167,7 +172,7 @@ export function useMediaCardActions({
     } finally {
       setProcessing(false)
     }
-  }, [author, episode, isStreaming, libraryItem, media, playItem, playerControls, showToast, t, title])
+  }, [author, beginPlayRequest, episode, isStreaming, libraryItem, media, playItem, playerControls, showToast, t, title])
 
   const handleReadEBook = useCallback(() => {
     if (!isBookMedia(media)) return
@@ -177,10 +182,9 @@ export function useMediaCardActions({
     openEreader({
       libraryItemId: libraryItem.id,
       title,
-      ebookFormat,
-      epubsAllowScriptedContent: !!library.settings?.epubsAllowScriptedContent
+      ebookFormat
     })
-  }, [library.settings?.epubsAllowScriptedContent, libraryItem.id, media, openEreader, title])
+  }, [libraryItem.id, media, openEreader, title])
 
   const toggleFinished = useCallback(
     (confirmed: boolean) => {
@@ -333,7 +337,7 @@ export function useMediaCardActions({
         toggleFinished(false)
       } else if (action === 'removeFromSortableList') {
         const ctx = sortableCompilation
-        if (!ctx?.compilationId || !userCanUpdate) return
+        if (!ctx?.compilationId || (ctx.compilationKind !== 'playlist' && !userCanUpdate)) return
         startTransition(async () => {
           try {
             setProcessing(true)
@@ -461,7 +465,9 @@ export function useMediaCardActions({
     const items: MediaCardMoreMenuItem[] = []
     const canDownloadItem = !libraryItem.isMissing && !libraryItem.isInvalid
 
-    if (userCanUpdate && sortableCompilation && (!isPodcast || episode)) {
+    // Playlists belong to the user, so removing from them needs no update permission
+    const canRemoveFromSortableList = sortableCompilation?.compilationKind === 'playlist' || userCanUpdate
+    if (canRemoveFromSortableList && sortableCompilation && (!isPodcast || episode)) {
       items.push({
         text: sortableCompilation.compilationKind === 'playlist' ? t('LabelRemoveFromPlaylist') : t('LabelRemoveFromCollection'),
         func: 'removeFromSortableList'

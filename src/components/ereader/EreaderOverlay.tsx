@@ -12,6 +12,7 @@ import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import type { ComicPageInfo } from '@/lib/ereader/ereaderComicDownload'
 import { isComicFormat, usesPageBasedProgress } from '@/lib/ereader/ereaderEbook'
 import { FIXED_LAYOUT_ZOOM_MAX } from '@/lib/ereader/ereaderFixedLayoutZoom'
+import { EREADER_OPEN_ATTRIBUTE } from '@/lib/ereader/ereaderOpen'
 import { EREADER_THEME_SHELL_CLASS, supportsReflowableSettings } from '@/lib/ereader/ereaderSettings'
 import type { EreaderTocItem } from '@/lib/ereader/ereaderToc'
 import { mergeClasses } from '@/lib/merge-classes'
@@ -23,7 +24,6 @@ interface EreaderOverlayProps {
   libraryItemId: string
   title: string
   ebookFormat: string
-  epubsAllowScriptedContent: boolean
   fileId?: string
   keepProgress?: boolean
   savedEbookLocation?: string | number
@@ -36,7 +36,6 @@ export default function EreaderOverlay({
   libraryItemId,
   title,
   ebookFormat,
-  epubsAllowScriptedContent,
   fileId,
   keepProgress = true,
   savedEbookLocation,
@@ -172,7 +171,11 @@ export default function EreaderOverlay({
   const canZoomIn = zoomScale === null || zoomScale < FIXED_LAYOUT_ZOOM_MAX
 
   return createPortal(
-    <div inert={isPlayerFullscreen} className={mergeClasses('safe-px fixed inset-x-0 top-0 bottom-(--media-player-height) z-80 flex flex-col', shellClass)}>
+    <div
+      {...{ [EREADER_OPEN_ATTRIBUTE]: isPlayerFullscreen ? undefined : true }}
+      inert={isPlayerFullscreen}
+      className={mergeClasses('safe-px fixed inset-x-0 top-0 bottom-(--media-player-height) z-80 flex flex-col', shellClass)}
+    >
       <header className="flex h-12 shrink-0 items-center gap-3 px-3">
         <button
           type="button"
@@ -249,7 +252,6 @@ export default function EreaderOverlay({
             ref={foliateRef}
             libraryItemId={libraryItemId}
             ebookFormat={ebookFormat}
-            epubsAllowScriptedContent={epubsAllowScriptedContent}
             fileId={fileId}
             keepProgress={keepProgress}
             title={title}

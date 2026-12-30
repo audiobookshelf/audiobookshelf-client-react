@@ -8,7 +8,7 @@ import { useCallback, useId, useRef, useState } from 'react'
 import ContextMenu, { ContextMenuItem } from './ContextMenu'
 import IconBtn from './IconBtn'
 
-export interface ContextMenuDropdownSubitem<T = string> {
+interface ContextMenuDropdownSubitem<T = string> {
   text: string
   action: string
   data?: Record<string, T>

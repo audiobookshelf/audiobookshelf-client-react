@@ -136,14 +136,6 @@ export default function LibrarySettingsTab({ settings, mediaType, onSettingsChan
               tooltip={t('LabelSettingsHideSingleBookSeriesHelp')}
             />
           )}
-          {isBookLibrary && (
-            <SettingsToggleSwitch
-              label={t('LabelSettingsEpubsAllowScriptedContent')}
-              value={!!settings.epubsAllowScriptedContent}
-              onChange={(value) => handleSettingChanged('epubsAllowScriptedContent', value)}
-              tooltip={t('LabelSettingsEpubsAllowScriptedContentHelp')}
-            />
-          )}
         </div>
       </div>
 

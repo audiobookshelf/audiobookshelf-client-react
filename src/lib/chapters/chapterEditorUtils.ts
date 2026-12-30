@@ -19,11 +19,11 @@ export interface EditableChapter extends Chapter {
   clientKey?: string
 }
 
-export function createChapterClientKey(): string {
+function createChapterClientKey(): string {
   return `ch-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
-export function createStableChapterClientKey(index: number): string {
+function createStableChapterClientKey(index: number): string {
   return `ch-${index}`
 }
 
@@ -33,7 +33,7 @@ function getStableChapterSavedIndex(clientKey: string): number | null {
   return Number(match[1])
 }
 
-export function ensureClientKeys(chapters: EditableChapter[]): EditableChapter[] {
+function ensureClientKeys(chapters: EditableChapter[]): EditableChapter[] {
   if (chapters.every((chapter) => chapter.clientKey)) {
     return chapters
   }
@@ -77,7 +77,7 @@ export function savedChapterListsMatch(a: Chapter[], b: Chapter[]): boolean {
 }
 
 /** Whole seconds for editor display; matches DurationPicker rounding. */
-export function normalizeChapterStartSec(start: number): number {
+function normalizeChapterStartSec(start: number): number {
   if (start == null || Number.isNaN(start)) {
     return 0
   }
@@ -85,7 +85,7 @@ export function normalizeChapterStartSec(start: number): number {
 }
 
 /** Audible/API timestamps are ms; Vue uses floor when converting to seconds. */
-export function audibleMsToChapterStartSec(ms: number): number {
+function audibleMsToChapterStartSec(ms: number): number {
   if (ms == null || Number.isNaN(ms)) {
     return 0
   }
@@ -167,7 +167,7 @@ export interface ChapterValidationMessages {
   startGteDuration: string
 }
 
-export function ensureFirstChapterStartsAtZero(chapters: EditableChapter[]): EditableChapter[] {
+function ensureFirstChapterStartsAtZero(chapters: EditableChapter[]): EditableChapter[] {
   const first = chapters[0]
   if (!first || first.start === 0) {
     return chapters
@@ -200,7 +200,7 @@ export function initChapters(existing: Chapter[], mediaDuration: number): Editab
 }
 
 /** True when the editor shows a single empty row at start time 0 (no title). */
-export function isSingleEmptyPlaceholderRow(chapters: EditableChapter[]): boolean {
+function isSingleEmptyPlaceholderRow(chapters: EditableChapter[]): boolean {
   if (chapters.length !== 1) {
     return false
   }
@@ -209,7 +209,7 @@ export function isSingleEmptyPlaceholderRow(chapters: EditableChapter[]): boolea
 }
 
 /** True when the editor shows the default single-row placeholder for an item with no saved chapters. */
-export function isEmptyListPlaceholderState(chapters: EditableChapter[], existingChapters: Chapter[]): boolean {
+function isEmptyListPlaceholderState(chapters: EditableChapter[], existingChapters: Chapter[]): boolean {
   return existingChapters.length === 0 && isSingleEmptyPlaceholderRow(chapters)
 }
 
@@ -478,7 +478,7 @@ export function detectBulkChapterPattern(input: string): BulkChapterPattern | nu
   }
 }
 
-export function formatNumberWithPadding(number: number, pattern: BulkChapterPattern): string {
+function formatNumberWithPadding(number: number, pattern: BulkChapterPattern): string {
   if (!pattern.hasLeadingZeros || pattern.originalPadding <= 1) {
     return number.toString()
   }

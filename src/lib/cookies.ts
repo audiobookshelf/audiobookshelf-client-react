@@ -15,7 +15,7 @@ export type PreferenceCookieOptions = {
 }
 
 /** Not httpOnly, since preferences are read during SSR */
-export const PREFERENCE_COOKIE_OPTIONS: PreferenceCookieOptions = {
+const PREFERENCE_COOKIE_OPTIONS: PreferenceCookieOptions = {
   httpOnly: false,
   secure: false,
   sameSite: 'lax',

@@ -12,14 +12,14 @@ export default function SettingsFooter() {
         <p className="pr-2 text-center text-sm text-yellow-400 md:text-left">
           {t.rich('MessageReportBugsAndContributeGithub', {
             link: (chunks) => (
-              <a className="underline" href="https://github.com/advplyr/audiobookshelf" target="_blank" rel="noopener noreferrer">
+              <a className="underline" href="https://github.com/audiobookshelf/audiobookshelf" target="_blank" rel="noopener noreferrer">
                 {chunks}
               </a>
             )
           })}
         </p>
         <a
-          href="https://github.com/advplyr/audiobookshelf"
+          href="https://github.com/audiobookshelf/audiobookshelf"
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 transform duration-500 hover:scale-150 hover:rotate-6"

@@ -9,10 +9,12 @@ interface FoliateLoadDetail {
 interface FoliateDataDetail {
   data: string | Blob | Promise<string | Blob>
   type?: string
+  /** The manifest href; for a spine item it equals the section id */
+  readonly name?: string
 }
 
 /** Block foliate from opening external links outside the http/https/mailto allowlist */
-export function attachEpubExternalLinkGuard(view: FoliateViewElement): () => void {
+function attachEpubExternalLinkGuard(view: FoliateViewElement): () => void {
   const onExternalLink = (event: Event) => {
     const detail = (event as CustomEvent<{ href_?: string; href?: string }>).detail
     const href = detail?.href_ ?? detail?.href ?? ''
@@ -23,7 +25,7 @@ export function attachEpubExternalLinkGuard(view: FoliateViewElement): () => voi
   return () => view.removeEventListener('external-link', onExternalLink)
 }
 
-function attachEpubTransformSecurity(transformTarget: EventTarget): () => void {
+function attachEpubTransformSecurity(transformTarget: EventTarget, spineHrefs: ReadonlySet<string>): () => void {
   const onLoad = (event: Event) => {
     const detail = (event as CustomEvent<FoliateLoadDetail>).detail
     if (detail.isScript) detail.allow = false
@@ -32,10 +34,12 @@ function attachEpubTransformSecurity(transformTarget: EventTarget): () => void {
   const onData = (event: Event) => {
     const detail = (event as CustomEvent<FoliateDataDetail>).detail
     const originalType = detail.type
-    const immediateType = immediateMediaType(originalType)
+    // Decided by href, not by who loads it first: a spine SVG is wrapped even when a chapter embeds it as an image first
+    const options = { asSpineDocument: typeof detail.name === 'string' && spineHrefs.has(detail.name) }
+    const immediateType = immediateMediaType(originalType, options)
     if (immediateType) detail.type = immediateType
     detail.data = Promise.resolve(detail.data).then(async (data) => {
-      const sanitized = await sanitizeEbookDocument(data, originalType)
+      const sanitized = await sanitizeEbookDocument(data, originalType, options)
       if (sanitized) {
         detail.type = sanitized.type
         return sanitized.data
@@ -57,7 +61,8 @@ function attachEpubTransformSecurity(transformTarget: EventTarget): () => void {
 export function attachEpubSecurity(view: FoliateViewElement): () => void {
   const cleanups: (() => void)[] = [attachEpubExternalLinkGuard(view)]
   if (view.book?.transformTarget) {
-    cleanups.push(attachEpubTransformSecurity(view.book.transformTarget))
+    const spineHrefs = new Set((view.book.sections ?? []).map((section) => section.id).filter((id): id is string => typeof id === 'string'))
+    cleanups.push(attachEpubTransformSecurity(view.book.transformTarget, spineHrefs))
   }
   return () => {
     for (const cleanup of cleanups) cleanup()

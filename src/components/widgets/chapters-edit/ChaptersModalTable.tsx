@@ -5,6 +5,7 @@ import Checkbox from '@/components/ui/Checkbox'
 import IconBtn from '@/components/ui/IconBtn'
 import TextInput from '@/components/ui/TextInput'
 import Tooltip from '@/components/ui/Tooltip'
+import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { CHAPTERS_EDIT_TABLE_ATTR } from '@/lib/chapterEditorFocus'
 import {
@@ -19,6 +20,7 @@ import {
   type ChapterMatchDebug,
   type EditableChapter
 } from '@/lib/chapters/chapterEditorUtils'
+import { secondsToHmsTimestamp } from '@/lib/datefns'
 import { mergeClasses } from '@/lib/merge-classes'
 import { useCallback, useEffect, useId, useMemo, useState, type RefObject } from 'react'
 import ChapterEditTableRow from './ChapterEditTableRow'
@@ -36,7 +38,10 @@ interface ChapterPreviewState {
   isPlayingChapter: boolean
   isLoadingChapter: boolean
   elapsedTime: number
+  /** Where the preview began. Differs from the chapter start if that was edited during playback. */
+  previewStart: number | null
   playChapter: (chapterId: number | string, start: number) => void
+  destroyAudioEl: () => void
 }
 
 interface ChaptersModalTableProps {
@@ -91,6 +96,7 @@ export default function ChaptersModalTable({
   onRemoveSelected
 }: ChaptersModalTableProps) {
   const t = useTypeSafeTranslations()
+  const { showToast } = useGlobalToast()
   const headerIdPrefix = useId()
   const startHeaderId = `${headerIdPrefix}-start`
   const titleHeaderId = `${headerIdPrefix}-title`
@@ -214,6 +220,17 @@ export default function ChaptersModalTable({
           onRemove={() => onChapterRemove(chapter.id)}
           onInsertBelow={() => onChapterInsertBelow(chapter)}
           onPlay={() => preview.playChapter(chapter.clientKey ?? chapter.id, chapter.start)}
+          onStopAndApply={() => {
+            // Take off a second: the listener has already heard the chapter begin by the time they click.
+            const addedSeconds = preview.elapsedTime - 1
+            const { previewStart } = preview
+            preview.destroyAudioEl()
+            // The first chapter always starts at 0.
+            if (index === 0 || previewStart === null || addedSeconds <= 0) return
+            const newStart = previewStart + addedSeconds
+            onChapterStartChange(chapter.id, newStart)
+            showToast(t('ToastChapterStartSet', { 0: secondsToHmsTimestamp(newStart) }), { type: 'success' })
+          }}
         />
       )
     },
@@ -233,7 +250,9 @@ export default function ChaptersModalTable({
       preview,
       selectedKeys,
       showMatchDebug,
+      showToast,
       startHeaderId,
+      t,
       titleHeaderId,
       titleResetKey
     ]

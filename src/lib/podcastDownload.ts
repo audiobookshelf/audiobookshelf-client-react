@@ -6,7 +6,7 @@ import type { TypeSafeTranslations } from '@/types/translations'
 
 type SetConfirmState = (state: ConfirmState | null) => void
 
-export interface PodcastDeviceDownloadItem {
+interface PodcastDeviceDownloadItem {
   title: string
   downloadSize: number
 }

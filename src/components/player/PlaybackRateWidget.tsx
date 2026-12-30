@@ -133,8 +133,9 @@ export default function PlaybackRateWidget({ playerHandler, onOpenChange, trigge
       e.stopPropagation()
       setIsOpen(false)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Capture phase, so an open e-reader under the popover does not get the same Escape
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [isOpen])
 
   const toggleOpen = () => {
@@ -225,7 +226,7 @@ export default function PlaybackRateWidget({ playerHandler, onOpenChange, trigge
       {/* Increment/decrement row */}
       <div className="flex items-center gap-2">
         {/* Minus button */}
-        <IconBtn disabled={!canDecrement} onClick={handleDecrement}>
+        <IconBtn disabled={!canDecrement} ariaLabel={t('AriaLabelDecreasePlaybackRate')} onClick={handleDecrement}>
           remove
         </IconBtn>
 
@@ -235,7 +236,7 @@ export default function PlaybackRateWidget({ playerHandler, onOpenChange, trigge
         </div>
 
         {/* Plus button */}
-        <IconBtn disabled={!canIncrement} onClick={handleIncrement}>
+        <IconBtn disabled={!canIncrement} ariaLabel={t('AriaLabelIncreasePlaybackRate')} onClick={handleIncrement}>
           add
         </IconBtn>
       </div>

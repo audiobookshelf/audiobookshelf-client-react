@@ -1,6 +1,7 @@
 'use client'
 
 import ContextMenuDropdown, { ContextMenuDropdownItem } from '@/components/ui/ContextMenuDropdown'
+import { MEDIA_OVERLAY_ICON_HIT_PADDING_CLASS } from '@/components/widgets/media-card/MediaOverlayIconBtn'
 import { mergeClasses } from '@/lib/merge-classes'
 import { useCallback, useMemo } from 'react'
 
@@ -80,7 +81,7 @@ export default function MediaCardMoreMenu({ items, cardId, processing = false, i
       onAction={handleContextMenuAction}
       onOpenChange={handleOpenChange}
       isAdditionalInside={isAdditionalInside}
-      className={mergeClasses('h-auto w-auto text-[1em] text-white', className)}
+      className={mergeClasses('h-auto w-auto text-[1.25em] text-white', MEDIA_OVERLAY_ICON_HIT_PADDING_CLASS, className)}
       usePortal
     />
   )

@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache'
 
 const COVER_DOWNLOAD_ERRORS = ['Failed to download image from url', 'Failed to fetch image from url']
 
-export type ApplyMatchErrorCode = 'cover-download-failed' | 'update-failed'
+type ApplyMatchErrorCode = 'cover-download-failed' | 'update-failed'
 
 export type ApplyMatchActionResult = UpdateLibraryItemMediaResponse & {
   errorCode?: ApplyMatchErrorCode

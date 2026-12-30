@@ -3,7 +3,7 @@ import { COOKIE_NAMES } from '@/lib/cookies'
 
 export type ThemeName = 'light' | 'dark' | 'black' | string
 
-export const DEFAULT_THEME: ThemeName = 'dark'
+const DEFAULT_THEME: ThemeName = 'dark'
 
 /**
  * Get the current theme from cookies (server-side)

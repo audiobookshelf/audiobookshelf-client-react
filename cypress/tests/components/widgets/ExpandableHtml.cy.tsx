@@ -21,6 +21,57 @@ describe('<ExpandableHtml />', () => {
     cy.get('.default-style').should('contain.text', 'Short text that should not clamp')
   })
 
+  it('keeps newlines in plain text as line breaks', () => {
+    cy.mount(<ExpandableHtml html={'First paragraph.\n\nSecond paragraph.'} />)
+
+    cy.get('.default-style').should(($content) => {
+      // Two paragraphs with a blank line between them take up three lines
+      const lineHeight = parseFloat(getComputedStyle($content[0]).lineHeight)
+      expect($content[0].clientHeight).to.be.closeTo(lineHeight * 3, 2)
+    })
+  })
+
+  it('renders html paragraphs as separate blocks', () => {
+    cy.mount(<ExpandableHtml html="<p>First paragraph.</p><p>Second paragraph.</p>" />)
+
+    cy.get('.default-style p').should('have.length', 2)
+    cy.get('.default-style p')
+      .last()
+      .should(($last) => {
+        const first = $last.prev()[0].getBoundingClientRect()
+        expect($last[0].getBoundingClientRect().top).to.be.greaterThan(first.bottom)
+      })
+  })
+
+  it('adds no line breaks for newlines in html that has its own', () => {
+    const blocks = ['First line.<br />\nSecond line.', '<p>A hard-wrapped\nparagraph from\na feed.</p>', '<p>Last paragraph.</p>']
+    const withoutNewlines = blocks.join('').replaceAll('\n', ' ')
+    cy.mount(
+      <>
+        <ExpandableHtml html={withoutNewlines} className="without-newlines" />
+        <ExpandableHtml html={`\n${blocks.join('\n\n')}\n`} className="with-newlines" />
+        <ExpandableHtml html={blocks.join('\n')} lineClamp={2} className="clamped" />
+        <ExpandableHtml html={withoutNewlines} lineClamp={2} className="clamped-without-newlines" />
+      </>
+    )
+
+    const expectSameHeight = (selector: string, reference: string) => {
+      cy.get(`${reference} .default-style`).then(($reference) => {
+        cy.get(`${selector} .default-style`).should(($content) => {
+          expect($content[0].clientHeight).to.equal($reference[0].clientHeight)
+        })
+      })
+    }
+
+    expectSameHeight('.with-newlines', '.without-newlines')
+    cy.get('.with-newlines button').should('not.exist')
+    expectSameHeight('.clamped', '.clamped-without-newlines')
+
+    cy.get('.clamped').contains('Read more').click()
+    cy.get('.clamped').contains('Read less').should('be.visible')
+    expectSameHeight('.clamped', '.without-newlines')
+  })
+
   it('does not show read more button for short text', () => {
     cy.mount(<ExpandableHtml html={shortText} lineClamp={3} />)
     // We expect the button not to exist because it shouldn't overflow

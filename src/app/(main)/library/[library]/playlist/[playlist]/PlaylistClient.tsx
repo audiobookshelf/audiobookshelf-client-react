@@ -31,7 +31,7 @@ interface PlaylistClientProps {
 export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   const coverAspectRatio = useBookCoverAspectRatio()
   const { library } = useLibrary()
-  const { userMediaProgress, userCanUpdate } = useUser()
+  const { userMediaProgress } = useUser()
   const primaryInputCanHover = usePrimaryInputCanHover()
   const { playItem, isPlaying } = useMediaContext()
   const t = useTypeSafeTranslations()
@@ -39,8 +39,10 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   const { displayMode, toggleDisplayMode } = usePlaylistDisplayMode(library.mediaType)
   const isListMode = displayMode === 'list'
   const alternateViewLabel = isListMode ? t('LabelCollectionBookshelfView') : t('LabelCollectionListView')
-  const coverWidth = 120
-  const coverHeight = coverWidth / coverAspectRatio
+  // 2x2 collage. Each cell is one book cover, so the whole cover is taller than it is wide when covers are not square.
+  const bookCoverWidth = 120
+  const coverWidth = bookCoverWidth * 2
+  const coverHeight = bookCoverWidth * coverAspectRatio * 2
 
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [mobileReorderActive, setMobileReorderActive] = useState(false)
@@ -109,8 +111,6 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
     })
   }, [playItem, playableItems, orderedItems, userMediaProgress])
 
-  const showHeaderActions = userCanUpdate || moreMenuItems.length > 0
-
   const playlistItems = (
     <PlaylistItems
       playlist={playlist}
@@ -125,7 +125,7 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
   return (
     <div>
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-6 md:flex-row md:items-start">
-        <PlaylistGroupCover items={orderedItems} width={coverWidth * 2} height={coverHeight * 2} />
+        <PlaylistGroupCover items={orderedItems} width={coverWidth} height={coverHeight} />
         <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
           <div className="flex w-full min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-4">
             <h1 className="text-foreground min-w-0 px-2 text-2xl font-bold wrap-break-word md:flex-1 md:truncate">{playlist.name}</h1>
@@ -143,65 +143,57 @@ export default function PlaylistClient({ playlist }: PlaylistClientProps) {
                   </IconBtn>
                 </span>
               </Tooltip>
-              {showHeaderActions && (
-                <>
-                  {userCanUpdate && (
-                    <Tooltip text={t('LabelEdit')} position="top">
-                      <span className="inline-flex">
-                        <IconBtn ariaLabel={t('LabelEdit')} onClick={() => setEditModalOpen(true)} outlined className="mx-0.5" size="small">
-                          edit
-                        </IconBtn>
-                      </span>
-                    </Tooltip>
-                  )}
-                  {userCanUpdate && !primaryInputCanHover && (
-                    <Tooltip text={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')} position="top">
-                      <span className="inline-flex">
-                        <IconBtn
-                          ariaLabel={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')}
-                          aria-pressed={mobileReorderActive}
-                          onClick={() => setMobileReorderActive((v) => !v)}
-                          outlined
-                          className="mx-0.5"
-                          size="small"
-                        >
-                          {mobileReorderActive ? 'check' : 'reorder'}
-                        </IconBtn>
-                      </span>
-                    </Tooltip>
-                  )}
-                  {moreMenuItems.length > 0 && (
-                    <ContextMenuDropdown
-                      items={playlistHeaderMoreItems}
-                      processing={processing}
-                      onAction={handlePlaylistHeaderMoreAction}
-                      size="small"
-                      menuAlign="right"
-                      autoWidth
-                      usePortal
+              <Tooltip text={t('LabelEdit')} position="top">
+                <span className="inline-flex">
+                  <IconBtn ariaLabel={t('LabelEdit')} onClick={() => setEditModalOpen(true)} outlined className="mx-0.5" size="small">
+                    edit
+                  </IconBtn>
+                </span>
+              </Tooltip>
+              {!primaryInputCanHover && (
+                <Tooltip text={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')} position="top">
+                  <span className="inline-flex">
+                    <IconBtn
+                      ariaLabel={mobileReorderActive ? t('LabelCollectionDoneReordering') : t('LabelCollectionReorderBooks')}
+                      aria-pressed={mobileReorderActive}
+                      onClick={() => setMobileReorderActive((v) => !v)}
+                      outlined
                       className="mx-0.5"
-                    />
-                  )}
-                </>
+                      size="small"
+                    >
+                      {mobileReorderActive ? 'check' : 'reorder'}
+                    </IconBtn>
+                  </span>
+                </Tooltip>
+              )}
+              {moreMenuItems.length > 0 && (
+                <ContextMenuDropdown
+                  items={playlistHeaderMoreItems}
+                  processing={processing}
+                  onAction={handlePlaylistHeaderMoreAction}
+                  size="small"
+                  menuAlign="right"
+                  autoWidth
+                  usePortal
+                  className="mx-0.5"
+                />
               )}
             </div>
           </div>
-          {playlist.description && <p className="text-foreground-muted px-2">{playlist.description}</p>}
+          {playlist.description && <p className="text-foreground-muted px-2 whitespace-pre-line">{playlist.description}</p>}
           {isListMode && playlistItems}
         </div>
       </div>
 
       {!isListMode && playlistItems}
 
-      {userCanUpdate && (
-        <PlaylistEditModal
-          isOpen={editModalOpen}
-          playlist={playlist}
-          onClose={() => setEditModalOpen(false)}
-          onSaved={() => router.refresh()}
-          onDeleted={handlePlaylistDeleted}
-        />
-      )}
+      <PlaylistEditModal
+        isOpen={editModalOpen}
+        playlist={playlist}
+        onClose={() => setEditModalOpen(false)}
+        onSaved={() => router.refresh()}
+        onDeleted={handlePlaylistDeleted}
+      />
 
       {confirmState && (
         <ConfirmDialog

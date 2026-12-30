@@ -30,6 +30,7 @@ import {
   AuthorsNumBooksUpdatedPayload,
   BookMetadata,
   BookshelfView,
+  EReaderDevice,
   EpisodeAddedPayload,
   LibraryItem,
   LibraryItemRemovedPayload,
@@ -41,7 +42,7 @@ import {
   isPersonalizedSeriesRef
 } from '@/types/api'
 import type { TranslationKey } from '@/types/translations'
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { requestScanLibrary } from '../../settings/libraries/actions'
 import LibraryEmptyState from './LibraryEmptyState'
 
@@ -111,12 +112,99 @@ function applyUserUpdatedToShelves(
   return changed ? prunePersonalizedShelves(nextShelves) : shelves
 }
 
+/** Skips rendering on a progress sync when the shelf list itself has not changed. */
+const PersonalizedShelfList = memo(function PersonalizedShelfList({
+  shelves,
+  dateFormat,
+  timeFormat,
+  ereaderDevices,
+  onEpisodeDeleted
+}: {
+  shelves: PersonalizedShelf[]
+  dateFormat: string
+  timeFormat: string
+  ereaderDevices: EReaderDevice[]
+  onEpisodeDeleted: (libraryItemId: string, episodeId: string) => void
+}) {
+  const t = useTypeSafeTranslations()
+  const { library, showSubtitles, homeBookshelfView } = useLibrary()
+
+  return (
+    <>
+      {shelves.map((shelf) => {
+        const Wrapper = homeBookshelfView === BookshelfView.STANDARD ? BookShelfRow : ItemSlider
+        const continueListeningShelf = shelf.id === 'continue-listening' || shelf.id === 'continue-reading'
+        const continueSeriesShelf = shelf.id === 'continue-series'
+
+        return (
+          <Wrapper key={shelf.id} title={shelf.labelStringKey ? t(shelf.labelStringKey as TranslationKey) : shelf.label}>
+            {shelf.entities.map((entity, entityIndex) => {
+              if (shelf.type === 'book' || shelf.type === 'podcast' || shelf.type === 'episode') {
+                const libraryItem = entity as LibraryItem
+
+                if (shelf.type === 'episode' && !libraryItem.recentEpisode) {
+                  return null
+                }
+
+                let key = shelf.type === 'episode' && libraryItem.recentEpisode ? `${libraryItem.recentEpisode.id}-${shelf.id}` : `${entity.id}-${shelf.id}`
+
+                if (continueSeriesShelf && shelf.type === 'book') {
+                  const { series } = libraryItem.media.metadata as BookMetadata
+                  key += '-' + (series && isPersonalizedSeriesRef(series) ? series.id : '')
+                }
+
+                return (
+                  <div key={key} className="mx-2e shrink-0">
+                    <SelectableShelfMediaCard
+                      scopeId={shelf.id}
+                      libraryItem={libraryItem}
+                      cardType={shelf.type}
+                      bookshelfView={homeBookshelfView}
+                      dateFormat={dateFormat}
+                      timeFormat={timeFormat}
+                      ereaderDevices={ereaderDevices}
+                      showSubtitles={showSubtitles}
+                      shelfEntities={shelf.entities as LibraryItem[]}
+                      entityIndex={entityIndex}
+                      continueListeningShelf={continueListeningShelf}
+                      continueSeriesShelf={shelf.type === 'book' && continueSeriesShelf}
+                      onDeleteSuccess={
+                        shelf.type === 'episode' && libraryItem.recentEpisode
+                          ? () => onEpisodeDeleted(libraryItem.id, libraryItem.recentEpisode!.id)
+                          : undefined
+                      }
+                    />
+                  </div>
+                )
+              } else if (shelf.type === 'series') {
+                const series = entity as Series
+                return (
+                  <div key={entity.id + '-' + shelf.id} className="mx-2e shrink-0">
+                    <SeriesCard series={series} libraryId={library.id} bookshelfView={homeBookshelfView} dateFormat={dateFormat} />
+                  </div>
+                )
+              } else if (shelf.type === 'authors') {
+                const author = entity as Author
+                return (
+                  <div key={author.id + '-' + shelf.id} className="mx-2e shrink-0">
+                    <AuthorCard author={author} />
+                  </div>
+                )
+              }
+            })}
+          </Wrapper>
+        )
+      })}
+    </>
+  )
+})
+
 export default function LibraryClient({ personalized, libraryItemCount: libraryItemCountProp }: LibraryClientProps) {
   const t = useTypeSafeTranslations()
   const [, startScanTransition] = useTransition()
   const { sizeMultiplier } = useCardSize()
   const { user, userMediaProgress, serverSettings, ereaderDevices, userIsAdminOrUp } = useUser()
-  const { library, showSubtitles, updateSetting, setContextMenuItems, setContextMenuActionHandler, homeBookshelfView } = useLibrary()
+  const { library, showSubtitles, updateSetting, setContextMenuItems, setContextMenuActionHandler } = useLibrary()
 
   const [shelves, setShelves] = useState(personalized)
   const [libraryItemCount, setLibraryItemCount] = useState(libraryItemCountProp)
@@ -404,84 +492,13 @@ export default function LibraryClient({ personalized, libraryItemCount: libraryI
         </div>
       )}
 
-      {/* bookshelf rows */}
-      {visibleShelves.map((shelf) => {
-        const Wrapper = homeBookshelfView === BookshelfView.STANDARD ? BookShelfRow : ItemSlider
-        const continueListeningShelf = shelf.id === 'continue-listening' || shelf.id === 'continue-reading'
-        const continueSeriesShelf = shelf.id === 'continue-series'
-
-        return (
-          <Wrapper key={shelf.id} title={shelf.labelStringKey ? t(shelf.labelStringKey as TranslationKey) : shelf.label}>
-            {shelf.entities.map((entity, entityIndex) => {
-              if (shelf.type === 'book' || shelf.type === 'podcast' || shelf.type === 'episode') {
-                const libraryItem = entity as LibraryItem
-                const mediaProgress =
-                  shelf.type === 'episode' && libraryItem.recentEpisode
-                    ? userMediaProgress.getByMediaItemId(libraryItem.recentEpisode.id)
-                    : libraryItem.media?.id
-                      ? userMediaProgress.getByMediaItemId(libraryItem.media.id)
-                      : undefined
-
-                if (shelf.type === 'episode' && !libraryItem.recentEpisode) {
-                  return null
-                }
-
-                let key = shelf.type === 'episode' && libraryItem.recentEpisode ? `${libraryItem.recentEpisode.id}-${shelf.id}` : `${entity.id}-${shelf.id}`
-
-                if (continueSeriesShelf && shelf.type === 'book') {
-                  const { series } = libraryItem.media.metadata as BookMetadata
-                  key += '-' + (series && isPersonalizedSeriesRef(series) ? series.id : '')
-                }
-
-                return (
-                  <div key={key} className="mx-2e shrink-0">
-                    <SelectableShelfMediaCard
-                      scopeId={shelf.id}
-                      libraryItem={libraryItem}
-                      cardType={shelf.type}
-                      bookshelfView={homeBookshelfView}
-                      dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
-                      timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                      userPermissions={user.permissions}
-                      ereaderDevices={ereaderDevices}
-                      showSubtitles={showSubtitles}
-                      mediaProgress={mediaProgress}
-                      shelfEntities={shelf.entities}
-                      entityIndex={entityIndex}
-                      continueListeningShelf={continueListeningShelf}
-                      continueSeriesShelf={shelf.type === 'book' && continueSeriesShelf}
-                      onDeleteSuccess={
-                        shelf.type === 'episode' && libraryItem.recentEpisode
-                          ? () => handleEpisodeDeleted(libraryItem.id, libraryItem.recentEpisode!.id)
-                          : undefined
-                      }
-                    />
-                  </div>
-                )
-              } else if (shelf.type === 'series') {
-                const series = entity as Series
-                return (
-                  <div key={entity.id + '-' + shelf.id} className="mx-2e shrink-0">
-                    <SeriesCard
-                      series={series}
-                      libraryId={library.id}
-                      bookshelfView={homeBookshelfView}
-                      dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
-                    />
-                  </div>
-                )
-              } else if (shelf.type === 'authors') {
-                const author = entity as Author
-                return (
-                  <div key={author.id + '-' + shelf.id} className="mx-2e shrink-0">
-                    <AuthorCard author={author} />
-                  </div>
-                )
-              }
-            })}
-          </Wrapper>
-        )
-      })}
+      <PersonalizedShelfList
+        shelves={visibleShelves}
+        dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
+        timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
+        ereaderDevices={ereaderDevices}
+        onEpisodeDeleted={handleEpisodeDeleted}
+      />
     </div>
   )
 }

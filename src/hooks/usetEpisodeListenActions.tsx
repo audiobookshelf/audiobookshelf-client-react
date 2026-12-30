@@ -1,6 +1,6 @@
 'use client'
 
-import { getExpandedLibraryItemAction, toggleFinishedAction } from '@/app/actions/mediaActions'
+import { getPlayableLibraryItemAction, toggleFinishedAction } from '@/app/actions/mediaActions'
 import AddToPlaylistModal from '@/components/modals/AddToPlaylistModal'
 import ConfirmDialog from '@/components/widgets/ConfirmDialog'
 import { useLibrary } from '@/contexts/LibraryContext'
@@ -31,6 +31,7 @@ export function useEpisodeListenActions({ libraryItemId, episode, itemTitle, get
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
   const {
     playItem,
+    beginPlayRequest,
     isPlaying,
     isStreaming,
     libraryItemIdStreaming,
@@ -80,15 +81,18 @@ export function useEpisodeListenActions({ libraryItemId, episode, itemTitle, get
       }
 
       setIsStartingPlay(true)
+      const isCurrentRequest = beginPlayRequest()
       startTransition(async () => {
         try {
-          const fullLibraryItem = await getExpandedLibraryItemAction(libraryItemId)
+          const playableLibraryItem = await getPlayableLibraryItemAction(libraryItemId, episode.id)
+          // The user asked to play something else while we were fetching
+          if (!isCurrentRequest()) return
           const queueItems = getQueueItems()
           const startItem = queueItems.find((item) => item.libraryItemId === libraryItemId && item.episodeId === episode.id)
           const startTime = progress && !progress.isFinished && startItem ? progress.currentTime : undefined
 
           await playItem({
-            libraryItem: fullLibraryItem,
+            libraryItem: playableLibraryItem,
             episodeId: episode.id,
             startTime,
             queueItems
@@ -101,7 +105,7 @@ export function useEpisodeListenActions({ libraryItemId, episode, itemTitle, get
         }
       })
     },
-    [episode.id, getQueueItems, isStreaming, libraryItemId, playItem, playerControls, progress, showToast, t]
+    [beginPlayRequest, episode.id, getQueueItems, isStreaming, libraryItemId, playItem, playerControls, progress, showToast, t]
   )
 
   const handleQueueToggle = useCallback(

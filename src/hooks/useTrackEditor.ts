@@ -23,7 +23,7 @@ function buildInitialEditableFiles(audioFiles: AudioFile[]): EditableTrackFile[]
 }
 
 /** O(n) preview of New column track numbers for included rows in current list order. */
-export function buildNewTrackIndices(files: EditableTrackFile[]): (number | null)[] {
+function buildNewTrackIndices(files: EditableTrackFile[]): (number | null)[] {
   const indices: (number | null)[] = []
   let includedCount = 0
   for (const file of files) {

@@ -1,4 +1,4 @@
-import { getProxiedFileSecurityHeaders } from '@/lib/proxyFileSecurity'
+import { getDownloadContentDisposition, getProxiedFileSecurityHeaders } from '@/lib/proxyFileSecurity'
 
 function expectInline(contentType: string, expectedType = contentType) {
   const secured = getProxiedFileSecurityHeaders(contentType)
@@ -53,5 +53,28 @@ describe('getProxiedFileSecurityHeaders', () => {
     expectAttachment('text/html\r\nX-Injected: 1')
     expectAttachment('image/png, text/html')
     expectAttachment('not a type')
+  })
+})
+
+describe('getDownloadContentDisposition', () => {
+  it('defaults to attachment', () => {
+    expect(getDownloadContentDisposition(null)).to.equal('attachment')
+    expect(getDownloadContentDisposition(undefined)).to.equal('attachment')
+    expect(getDownloadContentDisposition('')).to.equal('attachment')
+  })
+
+  it('keeps an upstream attachment with its filename', () => {
+    expect(getDownloadContentDisposition('attachment; filename="book.zip"')).to.equal('attachment; filename="book.zip"')
+    expect(getDownloadContentDisposition('Attachment')).to.equal('Attachment')
+    expect(getDownloadContentDisposition('attachment\t; filename="x"')).to.equal('attachment\t; filename="x"')
+  })
+
+  it('replaces inline and malformed upstream values', () => {
+    expect(getDownloadContentDisposition('inline')).to.equal('attachment')
+    expect(getDownloadContentDisposition('inline; filename="page.html"')).to.equal('attachment')
+    expect(getDownloadContentDisposition('attachmentx')).to.equal('attachment')
+    expect(getDownloadContentDisposition('attachment\r\nX-Injected: 1')).to.equal('attachment')
+    expect(getDownloadContentDisposition('attachment; filename="a\u0000b"')).to.equal('attachment')
+    expect(getDownloadContentDisposition('attachment\v; filename="x"')).to.equal('attachment')
   })
 })

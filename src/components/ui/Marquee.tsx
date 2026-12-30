@@ -38,7 +38,6 @@ function marqueeContentSignature(segment: HTMLElement, loopCopy: HTMLElement) {
 
 export default function Marquee({ children, title, className, segmentClassName }: MarqueeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
   const segmentRef = useRef<HTMLSpanElement>(null)
   const loopCopyRef = useRef<HTMLSpanElement>(null)
   const marqueeRef = useRef<DomWrappingMarquee | null>(null)
@@ -46,13 +45,12 @@ export default function Marquee({ children, title, className, segmentClassName }
 
   useLayoutEffect(() => {
     const container = containerRef.current
-    const track = trackRef.current
     const segment = segmentRef.current
     const loopCopy = loopCopyRef.current
-    if (!container || !track || !segment || !loopCopy) return
+    if (!container || !segment || !loopCopy) return
 
     if (!marqueeRef.current) {
-      marqueeRef.current = new DomWrappingMarquee(container, track, segment, loopCopy)
+      marqueeRef.current = new DomWrappingMarquee(container, segment, loopCopy)
     }
 
     // Parent re-renders must not restart the scroll. Remeasure only when the rendered text or its classes change.
@@ -84,7 +82,7 @@ export default function Marquee({ children, title, className, segmentClassName }
 
   return (
     <div ref={containerRef} className={mergeClasses('relative min-w-0', className)} title={title}>
-      <div ref={trackRef} className={mergeClasses(MARQUEE_TRACK_CLASS, 'w-max max-w-none whitespace-nowrap will-change-transform')}>
+      <div className={mergeClasses(MARQUEE_TRACK_CLASS, 'w-max max-w-none whitespace-nowrap will-change-transform')}>
         <span ref={segmentRef} className={mergeClasses('inline-block whitespace-nowrap', segmentClassName)}>
           {children}
         </span>

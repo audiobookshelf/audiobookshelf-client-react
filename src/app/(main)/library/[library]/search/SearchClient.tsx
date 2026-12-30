@@ -30,7 +30,7 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
   const searchParams = useSearchParams()
   const urlQuery = searchParams.get('q')?.trim() ?? ''
   const { sizeMultiplier } = useCardSize()
-  const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
+  const { serverSettings, ereaderDevices } = useUser()
   const { library, homeBookshelfView, showSubtitles } = useLibrary()
 
   const [query, setQuery] = useState(initialQuery)
@@ -85,12 +85,6 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
               {shelf.entities.map((entity, entityIndex) => {
                 if (shelf.type === 'book' || shelf.type === 'podcast' || shelf.type === 'episode') {
                   const libraryItem = entity as LibraryItem
-                  const mediaProgress =
-                    shelf.type === 'episode' && libraryItem.recentEpisode
-                      ? userMediaProgress.getByMediaItemId(libraryItem.recentEpisode.id)
-                      : libraryItem.media?.id
-                        ? userMediaProgress.getByMediaItemId(libraryItem.media.id)
-                        : undefined
 
                   if (shelf.type === 'episode' && !libraryItem.recentEpisode) {
                     return null
@@ -110,10 +104,8 @@ export default function SearchClient({ initialQuery, initialResults }: SearchCli
                         bookshelfView={homeBookshelfView}
                         dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
                         timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-                        userPermissions={user.permissions}
                         ereaderDevices={ereaderDevices}
                         showSubtitles={showSubtitles}
-                        mediaProgress={mediaProgress}
                         shelfEntities={shelfLibraryItems}
                         entityIndex={entityIndex}
                       />

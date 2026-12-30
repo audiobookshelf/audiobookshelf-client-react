@@ -18,7 +18,7 @@ import { BookshelfView } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { memo, useId, useMemo, useState, type KeyboardEvent } from 'react'
 
-export interface SeriesCardProps {
+interface SeriesCardProps {
   /** The series to display */
   series: Series
   /** Library ID for navigation */

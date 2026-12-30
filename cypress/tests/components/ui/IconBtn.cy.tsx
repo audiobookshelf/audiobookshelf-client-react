@@ -9,8 +9,8 @@ describe('<IconBtn />', () => {
 
   it('renders with default props correctly', () => {
     cy.mount(<IconBtn>edit</IconBtn>)
-    cy.get('button').should('have.class', 'bg-primary')
-    cy.get('button').should('have.class', 'h-10')
+    cy.get('button').should('have.class', 'btn')
+    cy.get('button').should('have.css', 'height', '40px')
     cy.get('button').should('have.class', 'w-10')
     cy.get('button').should('not.be.disabled')
     cy.get('button').should('have.css', 'cursor', 'pointer')
@@ -30,15 +30,15 @@ describe('<IconBtn />', () => {
 
   it('applies borderless style', () => {
     cy.mount(<IconBtn borderless>edit</IconBtn>)
-    cy.get('button').should('have.class', 'border-0')
-    cy.get('button').should('have.class', 'bg-transparent')
-    cy.get('button').should('have.class', 'hover:not-disabled:text-button-foreground')
+    cy.get('button').should('have.class', 'btn-borderless')
+    cy.get('button').should('have.css', 'border-top-width', '0px')
+    cy.get('button').should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
   })
 
   it('applies border by default', () => {
     cy.mount(<IconBtn>edit</IconBtn>)
-    cy.get('button').should('have.class', 'border')
-    cy.get('button').should('have.class', 'border-border')
+    cy.get('button').should('have.css', 'border-top-width', '1px')
+    cy.get('button').should('have.css', 'border-top-style', 'solid')
   })
 
   it('shows loading spinner when loading is true', () => {
@@ -53,18 +53,15 @@ describe('<IconBtn />', () => {
   it('is disabled when disabled prop is true', () => {
     cy.mount(<IconBtn disabled>edit</IconBtn>)
     cy.get('button').should('be.disabled')
-    cy.get('button').should('have.class', 'disabled:text-disabled')
-    cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
     cy.get('button').should('have.css', 'cursor', 'not-allowed')
-    cy.get('button').should('have.class', 'disabled:border-none')
+    cy.get('button').should('have.css', 'border-style', 'none')
   })
 
   it('is disabled when loading is true', () => {
     cy.mount(<IconBtn loading>edit</IconBtn>)
     cy.get('button').should('be.disabled')
-    cy.get('button').should('have.class', 'disabled:text-disabled')
-    cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
-    cy.get('button').should('have.class', 'disabled:border-none')
+    cy.get('button').should('have.css', 'cursor', 'not-allowed')
+    cy.get('button').should('have.css', 'border-style', 'none')
   })
 
   it('calls onClick handler when clicked', () => {
@@ -106,7 +103,8 @@ describe('<IconBtn />', () => {
 
   it('applies custom size', () => {
     cy.mount(<IconBtn size="small">edit</IconBtn>)
-    cy.get('button').should('have.class', 'h-9')
+    cy.get('button').should('have.class', 'btn-sm')
+    cy.get('button').should('have.css', 'height', '36px')
     cy.get('button').should('have.class', 'w-9')
   })
 
@@ -160,7 +158,7 @@ describe('<IconBtn />', () => {
         edit
       </IconBtn>
     )
-    cy.get('button').should('have.class', 'h-11')
+    cy.get('button').should('have.css', 'height', '44px')
     cy.get('button').should('have.class', 'w-11')
     cy.get('button').should('be.disabled')
     cy.get('svg.animate-spin').should('exist')
@@ -172,7 +170,8 @@ describe('<IconBtn />', () => {
         edit
       </IconBtn>
     )
-    cy.get('button').should('have.class', 'h-9')
+    cy.get('button').should('have.class', 'btn-sm')
+    cy.get('button').should('have.css', 'height', '36px')
     cy.get('button').should('have.class', 'w-9')
     cy.get('button').should('be.disabled')
   })
@@ -183,7 +182,7 @@ describe('<IconBtn />', () => {
         edit
       </IconBtn>
     )
-    cy.get('button').should('have.class', 'border-0')
+    cy.get('button').should('have.css', 'border-top-width', '0px')
     cy.get('span').should('have.class', 'material-symbols')
     cy.get('span').should('not.have.class', 'fill')
   })
@@ -205,9 +204,9 @@ describe('<IconBtn />', () => {
       </IconBtn>
     )
     cy.get('button').should('have.class', 'bg-purple-500')
-    cy.get('button').should('have.class', 'h-10')
+    cy.get('button').should('have.css', 'height', '40px')
     cy.get('button').should('have.class', 'w-10')
-    cy.get('button').should('have.class', 'border')
+    cy.get('button').should('have.css', 'border-top-width', '1px')
     cy.get('button').should('have.attr', 'aria-label', 'Test button')
     cy.get('span').should('have.class', 'material-symbols')
     cy.get('span').should('not.have.class', 'fill')

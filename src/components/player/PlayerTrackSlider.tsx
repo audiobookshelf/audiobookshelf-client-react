@@ -66,8 +66,9 @@ export default function PlayerTrackSlider({ dual, sliderLabel, isLoading, isHlsT
             seek.isHovering ? 'opacity-100' : 'opacity-0'
           )}
         />
+        {/* This tone stands out from the played, transcoded and empty parts of the bar alike */}
         {isLoading && (
-          <div className="via-track-progress/30 loading-track-slide pointer-events-none absolute top-0 h-full w-1/4 bg-linear-to-r from-transparent to-transparent" />
+          <div className="loading-track-slide pointer-events-none absolute top-0 h-full w-1/4 bg-linear-to-r from-transparent via-[color-mix(in_srgb,var(--tc-track-progress)_65%,var(--tc-track-bg))] to-transparent" />
         )}
       </div>
 

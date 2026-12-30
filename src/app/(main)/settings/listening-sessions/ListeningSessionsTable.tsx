@@ -1,6 +1,6 @@
 'use client'
 
-import { getExpandedLibraryItemAction } from '@/app/actions/mediaActions'
+import { getPlayableLibraryItemAction } from '@/app/actions/mediaActions'
 import Btn from '@/components/ui/Btn'
 import DataTable, { DataTableColumn } from '@/components/ui/DataTable'
 import Dropdown from '@/components/ui/Dropdown'
@@ -45,7 +45,7 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
   const t = useTypeSafeTranslations()
   const { serverSettings } = useUser()
   const { showToast } = useGlobalToast()
-  const { playItem } = useMediaContext()
+  const { playItem, beginPlayRequest } = useMediaContext()
 
   const [loading, setLoading] = useState(false)
   const [deletingSessions, setDeletingSessions] = useState(false)
@@ -238,9 +238,18 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
     setStartingPlayback(true)
 
+    const isCurrentRequest = beginPlayRequest()
+
     try {
       const session = resumePlaybackSession
-      const libraryItem = await getExpandedLibraryItemAction(session.libraryItemId)
+      const libraryItem = await getPlayableLibraryItemAction(session.libraryItemId, session.episodeId)
+
+      // The user asked to play something else while we were fetching: drop this request and close the prompt
+      if (!isCurrentRequest()) {
+        setShowResumePlaybackPrompt(false)
+        setResumePlaybackSession(null)
+        return
+      }
 
       let queueItem: PlayerQueueItem
 
@@ -253,11 +262,8 @@ export default function ListeningSessionsTable({ users, sessionsResponse, openSe
 
         const podcastLibraryItem = libraryItem as PodcastLibraryItem
         const episode = podcastLibraryItem.media.episodes?.find((ep) => ep.id === session.episodeId)
-        if (!episode) {
-          console.error('Episode not found in library item', session.episodeId, podcastLibraryItem.media.episodes)
-          showToast(t('ToastFailedToLoadData'), { type: 'error' })
-          return
-        }
+        // getPlayableLibraryItemAction already throws for a missing episode; this only narrows the type
+        if (!episode) throw new Error(`Episode ${session.episodeId} not found in library item ${session.libraryItemId}`)
 
         const podcastTitle = podcastLibraryItem.media.metadata.title || session.displayAuthor || ''
         const caption =

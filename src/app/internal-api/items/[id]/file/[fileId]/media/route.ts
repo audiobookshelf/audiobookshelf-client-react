@@ -1,6 +1,5 @@
-import { getServerBaseUrl } from '@/lib/api'
 import { getProxiedFileSecurityHeaders } from '@/lib/proxyFileSecurity'
-import { attachRefreshedSessionCookies, fetchBackendWithCookieRefresh } from '@/lib/serverBackendProxy'
+import { attachRefreshedSessionCookies, buildBackendUrl, fetchBackendWithCookieRefresh, invalidPathParamResponse } from '@/lib/serverBackendProxy'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -12,7 +11,8 @@ import { NextRequest, NextResponse } from 'next/server'
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string; fileId: string }> }) {
   const { id, fileId } = await params
   const cookieStore = await cookies()
-  const backendUrl = `${getServerBaseUrl()}/api/items/${id}/file/${fileId}`
+  const backendUrl = buildBackendUrl`/api/items/${id}/file/${fileId}`
+  if (!backendUrl) return invalidPathParamResponse()
   const range = request.headers.get('range')
 
   const result = await fetchBackendWithCookieRefresh(backendUrl, cookieStore, {

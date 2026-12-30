@@ -16,7 +16,7 @@ import type { Author } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { memo, useCallback, useId, useState } from 'react'
 
-export interface AuthorCardProps {
+interface AuthorCardProps {
   /** The author to display */
   author: Author
   /** Cover configuration */
@@ -120,9 +120,7 @@ function AuthorCard(props: AuthorCardProps) {
             {!isSearching && (
               <div cy-id="textInline" className="absolute inset-s-0 bottom-0 z-10 w-full bg-black/75 px-2 py-1">
                 <p className="truncate text-center text-[0.75em] font-semibold text-white">{displayName}</p>
-                <p className="text-center text-[0.65em] text-gray-200">
-                  {numBooks} {t('LabelBooks')}
-                </p>
+                <p className="text-center text-[0.65em] text-gray-200">{t('LabelXBooks', { count: numBooks })}</p>
               </div>
             )}
 

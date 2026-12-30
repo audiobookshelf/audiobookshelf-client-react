@@ -3,6 +3,7 @@ import { getSafeRedirectPath, withBasePath } from '@/lib/basePath'
 import { getUserDefaultUrlPath } from '@/lib/userPermissions'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 
 const rscMap = new Map<string, boolean>()
 
@@ -31,6 +32,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rejected = rejectCrossOriginRequest(request)
+  if (rejected) return rejected
+
   return handleRefresh(request)
 }
 
@@ -87,7 +91,11 @@ async function handleRefresh(request: Request) {
     // Only follow an in-app path. Anything else falls back to the user's library.
     const redirectUrlPath = getSafeRedirectPath(url.searchParams.get('redirect')) || getUserDefaultUrlPath(session.userDefaultLibraryId)
     // A root-relative path would drop the base path from clientBaseUrl, so add it explicitly.
-    const redirectUrl = new URL(withBasePath(redirectUrlPath), clientBaseUrl)
+    let redirectUrl = new URL(withBasePath(redirectUrlPath), clientBaseUrl)
+    // Never leave the client's origin, whatever the path turned into.
+    if (redirectUrl.origin !== new URL(clientBaseUrl).origin) {
+      redirectUrl = new URL(withBasePath(getUserDefaultUrlPath(session.userDefaultLibraryId)), clientBaseUrl)
+    }
 
     const response = NextResponse.redirect(redirectUrl)
     setTokenCookies(response, newAccessToken, newRefreshToken)

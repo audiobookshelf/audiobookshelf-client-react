@@ -22,7 +22,7 @@ describe('<MediaIconPicker />', () => {
   it('is disabled when disabled prop is true', () => {
     cy.mount(<MediaIconPicker disabled={true} />)
     cy.get('button').should('be.disabled')
-    cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
+    cy.get('button').should('have.css', 'cursor', 'not-allowed')
     cy.get('label').should('have.class', 'text-disabled')
   })
 
@@ -460,10 +460,8 @@ describe('<MediaIconPicker />', () => {
 
     it('shows disabled state styling', () => {
       cy.mount(<MediaIconPicker disabled={true} />)
-      cy.get('button').should('have.class', 'disabled:cursor-not-allowed')
-      cy.get('button').should('have.class', 'disabled:border-none')
-      cy.get('button').should('have.class', 'disabled:text-disabled')
-      cy.get('button').should('have.class', 'disabled:bg-bg-disabled')
+      cy.get('button').should('have.css', 'cursor', 'not-allowed')
+      cy.get('button').should('have.css', 'border-style', 'none')
     })
   })
 

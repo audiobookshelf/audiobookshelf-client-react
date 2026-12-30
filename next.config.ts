@@ -12,7 +12,7 @@ const projectDir = process.env.REACT_CLIENT_PATH ? path.resolve(process.env.REAC
 // fixes that. Explicit `.ts` works because Next's config loader registers a require hook for the
 // duration of this evaluation.
 const requireFromProject = createRequire(path.join(projectDir, 'package.json'))
-const { BASE_PATH_PLACEHOLDER, getConfiguredBasePath, rewriteBuildBasePath } = requireFromProject('./scripts/rewriteBuildBasePath.ts')
+const { BASE_PATH_PLACEHOLDER, getConfiguredBasePath, isWritableDirectory, rewriteBuildBasePath } = requireFromProject('./scripts/rewriteBuildBasePath.ts')
 
 type BasePathPhase = typeof PHASE_PRODUCTION_BUILD | typeof PHASE_PRODUCTION_SERVER | typeof PHASE_DEVELOPMENT_SERVER
 
@@ -75,6 +75,24 @@ function basePathForPhase(phase: BasePathPhase): string {
 }
 
 /**
+ * At production start, turn off Next's disk caches when `.next/cache` can't be written to, for
+ * example in a container with a read-only filesystem. Otherwise the image optimizer's first cache write fails
+ * with an unhandled rejection, which stops the Audiobookshelf server. Optimized images are then
+ * regenerated on each request instead of read from disk.
+ */
+function disableDiskCachesIfUnwritable(config: NextConfig): NextConfig {
+  const cacheDir = path.join(projectDir, '.next', 'cache')
+  if (isWritableDirectory(cacheDir)) return config
+
+  console.warn(`[client] Can't write to ${cacheDir}, so Next's image and data disk caches are disabled.`)
+  return {
+    ...config,
+    images: { ...config.images, maximumDiskCacheSize: 0 },
+    experimental: { ...config.experimental, isrFlushToDisk: false }
+  }
+}
+
+/**
  * Next does not add the base path to the `url` parameter it sends to the image optimizer, but our
  * image sources are prefixed (they are also used by plain `img` tags), so allow both forms.
  */
@@ -113,7 +131,7 @@ const configForPhase = (phase: string) => {
   if (phase === PHASE_PRODUCTION_BUILD) config.output = 'standalone'
   // next-intl is a build/dev plugin (aliases, config path check). Production already has that baked into `.next`.
   // Load it lazily so production server startup does not pull in next-intl (or its @swc/core/@parcel/watcher imports).
-  if (phase === PHASE_PRODUCTION_SERVER) return config
+  if (phase === PHASE_PRODUCTION_SERVER) return disableDiskCachesIfUnwritable(config)
   const pluginModule = requireFromProject('next-intl/plugin') as typeof createNextIntlPluginFn | { default: typeof createNextIntlPluginFn }
   const createNextIntlPlugin = typeof pluginModule === 'function' ? pluginModule : pluginModule.default
   return runWithProjectCwd(() => createNextIntlPlugin('./src/lib/i18n.ts')(config))

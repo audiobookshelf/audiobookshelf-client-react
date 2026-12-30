@@ -78,7 +78,7 @@ export const LinkModal = memo(
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Btn color="bg-button-selected-bg disabled:bg-button-selected-bg/80" onClick={handleLink} disabled={!isValidUrl}>
                 {t('LabelTextEditorLink')}
               </Btn>

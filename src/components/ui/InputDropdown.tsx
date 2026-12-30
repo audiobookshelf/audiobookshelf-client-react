@@ -7,7 +7,7 @@ import DropdownMenu, { DropdownMenuItem } from './DropdownMenu'
 import InputWrapper from './InputWrapper'
 import Label from './Label'
 
-export interface InputDropdownRef {
+interface InputDropdownRef {
   focus: () => void
 }
 

@@ -24,7 +24,7 @@ import { Author, BookshelfEntity, BookshelfView, Collection, EntityType, Library
 import { TranslationKey } from '@/types/translations'
 import React, { type ReactNode } from 'react'
 
-export interface SkeletonComponentProps {
+interface SkeletonComponentProps {
   bookshelfView: BookshelfView
   seriesSortBy?: string
   showSubtitles?: boolean
@@ -52,7 +52,7 @@ export interface CardComponentProps {
   selectionScopeId?: string
 }
 
-export interface ContextMenuActionHelpers {
+interface ContextMenuActionHelpers {
   updateSetting: UpdateSettingFn
   library: Library
   matchAllAuthors?: () => Promise<void>
@@ -102,7 +102,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
     },
     handleContextMenuAction: (action, { updateSetting, library }) => {
       if (action === 'export-opml') {
-        downloadLibraryOpml(library.id)
+        downloadLibraryOpml(library.id, library.name)
       } else if (action === 'show-subtitles') {
         updateSetting('showSubtitles', true)
       } else if (action === 'hide-subtitles') {
@@ -139,7 +139,7 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
       selectionScopeId = 'bookshelf:items'
     }) => {
       void seriesSortBy
-      const { user, userMediaProgress, serverSettings, ereaderDevices } = useUser()
+      const { userMediaProgress, serverSettings, ereaderDevices } = useUser()
       const item = entity as LibraryItem
       const isCollapsedSeries = !!item.collapsedSeries
       const mediaItemId = episode?.id ?? item.media?.id ?? null
@@ -186,7 +186,6 @@ export const ENTITY_CONFIGS: Record<EntityType, EntityConfig> = {
             onSelect={onSelect}
             dateFormat={serverSettings?.dateFormat ?? 'MM/dd/yyyy'}
             timeFormat={serverSettings?.timeFormat ?? 'HH:mm'}
-            userPermissions={user.permissions}
             ereaderDevices={ereaderDevices}
             showSubtitles={showSubtitles ?? false}
             orderBy={orderBy ?? ''}

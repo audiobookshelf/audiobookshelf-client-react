@@ -1,6 +1,7 @@
 'use server'
 
 import { apiRequest } from '@/lib/api'
+import { apiPath } from '@/lib/backendPath'
 import { revalidatePath } from 'next/cache'
 
 export type RemoveTagApiResponse = {
@@ -9,9 +10,9 @@ export type RemoveTagApiResponse = {
 
 // Server Action to remove a tag
 export async function removeTag(tag: string) {
-  const encodedTag = encodeURIComponent(Buffer.from(tag).toString('base64'))
+  const tagId = Buffer.from(tag).toString('base64')
 
-  const response = await apiRequest<RemoveTagApiResponse>(`/api/tags/${encodedTag}`, {
+  const response = await apiRequest<RemoveTagApiResponse>(apiPath`/api/tags/${tagId}`, {
     method: 'DELETE'
   })
 

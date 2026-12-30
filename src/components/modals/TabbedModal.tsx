@@ -4,7 +4,7 @@ import { mergeClasses } from '@/lib/merge-classes'
 import React, { ReactNode } from 'react'
 import Modal from './Modal'
 
-export interface Tab {
+interface Tab {
   id: string
   label: string
 }

@@ -415,7 +415,13 @@ export function renderUserYearReviewShort(stats: UserYearStats, covers: CoverIma
 
   ctx.textBaseline = 'middle'
   drawBrand(ctx, padding, 38, 26)
-  drawText(ctx, `${year} ${t('StatsYearInReview')}`, width - padding, 38, { size: 14, weight: 600, color: COLORS.accent, align: 'right', letterSpacing: 2 })
+  drawText(ctx, t('StatsYearInReviewWithYear', { 0: year }), width - padding, 38, {
+    size: 14,
+    weight: 600,
+    color: COLORS.accent,
+    align: 'right',
+    letterSpacing: 2
+  })
 
   const tileWidth = (width - padding * 2 - 16) / 2
   drawStatTile(

@@ -42,7 +42,7 @@ export default function ChangelogModal({ isOpen, versionData, onClose }: Changel
             <div key={release.name} className="min-w-0">
               <p className="pb-4 text-xl font-bold wrap-break-word">
                 {t('HeaderChangelog')}{' '}
-                <a href={`https://github.com/advplyr/audiobookshelf/releases/tag/${release.name}`} target="_blank" rel="noopener noreferrer">
+                <a href={`https://github.com/audiobookshelf/audiobookshelf/releases/tag/${release.name}`} target="_blank" rel="noopener noreferrer">
                   {release.name}
                 </a>{' '}
                 ({formatJsDate(release.pubdate, dateFormat)})

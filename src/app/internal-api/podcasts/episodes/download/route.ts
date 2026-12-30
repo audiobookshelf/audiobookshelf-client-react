@@ -2,6 +2,7 @@ import { getServerBaseUrl } from '@/lib/api'
 import { proxyBackendStreamingDownload } from '@/lib/serverBackendProxy'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
+import { rejectCrossOriginRequest } from '@/lib/sameOriginRequest'
 
 async function parseEpisodesFromRequest(request: NextRequest): Promise<unknown> {
   const contentType = request.headers.get('content-type') || ''
@@ -20,6 +21,9 @@ async function parseEpisodesFromRequest(request: NextRequest): Promise<unknown> 
  * Accepts form-encoded `episodes` JSON (for native streaming form POST) or JSON `{ episodes }`.
  */
 export async function POST(request: NextRequest) {
+  const rejected = rejectCrossOriginRequest(request)
+  if (rejected) return rejected
+
   let episodes: unknown
   try {
     episodes = await parseEpisodesFromRequest(request)

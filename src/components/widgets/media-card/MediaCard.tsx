@@ -33,7 +33,7 @@ import { getMediaCardEpisodeEditNavigationContext } from '@/lib/episodeEditNavig
 import { getEbookFormat } from '@/lib/ereader/ereaderEbook'
 import { computeProgress } from '@/lib/mediaProgress'
 import type { ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
-import type { BookMedia, EReaderDevice, LibraryItem, MediaProgress, PodcastEpisode, PodcastMedia, UserPermissions } from '@/types/api'
+import type { BookMedia, EReaderDevice, LibraryItem, MediaProgress, PodcastEpisode, PodcastMedia } from '@/types/api'
 import { BookshelfView, isBookMedia, isBookMediaWithTracks, isBookMetadata, isPodcastLibraryItem, PlayerState } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import {
@@ -67,7 +67,6 @@ export interface MediaCardProps {
   sizeMultiplier?: number
   dateFormat: string
   timeFormat: string
-  userPermissions: UserPermissions
   ereaderDevices: EReaderDevice[]
   showSubtitles: boolean
   /**
@@ -227,8 +226,8 @@ function MediaCard(props: MediaCardProps) {
   const handleOpenMetadataEdit = useCallback(
     (section: MetadataEditSection) => {
       closeMoreMenu()
-      if (episode) {
-        const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+      if (episode && isPodcastLibraryItem(libraryItem)) {
+        const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
         if (section === 'match') {
           setBoundModal(<EpisodeMatchModal key={`episode-match-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
           return
@@ -241,7 +240,7 @@ function MediaCard(props: MediaCardProps) {
         <LibraryItemMetadataEditModal key={`metadata-edit-modal-${section}`} isOpen initialSection={section} navCtx={navCtx} onClose={clearBoundModal} />
       )
     },
-    [clearBoundModal, closeMoreMenu, episode, entityIndex, libraryItem.id, shelfEntities, setBoundModal]
+    [clearBoundModal, closeMoreMenu, episode, entityIndex, libraryItem, shelfEntities, setBoundModal]
   )
 
   const handleOpenEdit = useCallback(() => handleOpenMetadataEdit('details'), [handleOpenMetadataEdit])
@@ -432,7 +431,7 @@ function MediaCard(props: MediaCardProps) {
     closeMoreMenu()
 
     if (episode && isPodcastLibraryItem(libraryItem)) {
-      const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+      const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
       setBoundModal(<ViewEpisodeModal key={`view-episode-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
       return
     }
@@ -710,7 +709,4 @@ function MediaCard(props: MediaCardProps) {
 const MemoizedMediaCard = memo(MediaCard)
 
 // Named export for testing
-export { MemoizedMediaCard as MediaCard }
-
-// Default export for compatibility
 export default MemoizedMediaCard

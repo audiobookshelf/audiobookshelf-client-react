@@ -4,7 +4,9 @@ import { withBasePath } from './lib/basePath'
 import { COOKIE_NAMES, setPreferenceCookie } from './lib/cookies'
 import { isSessionTokenValid } from './lib/jwt'
 import { matchAcceptLanguage } from './lib/languages'
+import { getLegacyRedirectPath } from './lib/legacyRoutes'
 import Logger from './lib/Logger'
+import { getClientOriginFromHeaders } from './lib/sameOriginRequest'
 
 /** Next.js App Router sends this on Server Action POSTs */
 const NEXT_ACTION_HEADER = 'next-action'
@@ -39,9 +41,7 @@ export async function proxy(request: NextRequest) {
   const createUrl = (path: string) => {
     const absolutePath = withBasePath(path)
     try {
-      const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host
-      const protocol = request.headers.get('x-forwarded-proto') || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https')
-      return new URL(absolutePath, `${protocol}://${host}`)
+      return new URL(absolutePath, getClientOriginFromHeaders(request.headers, request.nextUrl.host))
     } catch (error) {
       Logger.error('[proxy] failed to create URL:', { path, error })
       // Fallback: use the current request's URL as base
@@ -96,6 +96,12 @@ export async function proxy(request: NextRequest) {
     return setLanguageCookie(NextResponse.next())
   }
 
+  // Vue client URLs (bookmarks, RSS feed links). Redirect first; the new URL goes through the auth checks below.
+  const legacyPath = getLegacyRedirectPath(pathname)
+  if (legacyPath) {
+    return redirect(createUrl(legacyPath + search))
+  }
+
   const isShareRoute = pathname.startsWith('/share/')
   if (isShareRoute) {
     return next()
@@ -132,6 +138,10 @@ export async function proxy(request: NextRequest) {
     // No valid tokens found, redirect to login
     Logger.debug(`[proxy] no valid tokens found`)
     const loginUrl = createUrl('/login')
+    // Return to the requested page after login. The login page only follows relative paths.
+    if (pathname !== '/') {
+      loginUrl.searchParams.set('redirect', path)
+    }
     return redirect(loginUrl)
   }
 

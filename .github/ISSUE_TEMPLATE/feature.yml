@@ -1,14 +1,28 @@
-name: 🚀 Feature Request
-description: Request a feature/enhancement
+name: 🚀 Web Client Feature Request
+description: Request a feature/enhancement for the Audiobookshelf web client
 title: '[Enhancement]: '
 labels: ['enhancement']
 body:
   - type: markdown
     attributes:
-      value: '#### *Mobile app features should be [requested here](https://github.com/advplyr/audiobookshelf-app/issues/new/choose)*.'
+      value: >-
+        ## Confirm this issue belongs in this repository
+
+        Server features belong in [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf/issues/new/choose).
+
+        Windows app features belong in [audiobookshelf-windows](https://github.com/audiobookshelf/audiobookshelf-windows/issues/new/choose).
+
+        Mobile app features belong in [audiobookshelf-app](https://github.com/advplyr/audiobookshelf-app/issues/new/choose).
+  - type: checkboxes
+    id: issue-routing
+    attributes:
+      label: Issue location
+      options:
+        - label: I confirm this feature request is for the Audiobookshelf web client/frontend.
+          required: true
   - type: markdown
     attributes:
-      value: '## Web/Server Feature Request Description'
+      value: '## Web Client Feature Request Description'
   - type: markdown
     attributes:
       value: 'Please first search in both issues & discussions for your enhancement.'
@@ -38,15 +52,13 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: '## Web/Server Current Implementation'
+      value: '## Web Client Current Implementation'
   - type: input
     id: version
     attributes:
-      label: Audiobookshelf Server Version
-      description: Do not put 'Latest version', please put your current version number here
-      placeholder: 'e.g. v1.6.60'
-    validations:
-      required: true
+      label: Audiobookshelf server version
+      description: The web client is bundled with the server. Please include your current server version if known.
+      placeholder: 'e.g. v2.x.x'
   - type: textarea
     id: current-image
     attributes:

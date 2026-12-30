@@ -13,6 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Finds PRs that only change translations (not en-us.json), so they can skip the component tests
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      translations_only: ${{ steps.diff.outputs.translations_only }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          # The PR's merge commit and its parents
+          fetch-depth: 2
+
+      - name: Check which files changed
+        id: diff
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$files"
+          if [ -n "$files" ] && ! grep -qvE '^src/locales/[^/]+\.json$' <<< "$files" && ! grep -qxF 'src/locales/en-us.json' <<< "$files"; then
+            echo "translations_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   quality:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci') }}
     runs-on: ubuntu-24.04
@@ -42,3 +64,69 @@ jobs:
 
       - name: Find hardcoded strings
         run: pnpm find-hardcoded-strings
+
+      - name: Check locale files are sorted, formatted and have valid strings
+        run: pnpm check-locales
+
+  test:
+    needs: changes
+    # !cancelled() so that the tests still run on pushes, where the changes job is skipped, or if it fails
+    if: ${{ !cancelled() && needs.changes.outputs.translations_only != 'true' && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci')) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Component tests
+        run: pnpm test
+
+      - name: Upload Cypress screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          if-no-files-found: ignore
+
+  build:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'skip ci') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+
+      - name: Build
+        run: pnpm build
+
+      - name: Assemble runtime directory
+        run: pnpm assemble-runtime

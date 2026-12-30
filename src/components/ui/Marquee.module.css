@@ -24,12 +24,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(.marquee-track) {
+  :global(.marquee--overflow .marquee-track) {
     animation: none;
   }
 
+  /* Without the animation, a focused link past the edge would stay hidden. A scroll box lets DomWrappingMarquee bring it into view, clear of the edge fade. */
   :global(.marquee--overflow) {
-    mask-image: none;
+    overflow: hidden;
+    scroll-padding-inline: 0.25rem 10%;
   }
 
   :global(.marquee--overflow .marquee-loop-gap),

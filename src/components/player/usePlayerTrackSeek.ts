@@ -8,6 +8,7 @@ import {
   updateTrackHoverUi,
   type TrackTouchGesture
 } from '@/components/player/playerTrackPointer'
+import { isEreaderPageKey } from '@/lib/ereader/ereaderOpen'
 import type { Chapter } from '@/types/api'
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 
@@ -128,7 +129,7 @@ export function usePlayerTrackSeek({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
-      if (isLoading || effectiveDuration <= 0) return
+      if (isLoading || effectiveDuration <= 0 || isEreaderPageKey(event.key)) return
 
       const baseTime = inChapterScope ? currentChapterStart : 0
       const nextTime = nextKeyboardSeekTime(event.key, currentTime, baseTime, effectiveDuration)

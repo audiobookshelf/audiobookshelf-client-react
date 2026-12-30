@@ -1,5 +1,5 @@
 import { applyLibraryItemUpdateToShelves, mergeLibraryItemUpdate } from '@/lib/libraryItemUpdatedUtils'
-import type { LibraryFile, PersonalizedShelf, PodcastEpisode, PodcastLibraryItem } from '@/types/api'
+import type { BookLibraryItem, LibraryFile, MediaItemShare, PersonalizedShelf, PodcastEpisode, PodcastLibraryItem, RssFeed } from '@/types/api'
 
 function makeMinifiedPodcast(overrides: Partial<PodcastLibraryItem> = {}): PodcastLibraryItem {
   return {
@@ -159,5 +159,43 @@ describe('mergeLibraryItemUpdate', () => {
 
     expect(entities).to.have.length(1)
     expect(entities[0].recentEpisode?.id).to.equal('ep-new')
+  })
+
+  it('keeps client-only rssFeed and mediaItemShare across updates', () => {
+    const rssFeed = { id: 'feed-1', entityId: 'pod-1' } as RssFeed
+    const mediaItemShare = { id: 'share-1', mediaItemId: 'media-1' } as MediaItemShare
+    const existing = { ...makeExpandedPodcast(['ep-1']), rssFeed, mediaItemShare }
+    const updated = makeExpandedPodcast(['ep-1', 'ep-2'])
+    updated.updatedAt = 3000
+
+    const merged = mergeLibraryItemUpdate(existing, updated)
+
+    expect(merged.rssFeed).to.equal(rssFeed)
+    expect(merged.mediaItemShare).to.equal(mediaItemShare)
+  })
+
+  it('drops recentEpisode when that episode is no longer in an expanded update', () => {
+    const existing = makeMinifiedPodcast({ recentEpisode: { id: 'ep-gone' } as PodcastEpisode })
+    const updated = makeExpandedPodcast(['ep-other'])
+
+    expect(mergeLibraryItemUpdate(existing, updated).recentEpisode).to.equal(undefined)
+  })
+
+  it('preserves a personalized shelf series ref on books', () => {
+    const seriesRef = { id: 'series-1', name: 'Shelf series', sequence: '1' }
+    const makeBook = (title: string, series: unknown, updatedAt: number) =>
+      ({
+        id: 'book-1',
+        mediaType: 'book',
+        updatedAt,
+        media: { metadata: { title, authors: [], series }, tags: [] }
+      }) as unknown as BookLibraryItem
+    const existing = makeBook('Old title', seriesRef, 1000)
+    const updated = makeBook('New title', [{ id: 'series-1', name: 'Expanded series', sequence: '1' }], 2000)
+
+    const merged = mergeLibraryItemUpdate(existing, updated) as BookLibraryItem
+
+    expect(merged.media.metadata.title).to.equal('New title')
+    expect(merged.media.metadata.series).to.equal(seriesRef)
   })
 })

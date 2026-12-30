@@ -1,6 +1,7 @@
-import { redirectToLogin, refreshSessionWithToken, serverFetch, SessionRefreshResult, SessionRefreshTokens, setTokenCookies } from '@/lib/api'
+import { getServerBaseUrl, redirectToLogin, refreshSessionWithToken, serverFetch, SessionRefreshResult, SessionRefreshTokens, setTokenCookies } from '@/lib/api'
+import { backendPath } from '@/lib/backendPath'
 import { isTokenExpired, shouldRefreshAccessToken } from '@/lib/jwt'
-import { getProxiedFileSecurityHeaders } from '@/lib/proxyFileSecurity'
+import { getDownloadContentDisposition, getProxiedFileSecurityHeaders } from '@/lib/proxyFileSecurity'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import Logger from './Logger'
@@ -236,7 +237,7 @@ export async function fetchBackendWithCookieRefresh(backendUrl: string, cookieSt
  * For browser navigation (`<a href>` downloads), 401 → redirect to login like internal-api/refresh.
  * Clients that send `Accept: application/json` keep a JSON body (e.g. programmatic use).
  */
-export function respondProxyFailure(request: NextRequest, result: Extract<BackendProxyFetchResult, { ok: false }>): NextResponse {
+function respondProxyFailure(request: NextRequest, result: Extract<BackendProxyFetchResult, { ok: false }>): NextResponse {
   if (result.status === 401 && request.headers.get('accept') !== 'application/json') {
     return redirectToLogin(request, 'Session expired')
   }
@@ -254,9 +255,8 @@ type ProxyBackendResponseOptions = {
 
 type ProxyBackendStreamingOptions = ProxyBackendResponseOptions & {
   emptyBodyError?: string
-  defaultContentType?: string
-  /** Omit header when false. When omitted, uses upstream Content-Disposition or `attachment`. */
-  contentDisposition?: string | false
+  /** Fixed Content-Type. When omitted, uses the upstream type (the response is always an attachment). */
+  contentType?: string
   cacheControl?: string
 }
 
@@ -290,9 +290,9 @@ export async function proxyBackendStreamingResponse(
       )
     }
 
-    const contentType = response.headers.get('content-type') || options.defaultContentType || 'application/octet-stream'
-    const contentDisposition =
-      options.contentDisposition === false ? null : (options.contentDisposition ?? response.headers.get('content-disposition') ?? 'attachment')
+    const contentType = options.contentType || response.headers.get('content-type') || 'application/octet-stream'
+    // Always an attachment, so an upstream HTML or SVG body never renders on the client origin.
+    const contentDisposition = getDownloadContentDisposition(response.headers.get('content-disposition'))
     const contentLength = response.headers.get('content-length')
 
     return attachRefreshedSessionCookies(
@@ -300,7 +300,7 @@ export async function proxyBackendStreamingResponse(
         status: 200,
         headers: {
           'Content-Type': contentType,
-          ...(contentDisposition ? { 'Content-Disposition': contentDisposition } : {}),
+          'Content-Disposition': contentDisposition,
           ...(contentLength ? { 'Content-Length': contentLength } : {}),
           'Cache-Control': options.cacheControl ?? 'no-cache',
           'X-Content-Type-Options': 'nosniff'
@@ -371,4 +371,20 @@ export async function proxyBackendBufferedResponse(
     console.error(`[${options.logLabel}] Error fetching response:`, error)
     return NextResponse.json({ error: options.errorMessage }, { status: 500 })
   }
+}
+
+/**
+ * Tagged template for a full backend URL. Each interpolated value is encoded as one path segment (see `backendPath`).
+ * Returns null if any value is not a valid segment; answer that with `invalidPathParamResponse()`.
+ *
+ * @example buildBackendUrl`/api/items/${id}/file/${fileId}`
+ */
+export function buildBackendUrl(strings: TemplateStringsArray, ...values: string[]): string | null {
+  const path = backendPath(strings, ...values)
+  return path === null ? null : `${getServerBaseUrl()}${path}`
+}
+
+/** 400 for a route parameter that cannot be a backend path segment (see `buildBackendUrl`). */
+export function invalidPathParamResponse(): NextResponse {
+  return NextResponse.json({ error: 'Invalid path parameter' }, { status: 400 })
 }

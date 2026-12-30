@@ -1,5 +1,14 @@
 /**
- * Finds hardcoded user-facing strings in src/ that should use t('MessageId').
+ * Finds hardcoded user-facing strings in src/ that should use t('MessageId'),
+ * and messages that are joined from several parts.
+ *
+ * A message must be a single t() call with placeholders, or t.rich() if part of
+ * it needs markup. Don't join translated text with other text, using +, a
+ * template literal or neighboring JSX, and don't pass one t() call to another.
+ * Translators only see the parts, and can't change their order or punctuation.
+ *
+ *   Bad:  {count} {t('LabelBooks')}
+ *   Good: {t('LabelXBooks', { count })}
  *
  * Uses the TypeScript AST for accurate line/column reporting and suggests
  * matching keys from en-us.json when the literal equals a known translation value.
@@ -9,7 +18,9 @@
  * - May miss strings in template literals with expressions
  * - languages.ts native language names are excluded via path allowlist
  * - IconBtn children are treated as Material icon names and skipped
- * - Some findings will be false positives — use // i18n-ignore on the line
+ * - Doesn't see that a variable holds translated text, as in {count} {itemName}
+ * - Some findings will be false positives — use // i18n-ignore on the line,
+ *   or the same in a JSX comment on the line above
  */
 import fs from 'fs'
 import { createRequire } from 'module'
@@ -44,6 +55,8 @@ const USER_FACING_JSX_ATTRS = new Set(['aria-label', 'placeholder', 'title', 'al
 const SKIP_JSX_ATTRS = new Set(['className', 'href', 'src', 'type', 'id', 'key', 'role', 'name', 'value', 'htmlFor', 'for'])
 
 const ENUM_VALUES = new Set(['admin', 'user', 'guest', 'error', 'success', 'info', 'warning'])
+
+const INLINE_TEXT_TAGS = new Set(['a', 'b', 'code', 'em', 'i', 'strong'])
 
 const EXCLUDED_PATH_FRAGMENTS = [
   `${path.sep}locales${path.sep}`,
@@ -282,7 +295,80 @@ function hasI18nIgnore(sourceFile, node) {
   const lineStart = sourceFile.getPositionOfLineAndCharacter(line, 0)
   const nextLineStart = sourceFile.getPositionOfLineAndCharacter(line + 1, 0)
   const lineText = sourceFile.text.slice(lineStart, nextLineStart)
-  return lineText.includes('// i18n-ignore')
+  if (lineText.includes('// i18n-ignore')) return true
+  if (line === 0) return false
+  const previousLineText = sourceFile.text.slice(sourceFile.getPositionOfLineAndCharacter(line - 1, 0), lineStart)
+  return previousLineText.includes('{/* i18n-ignore')
+}
+
+/** t(...), or t.rich(...) and the like */
+function isTranslationCall(node) {
+  if (!ts.isCallExpression(node)) return false
+  const expr = ts.isPropertyAccessExpression(node.expression) ? node.expression.expression : node.expression
+  return ts.isIdentifier(expr) && expr.text === 't'
+}
+
+function isJsx(node) {
+  return ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)
+}
+
+/** Whether the node or anything in it matches, not counting JSX and functions, which aren't part of its text. */
+function containsInText(node, matches) {
+  if (matches(node)) return true
+  if (isJsx(node) || ts.isFunctionLike(node)) return false
+  return ts.forEachChild(node, (child) => containsInText(child, matches)) ?? false
+}
+
+function containsJsx(node) {
+  return isJsx(node) || (ts.forEachChild(node, containsJsx) ?? false)
+}
+
+/** Whether a JSX child is text that would read as one phrase with a t() call next to it. */
+function isJoinableJsxChild(node) {
+  if (ts.isJsxText(node)) {
+    // A * or ** marks a footnote
+    return node.text.replace(/&nbsp;|\*/g, '').trim() !== ''
+  }
+  if (ts.isJsxExpression(node)) {
+    return !containsJsx(node.expression) && !(ts.isIdentifier(node.expression) && node.expression.text === 'children')
+  }
+  if (ts.isJsxElement(node) && INLINE_TEXT_TAGS.has(getJsxElementTagName(node))) {
+    return node.children.some((child) => ts.isJsxExpression(child) && child.expression && containsInText(child.expression, isTranslationCall))
+  }
+  return false
+}
+
+function isBlankJsxChild(node) {
+  if (ts.isJsxText(node)) return node.text.trim() === ''
+  if (!ts.isJsxExpression(node)) return false
+  return !node.expression || (ts.isStringLiteral(node.expression) && node.expression.text.trim() === '')
+}
+
+/** The node to report if this node joins translated text with other text, or null. */
+function findJoinedMessage(node) {
+  if (isTranslationCall(node)) {
+    return node.arguments.slice(1).some((argument) => containsInText(argument, isTranslationCall)) ? node : null
+  }
+
+  if (ts.isTemplateExpression(node)) {
+    return node.templateSpans.some((span) => containsInText(span.expression, isTranslationCall)) ? node : null
+  }
+
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const isPartOfLongerJoin = ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.PlusToken
+    return !isPartOfLongerJoin && containsInText(node, isTranslationCall) ? node : null
+  }
+
+  if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+    const children = node.children.filter((child) => !isBlankJsxChild(child))
+    const joined = children.find((child, i) => {
+      if (!ts.isJsxExpression(child) || !containsInText(child.expression, isTranslationCall)) return false
+      return [children[i - 1], children[i + 1]].some((sibling) => sibling && isJoinableJsxChild(sibling))
+    })
+    return joined ?? null
+  }
+
+  return null
 }
 
 function getJsxElementTagName(node) {
@@ -432,6 +518,22 @@ function scanFile(filePath, valueToKeys, minLength) {
   const findings = []
 
   function visit(node) {
+    const joinedMessage = findJoinedMessage(node)
+    if (joinedMessage && !hasI18nIgnore(sourceFile, joinedMessage)) {
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(joinedMessage.getStart(sourceFile))
+      const value = node.getText(sourceFile).replace(/\s+/g, ' ')
+
+      findings.push({
+        file: path.relative(repoRoot, filePath).split(path.sep).join('/'),
+        line: line + 1,
+        column: character + 1,
+        value,
+        context: `joined message: ${value.length > 100 ? `${value.slice(0, 100)}…` : value}`,
+        suggestedKeys: [],
+        joined: true
+      })
+    }
+
     if (ts.isStringLiteral(node)) {
       const raw = getNodeText(node, sourceFile)
       const value = unescapeStringLiteral(raw)
@@ -505,14 +607,19 @@ function printReport(findings) {
     for (const finding of fileFindings) {
       const location = `${finding.line}:${finding.column}`.padEnd(8)
       const context = finding.context.padEnd(40)
-      console.log(`  ${location} ${context} ${formatSuggestion(finding.suggestedKeys)}`)
+      console.log(`  ${location} ${context} ${finding.joined ? '' : formatSuggestion(finding.suggestedKeys)}`.trimEnd())
     }
     console.log()
   }
 
+  const joined = findings.filter((f) => f.joined).length
   const withKeys = findings.filter((f) => f.suggestedKeys.length > 0).length
-  const withoutKeys = findings.length - withKeys
-  console.log(`Summary: ${findings.length} findings | ${withKeys} with suggested keys | ${withoutKeys} need new keys`)
+  const withoutKeys = findings.length - withKeys - joined
+  console.log(`Summary: ${findings.length} findings | ${withKeys} with suggested keys | ${withoutKeys} need new keys | ${joined} joined messages`)
+  if (joined) {
+    console.log("\nJoined messages: use a single t() call with placeholders, like t('LabelXBooks', { count }), or t.rich() for markup.")
+    console.log('Translators only see the separate parts, and other languages may need a different order or punctuation.')
+  }
 }
 
 function main() {
@@ -543,7 +650,8 @@ function main() {
           summary: {
             total: findings.length,
             withSuggestedKeys: findings.filter((f) => f.suggestedKeys.length > 0).length,
-            needNewKeys: findings.filter((f) => f.suggestedKeys.length === 0).length,
+            needNewKeys: findings.filter((f) => f.suggestedKeys.length === 0 && !f.joined).length,
+            joinedMessages: findings.filter((f) => f.joined).length,
             fileCount: new Set(findings.map((f) => f.file)).size
           }
         },

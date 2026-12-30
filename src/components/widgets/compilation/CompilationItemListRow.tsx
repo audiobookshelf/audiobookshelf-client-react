@@ -42,7 +42,7 @@ import { useCallback, useMemo, useState, useTransition } from 'react'
 const COMPILATION_ROW_LINK_FOCUS =
   'relative z-2 rounded-sm px-1e py-0.5e focus-visible:outline-1 focus-visible:outline-foreground-muted focus-visible:outline-offset-0'
 
-export type CompilationItemListRowContext = { kind: 'collection'; collectionId: string } | { kind: 'playlist'; playlistId: string }
+type CompilationItemListRowContext = { kind: 'collection'; collectionId: string } | { kind: 'playlist'; playlistId: string }
 
 interface CompilationItemListRowProps {
   libraryItem: LibraryItem
@@ -158,8 +158,8 @@ function CompilationItemListRowBody({
   const clearBoundModal = useCallback(() => setBoundModal(null), [setBoundModal])
 
   const handleEdit = useCallback(() => {
-    if (episode) {
-      const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+    if (episode && isPodcastLibraryItem(libraryItem)) {
+      const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
       setBoundModal(<EpisodeEditModal key={`episode-edit-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
       return
     }
@@ -168,14 +168,14 @@ function CompilationItemListRowBody({
   }, [clearBoundModal, entityIndex, episode, libraryItem, setBoundModal, shelfEntities])
 
   const handleMatch = useCallback(() => {
-    if (!episode) return
-    const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+    if (!episode || !isPodcastLibraryItem(libraryItem)) return
+    const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
     setBoundModal(<EpisodeMatchModal key={`episode-match-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
-  }, [clearBoundModal, entityIndex, episode, libraryItem.id, setBoundModal, shelfEntities])
+  }, [clearBoundModal, entityIndex, episode, libraryItem, setBoundModal, shelfEntities])
 
   const handleViewEpisode = useCallback(() => {
     if (!episode || !isPodcastLibraryItem(libraryItem)) return
-    const navCtx = getMediaCardEpisodeEditNavigationContext(episode.id, libraryItem.id, shelfEntities, entityIndex)
+    const navCtx = getMediaCardEpisodeEditNavigationContext(episode, libraryItem, shelfEntities, entityIndex)
     setBoundModal(<ViewEpisodeModal key={`view-episode-modal-${episode.id}`} isOpen navCtx={navCtx} onClose={clearBoundModal} />)
   }, [clearBoundModal, entityIndex, episode, libraryItem, setBoundModal, shelfEntities])
 
@@ -239,7 +239,8 @@ function CompilationItemListRowBody({
 
   const contextMenuItems = useMemo(() => {
     const items: { text: string; action: string }[] = []
-    if (userCanUpdate) {
+    // Playlists belong to the user, so removing from them needs no update permission
+    if (context.kind === 'playlist' || userCanUpdate) {
       items.push({
         text: context.kind === 'playlist' ? t('LabelRemoveFromPlaylist') : t('LabelRemoveFromCollection'),
         action: 'remove'

@@ -2,7 +2,7 @@ export const MARQUEE_LOOP_GAP_SPACES = 15
 export const MARQUEE_LOOP_GAP_CLASS = 'marquee-loop-gap'
 export const MARQUEE_LOOP_COPY_CLASS = 'marquee-loop-copy'
 export const MARQUEE_TRACK_CLASS = 'marquee-track'
-export const MARQUEE_OVERFLOW_CLASS = 'marquee--overflow'
+const MARQUEE_OVERFLOW_CLASS = 'marquee--overflow'
 
 const MARQUEE_PAUSE_MS = 2000
 const MARQUEE_SCROLL_MS_PER_PX = 30
@@ -34,16 +34,23 @@ export function wrappingMarqueeCycleDistance(segmentStart: number, cloneStart: n
  */
 export class DomWrappingMarquee {
   private container: HTMLElement
-  private track: HTMLElement
   private segment: HTMLElement
   private loopCopy: HTMLElement
 
-  constructor(container: HTMLElement, track: HTMLElement, segment: HTMLElement, loopCopy: HTMLElement) {
+  constructor(container: HTMLElement, segment: HTMLElement, loopCopy: HTMLElement) {
     this.container = container
-    this.track = track
     this.segment = segment
     this.loopCopy = loopCopy
     this.setLoopVisible(false)
+
+    // With reduced motion the line is a scroll box: show the link a keyboard user is on, and go back to the start when focus leaves.
+    container.addEventListener('focusin', ({ target }) => {
+      if (!(target instanceof HTMLElement) || !target.matches(':focus-visible') || getComputedStyle(container).overflowX !== 'hidden') return
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+    container.addEventListener('focusout', ({ relatedTarget }) => {
+      if (!container.contains(relatedTarget as Node | null)) container.scrollLeft = 0
+    })
   }
 
   private setLoopVisible(visible: boolean) {

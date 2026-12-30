@@ -1,13 +1,28 @@
-import { getShelfEntityEpisode, getShelfEntityNavigationId, type ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
+import { getShelfEntityEpisode, getShelfEntityLibraryItem, getShelfEntityNavigationId, type ShelfNavigationEntity } from '@/lib/shelfNavigationEntity'
+import { isPodcastLibraryItem, type PodcastEpisode, type PodcastLibraryItem } from '@/types/api'
 
 export type EpisodeNavigationSlot = {
   episodeId: string
   libraryItemId: string
+  /** The episode as the caller already has it; when set (with `libraryItem`), the modal shows it without fetching. */
+  episode?: PodcastEpisode
+  /** The podcast as the caller already has it (minified or expanded); the modal needs only its id and metadata. */
+  libraryItem?: PodcastLibraryItem
 }
 
 export type EpisodeNavigationContext = {
   slots: EpisodeNavigationSlot[]
   initialIndex: number
+}
+
+function getShelfEntityEpisodeSlot(entity: ShelfNavigationEntity, episode: PodcastEpisode): EpisodeNavigationSlot {
+  const libraryItem = getShelfEntityLibraryItem(entity)
+  return {
+    episodeId: episode.id,
+    libraryItemId: getShelfEntityNavigationId(entity),
+    episode,
+    libraryItem: libraryItem && isPodcastLibraryItem(libraryItem) ? libraryItem : undefined
+  }
 }
 
 /**
@@ -44,10 +59,7 @@ function getShelfEpisodeNavigationContext(entities: (ShelfNavigationEntity | nul
     if (j === entityIndex) {
       initialIndex = slots.length
     }
-    slots.push({
-      episodeId: episode.id,
-      libraryItemId: getShelfEntityNavigationId(entity)
-    })
+    slots.push(getShelfEntityEpisodeSlot(entity, episode))
   }
 
   if (initialIndex < 0 || slots.length === 0) return null
@@ -55,14 +67,9 @@ function getShelfEpisodeNavigationContext(entities: (ShelfNavigationEntity | nul
   return { slots, initialIndex }
 }
 
-const defaultSingleEpisodeNavCtx = (episodeId: string, libraryItemId: string): EpisodeNavigationContext => ({
-  slots: [{ episodeId, libraryItemId }],
-  initialIndex: 0
-})
-
 export function getMediaCardEpisodeEditNavigationContext(
-  episodeId: string,
-  libraryItemId: string,
+  episode: PodcastEpisode,
+  libraryItem: PodcastLibraryItem,
   shelfEntities?: (ShelfNavigationEntity | null)[],
   entityIndex?: number
 ): EpisodeNavigationContext {
@@ -70,11 +77,18 @@ export function getMediaCardEpisodeEditNavigationContext(
     const computed = getShelfEpisodeNavigationContext(shelfEntities, entityIndex)
     if (computed) return computed
   }
-  return defaultSingleEpisodeNavCtx(episodeId, libraryItemId)
+  return {
+    slots: [{ episodeId: episode.id, libraryItemId: libraryItem.id, episode, libraryItem }],
+    initialIndex: 0
+  }
 }
 
-export function getPodcastEpisodeNavigationContext(libraryItemId: string, episodes: { id: string }[], episodeId: string): EpisodeNavigationContext | null {
-  const slots = episodes.map((episode) => ({ episodeId: episode.id, libraryItemId }))
+export function getPodcastEpisodeNavigationContext(
+  libraryItem: PodcastLibraryItem,
+  episodes: PodcastEpisode[],
+  episodeId: string
+): EpisodeNavigationContext | null {
+  const slots = episodes.map((episode) => ({ episodeId: episode.id, libraryItemId: libraryItem.id, episode, libraryItem }))
   const initialIndex = slots.findIndex((slot) => slot.episodeId === episodeId)
   if (initialIndex < 0) return null
   return { slots, initialIndex }

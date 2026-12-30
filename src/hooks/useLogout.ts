@@ -1,6 +1,7 @@
 'use client'
 
 import { withBasePath } from '@/lib/basePath'
+import { replacePostLogoutRedirectUri } from '@/lib/postLogoutRedirect'
 import type { ServerLogoutResponse } from '@/types/api'
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
@@ -21,7 +22,9 @@ export function useLogout() {
 
     const data = (await res.json()) as ServerLogoutResponse
     if (data.redirect_url) {
-      window.location.href = withBasePath(data.redirect_url)
+      // Only the browser reliably knows the address the user sees
+      const loginUrl = `${window.location.origin}${withBasePath('/login')}`
+      window.location.href = withBasePath(replacePostLogoutRedirectUri(data.redirect_url, loginUrl))
     } else {
       router.replace('/login')
     }

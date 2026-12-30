@@ -59,7 +59,7 @@ export function parseResumeCfi(location: string | number | undefined, format: st
 }
 
 /** Spine index from the package-path prefix (`/6/16` to 7) */
-export function getSpineIndexFromEpubCfi(cfi: string): number | undefined {
+function getSpineIndexFromEpubCfi(cfi: string): number | undefined {
   const match = cfi.match(/^epubcfi\(\/6\/(\d+)/)
   if (!match) return undefined
 
@@ -70,7 +70,7 @@ export function getSpineIndexFromEpubCfi(cfi: string): number | undefined {
 }
 
 /** Element id assertions from the content path (after `!`) */
-export function extractEpubCfiElementIds(cfi: string): string[] {
+function extractEpubCfiElementIds(cfi: string): string[] {
   const inner = cfi.match(/^epubcfi\((.*)\)$/)?.[1]
   if (!inner) return []
 
@@ -88,7 +88,7 @@ export function extractEpubCfiElementIds(cfi: string): string[] {
  * epub.js writes collapsed point CFIs (`!/4/2[id]/1:0`)
  * Foliate often writes range-style CFIs with commas (`!/4,/2[id],/20[id]/1:141`)
  */
-export function isCollapsedEpubjsStyleCfi(cfi: string): boolean {
+function isCollapsedEpubjsStyleCfi(cfi: string): boolean {
   const inner = cfi.match(/^epubcfi\((.*)\)$/)?.[1]
   if (!inner?.includes('!')) return true
 

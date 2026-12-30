@@ -8,7 +8,6 @@ export interface OpenEreaderParams {
   libraryItemId: string
   title: string
   ebookFormat: string
-  epubsAllowScriptedContent: boolean
   /** When set, load this specific ebook file instead of the primary ebook */
   fileId?: string
   /** When false, open without resuming saved progress (defaults to true) */
@@ -67,7 +66,6 @@ export function EreaderProvider({ children }: { children: ReactNode }) {
           libraryItemId={session.libraryItemId}
           title={session.title}
           ebookFormat={session.ebookFormat}
-          epubsAllowScriptedContent={session.epubsAllowScriptedContent}
           fileId={session.fileId}
           keepProgress={session.keepProgress !== false}
           savedEbookLocation={session.savedEbookLocation}

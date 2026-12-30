@@ -2,7 +2,7 @@
 
 import { mergeClasses } from '@/lib/merge-classes'
 
-export interface InputWrapperProps {
+interface InputWrapperProps {
   children: React.ReactNode
   disabled?: boolean
   readOnly?: boolean

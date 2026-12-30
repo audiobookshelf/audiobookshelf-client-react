@@ -1,7 +1,7 @@
 import type { DropdownItem } from '@/components/ui/Dropdown'
 
 /** iTunes search API ISO 3166 country codes */
-export const podcastSearchRegionMap: Record<string, { label: string }> = {
+const podcastSearchRegionMap: Record<string, { label: string }> = {
   au: { label: 'Australia' },
   br: { label: 'Brasil' },
   be: { label: 'België / Belgique / Belgien' },

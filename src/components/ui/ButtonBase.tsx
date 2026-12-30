@@ -38,32 +38,9 @@ const ButtonBase = ({
   ref,
   ...props
 }: ButtonBaseProps) => {
-  const buttonClass = mergeClasses(
-    // Base styles
-    'relative shadow-md border border-border rounded-md bg-primary flex items-center justify-center overflow-hidden',
-    !disabled && 'cursor-pointer',
-
-    // Focus styles
-    'focus-visible:outline-1 focus-visible:outline-foreground-muted focus-visible:outline-offset-0',
-
-    // Size-based height (identical to InputWrapper)
-    size === 'small' ? 'h-9' : size === 'large' ? 'h-11' : size === 'auto' ? 'min-h-10 h-auto' : size === 'custom' ? '' : 'h-10',
-
-    // Disabled styles
-    'disabled:bg-bg-disabled disabled:cursor-not-allowed disabled:border-none disabled:text-disabled',
-
-    // Borderless styles
-    borderless ? 'border-0 bg-transparent shadow-none text-button-foreground-muted' : 'border',
-
-    // Before pseudo-element (replacing abs-btn::before)
-    'before:content-[""] before:absolute before:inset-0 before:bg-transparent before:pointer-events-none',
-
-    // Hover styles
-    borderless ? 'hover:not-disabled:text-button-foreground' : 'hover:not-disabled:before:bg-bg-hover',
-
-    // Custom className
-    className
-  )
+  // Base, hover and disabled styles live in src/assets/buttons.css; caller utilities in className override them.
+  const sizeClass = size === 'small' ? 'btn-sm' : size === 'large' ? 'btn-lg' : size === 'auto' ? 'btn-auto' : size === 'custom' ? 'btn-custom' : ''
+  const buttonClass = mergeClasses('btn', sizeClass, borderless && 'btn-borderless', className)
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => {
     if (onClick && !disabled) {

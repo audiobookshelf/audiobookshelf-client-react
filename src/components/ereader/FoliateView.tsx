@@ -21,10 +21,13 @@ import {
   usesPageBasedProgress,
   type EbookProgressUpdate
 } from '@/lib/ereader/ereaderEbook'
+import { isAbsModalOpen } from '@/components/modals/Modal'
+import { isInputFocused } from '@/hooks/useAudioPlayerHotkeys'
 import { withBasePath } from '@/lib/basePath'
+import { addReaderKeydownListener } from '@/lib/ereader/ereaderOpen'
 import { FixedLayoutZoomController, getFixedLayoutPageSize } from '@/lib/ereader/ereaderFixedLayoutZoom'
 import { attachEpubSecurity } from '@/lib/ereader/ereaderSecurity'
-import { applyEreaderSettingsToView, type EreaderSettings } from '@/lib/ereader/ereaderSettings'
+import { applyEreaderSettingsToView, prepareChapterForEreaderSettings, type EreaderSettings } from '@/lib/ereader/ereaderSettings'
 import { normalizeEreaderToc, type EreaderTocItem } from '@/lib/ereader/ereaderToc'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react'
 
@@ -52,7 +55,6 @@ export interface FoliateViewHandle {
 interface FoliateViewProps {
   libraryItemId: string
   ebookFormat: string
-  epubsAllowScriptedContent: boolean
   fileId?: string
   keepProgress?: boolean
   title: string
@@ -71,7 +73,6 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
   {
     libraryItemId,
     ebookFormat,
-    epubsAllowScriptedContent,
     fileId,
     keepProgress = true,
     title,
@@ -327,6 +328,9 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
             onCloseRef.current?.()
           } else if (!isReadyRef.current) {
             return
+          } else if (isAbsModalOpen() || isInputFocused((event.target as Node).ownerDocument ?? document)) {
+            // Left and Right belong to the modal or the field. A field inside the book is in the chapter's own document.
+            return
           } else if (event.key === 'ArrowLeft') {
             event.preventDefault()
             void view.goLeft()
@@ -348,6 +352,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
 
         const onLoad = (event: Event) => {
           const { doc, index } = (event as CustomEvent<{ doc: Document; index?: number }>).detail
+          prepareChapterForEreaderSettings(view, doc, ebookFormat)
           if (isComic) {
             currentComicImageUrlRef.current = getComicPageImageUrlFromDoc(doc)
             if (typeof index === 'number') notifyComicPage(index)
@@ -365,7 +370,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
         }
 
         view.addEventListener('load', onLoad)
-        document.addEventListener('keydown', handleKeydown)
+        const removeReaderKeydown = addReaderKeydownListener(handleKeydown)
         removeLoadListener = () => view.removeEventListener('load', onLoad)
 
         if (pageBased && handleWheelZoom) {
@@ -377,9 +382,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
             document.removeEventListener('wheel', handleWheelZoom!, wheelOptions)
           }
         }
-        removeDocumentKeydownListener = () => {
-          if (handleKeydown) document.removeEventListener('keydown', handleKeydown)
-        }
+        removeDocumentKeydownListener = removeReaderKeydown
 
         const ebookUrl = withBasePath(fileId ? `/internal-api/items/${libraryItemId}/ebook/${fileId}` : `/internal-api/items/${libraryItemId}/ebook`)
         const response = await fetch(ebookUrl, {
@@ -392,8 +395,6 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
 
         const blob = await response.blob()
         if (cancelled) return
-
-        const allowScriptedContent = ebookFormat.toLowerCase() === 'epub' && epubsAllowScriptedContent
 
         if (isCbr) {
           const { createCbrComicBook } = await import('@/lib/ereader/ereaderCbrBook')
@@ -409,9 +410,10 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
         removeRelocateListener = () => view.removeEventListener('relocate', onRelocate)
 
         // Attach after open() (transformTarget exists) and before init()/goTo() so the first chapter hits the data hook
-        if (!allowScriptedContent) {
-          removeEpubSecurity = attachEpubSecurity(view)
-        }
+        removeEpubSecurity = attachEpubSecurity(view)
+
+        // Foliate keeps the styles and applies them to each chapter it loads, so the first one is laid out at the right size
+        applyEreaderSettingsToView(view, settings, ebookFormat)
 
         const toc = normalizeEreaderToc(view.book?.toc)
         tocRef.current = toc
@@ -432,7 +434,6 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
           await view.init({ showTextStart: true })
         }
 
-        applyEreaderSettingsToView(view, settings, ebookFormat)
         isReadyRef.current = true
       } catch (error) {
         console.error('Failed to initialize foliate reader', error)
@@ -475,18 +476,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    ebookFormat,
-    epubsAllowScriptedContent,
-    fileId,
-    flushProgress,
-    keepProgress,
-    libraryItemId,
-    savedEbookLocation,
-    savedEbookProgress,
-    scheduleProgressSave,
-    title
-  ])
+  }, [ebookFormat, fileId, flushProgress, keepProgress, libraryItemId, savedEbookLocation, savedEbookProgress, scheduleProgressSave, title])
 
   return <div ref={containerRef} className="h-full w-full" />
 })

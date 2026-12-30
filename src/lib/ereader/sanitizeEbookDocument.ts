@@ -10,6 +10,8 @@ const MIME_CSS = 'text/css'
 const MIME_PLAIN = 'text/plain'
 
 const XHTML_NS = 'http://www.w3.org/1999/xhtml'
+const XSLT_NS = 'http://www.w3.org/1999/XSL/Transform'
+const SVG_NS = 'http://www.w3.org/2000/svg'
 
 const EMPTY_HTML = '<!DOCTYPE html><html><head></head><body></body></html>'
 const EMPTY_XHTML = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body></body></html>'
@@ -59,6 +61,15 @@ const SCRIPTABLE_ELEMENTS = new Set(['script', 'noscript', 'handler', 'listener'
 export interface SanitizeEbookDocumentResult {
   data: string
   type: string
+}
+
+export interface SanitizeEbookDocumentOptions {
+  /**
+   * The document is a spine item that the reader renders as a chapter.
+   * A CSP meta only applies in XHTML, so an SVG or generic XML chapter is served as an XHTML document that carries it.
+   * Leave unset for an SVG a chapter embeds (img, CSS): an image context runs no script, and XHTML would not render there.
+   */
+  asSpineDocument?: boolean
 }
 
 function isGenericXmlEssence(essence: string): boolean {
@@ -154,9 +165,10 @@ function isInertMediaType(essence: string): boolean {
  * Type to publish on the data event before the payload promise settles.
  * Foliate awaits the payload first, then the type; setting this up front still covers a synchronous read.
  */
-export function immediateMediaType(type: string | undefined): string | null {
+export function immediateMediaType(type: string | undefined, options: SanitizeEbookDocumentOptions = {}): string | null {
   const essence = mediaTypeEssence(type)
   if (isInertMediaType(essence)) return null
+  if (options.asSpineDocument && (essence === MIME_SVG || isGenericXmlEssence(essence))) return MIME_XHTML
   if (essence === MIME_HTML) return `${MIME_HTML};charset=utf-8`
   if (essence === MIME_XHTML || essence === MIME_SVG) return essence
   if (essence === MIME_TEXT_XSL) return MIME_XML
@@ -321,35 +333,44 @@ function isDangerousSvgAnimation(el: Element): boolean {
   return ['from', 'by', 'to', 'values'].some((attribute) => animationAttributeHasDangerousUrl(el.getAttribute(attribute)))
 }
 
-/** Top-level pseudo-attributes only, so type=text/css inside another quoted value does not count. */
-function xmlStylesheetPseudoAttributes(data: string): Map<string, string> {
+/**
+ * Top-level pseudo-attributes only, so type=text/css inside another quoted value does not count.
+ * Browsers disagree on input that is not well formed: Chromium matches names case-sensitively, Firefox keeps the
+ * first of two equal names. Return null for any such input (a name that is not lower case, a repeated name,
+ * an unquoted value or trailing text) so the caller drops the instruction.
+ * A value may end right before the next name: foliate drops the space before href when it rewrites it to blob:.
+ * That form is unambiguous, and the caller writes a kept instruction back out in canonical form.
+ */
+function xmlStylesheetPseudoAttributes(data: string): Map<string, string> | null {
+  // XML 1.0 S production. Not /\s/, which also matches NBSP, BOM and other Unicode spaces that browsers reject here.
+  const isXmlSpace = (ch: string) => ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n'
   const attributes = new Map<string, string>()
   let index = 0
   while (index < data.length) {
-    while (index < data.length && /\s/.test(data[index])) index++
-    if (index >= data.length || !/[A-Za-z_:]/.test(data[index])) break
+    while (index < data.length && isXmlSpace(data[index])) index++
+    if (index >= data.length) break
+    if (!/[A-Za-z_:]/.test(data[index])) return null
 
     const nameStart = index
     index++
     while (index < data.length && /[\w:.-]/.test(data[index])) index++
-    const name = data.slice(nameStart, index).toLowerCase()
+    const name = data.slice(nameStart, index)
+    if (name !== name.toLowerCase() || attributes.has(name)) return null
 
-    while (index < data.length && /\s/.test(data[index])) index++
-    if (data[index] !== '=') break
+    while (index < data.length && isXmlSpace(data[index])) index++
+    if (data[index] !== '=') return null
     index++
-    while (index < data.length && /\s/.test(data[index])) index++
+    while (index < data.length && isXmlSpace(data[index])) index++
 
     const quote = data[index]
     let value = ''
     if (quote === '"' || quote === "'") {
       const end = data.indexOf(quote, index + 1)
-      if (end < 0) break
+      if (end < 0) return null
       value = data.slice(index + 1, end)
       index = end + 1
     } else {
-      const start = index
-      while (index < data.length && !/\s/.test(data[index])) index++
-      value = data.slice(start, index)
+      return null
     }
     attributes.set(name, value)
   }
@@ -360,13 +381,30 @@ function xmlStylesheetPseudoAttributes(data: string): Map<string, string> {
  * xml-stylesheet is applied before the CSP meta exists.
  * Foliate rewrites a packaged sheet to blob: before this hook and leaves an external URL unchanged.
  * Keep the instruction only when href is missing or already a blob: URL.
+ * Returns the instruction data to keep, written in canonical form so the browser reads exactly the pseudo-attributes
+ * checked here, or null to drop it.
  */
-function isSafeCssStylesheetInstruction(data: string): boolean {
+function safeCssStylesheetData(data: string): string | null {
   const attributes = xmlStylesheetPseudoAttributes(data)
-  if (mediaTypeEssence(attributes.get('type')) !== MIME_CSS) return false
+  if (!attributes) return null
+  if (mediaTypeEssence(attributes.get('type')) !== MIME_CSS) return null
   const href = attributes.get('href')
-  if (!href) return true
-  return normalizeUrlForSchemeCheck(href).startsWith('blob:')
+  if (href && !normalizeUrlForSchemeCheck(href).startsWith('blob:')) return null
+
+  const parts: string[] = []
+  for (const [name, value] of attributes) {
+    if (!value.includes('"')) parts.push(`${name}="${value}"`)
+    else if (!value.includes("'")) parts.push(`${name}='${value}'`)
+    else return null
+  }
+  return parts.join(' ')
+}
+
+/** An XSLT stylesheet, embedded or simplified (xsl:version on a literal result element). Its output is never sanitized. */
+function containsXslt(doc: Document): boolean {
+  if (doc.getElementsByTagNameNS(XSLT_NS, '*').length > 0) return true
+  const root = doc.documentElement
+  return !!root && Array.from(root.attributes).some((attr) => attr.namespaceURI === XSLT_NS)
 }
 
 function walkAndSanitize(root: Node): void {
@@ -396,9 +434,13 @@ function walkAndSanitize(root: Node): void {
 
     if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
       const pi = node as ProcessingInstruction
-      if (pi.target.toLowerCase() === 'xml-stylesheet' && !isSafeCssStylesheetInstruction(pi.data)) {
-        removeNode(pi)
-        continue
+      if (pi.target.toLowerCase() === 'xml-stylesheet') {
+        const safeData = safeCssStylesheetData(pi.data)
+        if (safeData === null) {
+          removeNode(pi)
+          continue
+        }
+        if (safeData !== pi.data) pi.data = safeData
       }
     }
 
@@ -424,11 +466,89 @@ function ensureCspMeta(doc: Document): void {
   if (!root || !isXhtmlHtmlRoot(doc)) return
 
   const head = doc.createElementNS(XHTML_NS, 'head')
+  head.appendChild(createCspMeta(doc))
+  root.insertBefore(head, root.firstChild)
+}
+
+function createCspMeta(doc: Document): Element {
   const meta = doc.createElementNS(XHTML_NS, 'meta')
   meta.setAttribute('http-equiv', 'Content-Security-Policy')
   meta.setAttribute('content', DOCUMENT_CSP)
-  head.appendChild(meta)
-  root.insertBefore(head, root.firstChild)
+  return meta
+}
+
+function positiveLength(value: string | null | undefined): number | null {
+  const match = value ? /^\s*(\d*\.?\d+)\s*(?:px)?\s*$/i.exec(value) : null
+  if (!match) return null
+  const length = Number(match[1])
+  return Number.isFinite(length) && length > 0 ? length : null
+}
+
+/** foliate sizes a fixed-layout SVG page from the root viewBox, which it reads only while the root is <svg>. */
+function svgPageSize(svg: Element): { width: number; height: number } | null {
+  const viewBox = svg
+    .getAttribute('viewBox')
+    ?.trim()
+    .split(/[\s,]+/)
+  if (viewBox?.length === 4) {
+    const width = positiveLength(viewBox[2])
+    const height = positiveLength(viewBox[3])
+    if (width && height) return { width, height }
+  }
+  const width = positiveLength(svg.getAttribute('width'))
+  const height = positiveLength(svg.getAttribute('height'))
+  return width && height ? { width, height } : null
+}
+
+/**
+ * Serve an SVG chapter inside an XHTML document so the CSP meta applies to it, as it does to XHTML chapters.
+ * The page size moves to a viewport meta, and the CSS xml-stylesheet instructions that survived sanitizing become links.
+ * Returns null for a root that is not an SVG <svg>, as an XHTML chapter whose root is not <html> is emptied.
+ */
+function wrapSvgInXhtml(svgDoc: Document): Document | null {
+  const svg = svgDoc.documentElement
+  if (svg?.namespaceURI !== SVG_NS || svg.localName !== 'svg') return null
+  const doc = parseDocument(EMPTY_XHTML, MIME_XHTML)
+  const head = doc?.getElementsByTagNameNS(XHTML_NS, 'head')[0]
+  const body = doc?.getElementsByTagNameNS(XHTML_NS, 'body')[0]
+  if (!doc || !head || !body) return null
+
+  head.appendChild(createCspMeta(doc))
+
+  const size = svgPageSize(svg)
+  if (size) {
+    const viewport = doc.createElementNS(XHTML_NS, 'meta')
+    viewport.setAttribute('name', 'viewport')
+    viewport.setAttribute('content', `width=${size.width}, height=${size.height}`)
+    head.appendChild(viewport)
+  }
+
+  // Before the book's own sheets, so they win at equal specificity.
+  // A root <svg> fills the page where it has no width or height; inside HTML it would fall back to 300x150.
+  const style = doc.createElementNS(XHTML_NS, 'style')
+  style.textContent = 'html,body{margin:0;padding:0;height:100%}body>svg{display:block}body>svg:not([width]){width:100%}body>svg:not([height]){height:100%}'
+  head.appendChild(style)
+
+  // Only the prolog: the browser applies no xml-stylesheet instruction after the root element, and matches the target exactly
+  for (const node of Array.from(svgDoc.childNodes)) {
+    if (node === svg) break
+    if (node.nodeType !== Node.PROCESSING_INSTRUCTION_NODE) continue
+    const pi = node as ProcessingInstruction
+    if (pi.target !== 'xml-stylesheet') continue
+    // walkAndSanitize kept only well-formed text/css instructions with a blob: href or none
+    const attributes = xmlStylesheetPseudoAttributes(pi.data)
+    const href = attributes?.get('href')
+    if (!href || attributes?.get('alternate') === 'yes') continue
+    const link = doc.createElementNS(XHTML_NS, 'link')
+    link.setAttribute('rel', 'stylesheet')
+    link.setAttribute('href', href)
+    const media = attributes?.get('media')
+    if (media) link.setAttribute('media', media)
+    head.appendChild(link)
+  }
+
+  body.appendChild(doc.importNode(svg, true))
+  return doc
 }
 
 function serializeDocument(doc: Document, type: EbookDocumentType): string {
@@ -456,7 +576,11 @@ async function readPayloadText(data: string | Blob): Promise<string | null> {
  * Sanitize an ebook document payload before foliate turns it into a blob URL.
  * Returns null when the payload should pass through unchanged (inert or unrecognized types).
  */
-export async function sanitizeEbookDocument(data: string | Blob, type: string | undefined): Promise<SanitizeEbookDocumentResult | null> {
+export async function sanitizeEbookDocument(
+  data: string | Blob,
+  type: string | undefined,
+  options: SanitizeEbookDocumentOptions = {}
+): Promise<SanitizeEbookDocumentResult | null> {
   const essence = mediaTypeEssence(type)
   if (isInertMediaType(essence)) return null
 
@@ -465,6 +589,10 @@ export async function sanitizeEbookDocument(data: string | Blob, type: string | 
 
   const text = await readPayloadText(data)
   if (text === null) return null
+
+  if (options.asSpineDocument === true && (sanitizeAs === MIME_SVG || sanitizeAs === MIME_XML)) {
+    return sanitizeXmlSpineDocument(text, sanitizeAs)
+  }
 
   let outputType = canonicalOutputType(sanitizeAs, essence)
 
@@ -483,9 +611,33 @@ export async function sanitizeEbookDocument(data: string | Blob, type: string | 
     return { data: EMPTY_XHTML, type: MIME_XHTML }
   }
 
-  walkAndSanitize(doc)
+  if (!sanitizeParsed(doc)) return { data: emptyDocumentFor(sanitizeAs), type: outputType }
 
   if (sanitizeAs === MIME_HTML || sanitizeAs === MIME_XHTML) ensureCspMeta(doc)
 
   return { data: serializeDocument(doc, sanitizeAs), type: outputType }
+}
+
+/**
+ * Serve an SVG or generic XML spine document as XHTML, the only type in which the chapter CSP meta applies.
+ * The browser renders an XML document by its root element's namespace, so an SVG root labeled application/xml still
+ * fetches remote URLs. An SVG root is wrapped; a generic XML document with an XHTML <html> root gets the CSP;
+ * any other root is emptied (EPUB allows only XHTML and SVG content documents in the spine).
+ */
+function sanitizeXmlSpineDocument(text: string, parseAs: typeof MIME_SVG | typeof MIME_XML): SanitizeEbookDocumentResult {
+  const doc = sanitizeParsed(parseDocument(text, parseAs))
+  if (doc && parseAs === MIME_XML && isXhtmlHtmlRoot(doc)) {
+    ensureCspMeta(doc)
+    return { data: serializeDocument(doc, MIME_XHTML), type: MIME_XHTML }
+  }
+  const wrapped = doc ? wrapSvgInXhtml(doc) : null
+  return { data: wrapped ? serializeDocument(wrapped, MIME_XHTML) : EMPTY_XHTML, type: MIME_XHTML }
+}
+
+/** Sanitize a parsed document in place. Returns null when it must be replaced with an empty document. */
+function sanitizeParsed(doc: Document | null): Document | null {
+  if (!doc || hasParserError(doc)) return null
+  if (containsXslt(doc)) return null
+  walkAndSanitize(doc)
+  return doc
 }

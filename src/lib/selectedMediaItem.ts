@@ -31,11 +31,11 @@ export function getSelectionCountMessageKey(kind: SelectionKind): 'MessageBooksS
   }
 }
 
-export function libraryItemSelectionKey(libraryItemId: string): string {
+function libraryItemSelectionKey(libraryItemId: string): string {
   return `li:${libraryItemId}`
 }
 
-export function episodeSelectionKey(episodeId: string): string {
+function episodeSelectionKey(episodeId: string): string {
   return `ep:${episodeId}`
 }
 
@@ -49,7 +49,7 @@ function isPlayableLibraryItem(libraryItem: LibraryItem): boolean {
   return isPlayableBook(libraryItem)
 }
 
-export function libraryItemToSelectedMediaItem(item: LibraryItem): SelectedMediaItem {
+function libraryItemToSelectedMediaItem(item: LibraryItem): SelectedMediaItem {
   return {
     selectionKey: libraryItemSelectionKey(item.id),
     libraryItemId: item.id,
@@ -59,7 +59,7 @@ export function libraryItemToSelectedMediaItem(item: LibraryItem): SelectedMedia
   }
 }
 
-export function episodeToSelectedMediaItem(libraryItem: LibraryItem, episode: PodcastEpisode): SelectedMediaItem {
+function episodeToSelectedMediaItem(libraryItem: LibraryItem, episode: PodcastEpisode): SelectedMediaItem {
   return {
     selectionKey: episodeSelectionKey(episode.id),
     libraryItemId: libraryItem.id,
@@ -74,19 +74,6 @@ export function toSelectedMediaItem(libraryItem: LibraryItem, episode?: PodcastE
   return libraryItemToSelectedMediaItem(libraryItem)
 }
 
-export function orderedLibraryItemSelectionKeys(items: readonly LibraryItem[], selectEpisodes = false): string[] {
-  const keys: string[] = []
-  for (const item of items) {
-    if (selectEpisodes) {
-      const episode = item.recentEpisode
-      if (episode) keys.push(episodeSelectionKey(episode.id))
-      continue
-    }
-    keys.push(libraryItemSelectionKey(item.id))
-  }
-  return keys
-}
-
 export interface SelectionKeySource {
   libraryItem: LibraryItem
   episode?: PodcastEpisode
@@ -94,8 +81,4 @@ export interface SelectionKeySource {
 
 export function orderedSelectionKeysFromSources(sources: readonly SelectionKeySource[]): string[] {
   return sources.map((source) => getSelectionKey({ libraryItemId: source.libraryItem.id, episodeId: source.episode?.id }))
-}
-
-export function getUniqueLibraryItemIds(selectedItems: readonly SelectedMediaItem[]): string[] {
-  return [...new Set(selectedItems.map((item) => item.libraryItemId))]
 }

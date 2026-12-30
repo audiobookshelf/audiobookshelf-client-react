@@ -8,6 +8,7 @@ import { useOverlayHistory } from '@/hooks/useOverlayHistory'
 import type { PlayerHandler } from '@/hooks/usePlayerHandler'
 import { usePlayerSecondaryPopoverDismiss } from '@/hooks/usePlayerSecondaryPopoverDismiss'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { isEreaderPageKey } from '@/lib/ereader/ereaderOpen'
 import { mergeClasses } from '@/lib/merge-classes'
 import { autoUpdate, flip, offset, useFloating } from '@floating-ui/react-dom'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -146,8 +147,9 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
       event.stopPropagation()
       closePopover()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Capture phase, so an open e-reader under the popover does not get the same Escape
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [closePopover, isOpen])
 
   const trackRef = useRef<HTMLDivElement>(null)
@@ -163,6 +165,8 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
 
   const handleVolumeKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isEreaderPageKey(e.key)) return
+
       let handled = false
 
       switch (e.key) {
@@ -184,11 +188,6 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
           setVolume(1)
           handled = true
           break
-        case 'Escape':
-          closePopover()
-          e.preventDefault()
-          e.stopPropagation()
-          return
         default:
           return
       }
@@ -199,7 +198,7 @@ export default function VolumeControl({ playerHandler, onOpenChange, triggerClas
         openPopover()
       }
     },
-    [adjustVolume, closePopover, openPopover, setVolume]
+    [adjustVolume, openPopover, setVolume]
   )
 
   // Calculate volume from pointer position

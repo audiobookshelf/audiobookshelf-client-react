@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 /**
@@ -106,6 +106,28 @@ function collectPlaceholderFiles(distDir: string, relativeDir = ''): string[] {
   return found
 }
 
+/**
+ * Whether files can be created in `dir`, creating it if needed. Any failure counts as not
+ * writable: on a read-only filesystem, for example, Node's recursive mkdir reports ENOENT.
+ */
+export function isWritableDirectory(dir: string): boolean {
+  const probe = path.join(dir, `.abs-write-test-${process.pid}`)
+  try {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(probe, '')
+    unlinkSync(probe)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function writeError(basePath: string, distDir: string, error: unknown): Error {
+  return new Error(
+    `Failed to apply base path "${basePath || '/'}" to the client build at ${distDir}. The directory must be writable. Cause: ${error instanceof Error ? error.message : String(error)}`
+  )
+}
+
 function createSnapshot(distDir: string, snapshotDir: string, buildId: string): SnapshotManifest {
   rmSync(snapshotDir, { recursive: true, force: true })
 
@@ -139,9 +161,21 @@ export function rewriteBuildBasePath(distDir: string, basePath: string): boolean
   // Same path/build/version: live files are already correct. Do not rebuild the snapshot (even if missing snapshot dir)
   if (isUpToDate) return false
 
+  if (!isWritableDirectory(distDir)) {
+    const prepared = state?.buildId === buildId ? state.basePath || '/' : null
+    throw new Error(
+      `Cannot apply base path "${basePath || '/'}" to the client build at ${distDir}: the directory can't be written to. ` +
+        (prepared ? `Make it writable, or use the base path the build was prepared for ("${prepared}").` : 'Make it writable.')
+    )
+  }
+
   let manifest = readJsonFile<SnapshotManifest>(path.join(snapshotDir, SNAPSHOT_MANIFEST_NAME))
   if (manifest?.buildId !== buildId || !manifest.files.length) {
-    manifest = createSnapshot(distDir, snapshotDir, buildId)
+    try {
+      manifest = createSnapshot(distDir, snapshotDir, buildId)
+    } catch (error) {
+      throw writeError(basePath, distDir, error)
+    }
   }
   if (!manifest.files.length) {
     throw new Error(
@@ -156,9 +190,7 @@ export function rewriteBuildBasePath(distDir: string, basePath: string): boolean
     }
     writeFileSync(stateFile, JSON.stringify({ version: REWRITE_VERSION, buildId, basePath } satisfies AppliedState))
   } catch (error) {
-    throw new Error(
-      `Failed to apply base path "${basePath || '/'}" to the client build at ${distDir}. The directory must be writable. Cause: ${error instanceof Error ? error.message : String(error)}`
-    )
+    throw writeError(basePath, distDir, error)
   }
 
   return true

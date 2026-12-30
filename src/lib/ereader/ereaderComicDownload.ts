@@ -27,7 +27,7 @@ export function getComicPageInfo(toc: EreaderTocItem[], pageIndex: number): Comi
   }
 }
 
-export function getComicDownloadBasename(path: string): string {
+function getComicDownloadBasename(path: string): string {
   const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
   return slash >= 0 ? path.slice(slash + 1) : path
 }
