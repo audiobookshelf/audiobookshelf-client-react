@@ -1,26 +1,11 @@
-import { completeOidcLogin, getClientBaseUrl, getServerStatus } from '@/lib/api'
+import { getClientBaseUrl, getServerStatus } from '@/lib/api'
 import { AuthFormData } from '@/types/api'
-import { redirect } from 'next/navigation'
 import LoginForm from './LoginForm'
 import ServerInitForm from './ServerInitForm'
 
 export const dynamic = 'force-dynamic'
 
-interface LoginPageProps {
-  searchParams: Promise<{ accessToken?: string; redirect?: string }>
-}
-
-export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const params = await searchParams
-
-  if (params.accessToken) {
-    const redirectPath = await completeOidcLogin(params.accessToken, params.redirect ?? null)
-    if (!redirectPath) {
-      redirect('/login?error=Authorization%20failed&autoLaunch=0')
-    }
-    redirect(redirectPath)
-  }
-
+export default async function LoginPage() {
   try {
     const [status, serverUrl] = await Promise.all([getServerStatus(), getClientBaseUrl()])
     const isServerInitialized = !!status?.isInit

@@ -110,10 +110,9 @@ import {
 
 import { ApiError, NetworkError, UnauthorizedError } from './apiErrors'
 import { apiPath } from './backendPath'
-import { getBasePath, getSafeRedirectPath, withBasePath } from './basePath'
+import { getBasePath, withBasePath } from './basePath'
 import { isNextRedirectError } from './nextErrors'
 import { getServerBaseUrl, serverFetch } from './serverFetch'
-import { getUserDefaultUrlPath } from './userPermissions'
 
 export { getServerBaseUrl, serverFetch }
 
@@ -471,24 +470,6 @@ export const getCurrentUser = cache(async (): Promise<UserLoginResponse> => {
     next: { tags: ['current-user'] }
   })
 })
-
-/**
- * Exchange an OIDC access token (from the Express post-login redirect) into Next.js session cookies.
- * Returns the in-app path to redirect to, or null if authorization failed.
- */
-export async function completeOidcLogin(accessToken: string, redirectParam?: string | null): Promise<string | null> {
-  try {
-    await persistAccessTokenInCookies(accessToken)
-    const data = await getCurrentUser()
-    setLanguageCookie(await cookies(), data.serverSettings?.language)
-
-    const safeRedirect = getSafeRedirectPath(redirectParam)
-    return safeRedirect || getUserDefaultUrlPath(data.userDefaultLibraryId ?? null)
-  } catch (error) {
-    console.error('[completeOidcLogin] Error:', error)
-    return null
-  }
-}
 
 export const getListeningStats = cache(async (): Promise<ListeningStats> => {
   return apiRequest<ListeningStats>('/api/me/listening-stats')
