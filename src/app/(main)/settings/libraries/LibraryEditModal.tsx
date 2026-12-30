@@ -30,7 +30,6 @@ const defaultLibrarySettings: LibrarySettings = {
   audiobooksOnly: false,
   hideSingleBookSeries: false,
   onlyShowLaterBooksInContinueSeries: false,
-  epubsAllowScriptedContent: false,
   markAsFinishedTimeRemaining: 30,
   markAsFinishedPercentComplete: null
 }

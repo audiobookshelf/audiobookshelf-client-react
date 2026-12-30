@@ -93,7 +93,7 @@ export function useMediaCardActions({
   const router = useRouter()
   const t = useTypeSafeTranslations()
   const { userCanUpdate, userCanDelete, userCanDownload, userIsAdminOrUp } = useUser()
-  const { library, refetchFilterDataSilently } = useLibrary()
+  const { refetchFilterDataSilently } = useLibrary()
   const { openEreader } = useEreader()
   const { showToast } = useGlobalToast()
   const { addItemToQueue, removeItemFromQueue, playItem, beginPlayRequest } = useMediaContext()
@@ -182,10 +182,9 @@ export function useMediaCardActions({
     openEreader({
       libraryItemId: libraryItem.id,
       title,
-      ebookFormat,
-      epubsAllowScriptedContent: !!library.settings?.epubsAllowScriptedContent
+      ebookFormat
     })
-  }, [library.settings?.epubsAllowScriptedContent, libraryItem.id, media, openEreader, title])
+  }, [libraryItem.id, media, openEreader, title])
 
   const toggleFinished = useCallback(
     (confirmed: boolean) => {

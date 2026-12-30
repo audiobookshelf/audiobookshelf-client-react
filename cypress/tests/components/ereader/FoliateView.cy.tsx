@@ -72,16 +72,19 @@ function zip(files: Record<string, string>): ArrayBuffer {
 const page = (body: string) =>
   `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>c</title></head><body>${body}</body></html>`
 
-const EPUB = zip({
-  mimetype: 'application/epub+zip',
-  'META-INF/container.xml':
-    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
-  'book.opf':
-    '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">test</dc:identifier><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>',
-  'nav.xhtml':
-    '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>n</title></head><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">Chapter one</a></li></ol></nav></body></html>',
-  'c1.xhtml': page('<p>Some text to read.</p><p><input type="text" value="answer"/></p><p><a href="#x">A link</a></p>')
-})
+const epub = (chapterBody: string) =>
+  zip({
+    mimetype: 'application/epub+zip',
+    'META-INF/container.xml':
+      '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+    'book.opf':
+      '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">test</dc:identifier><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>',
+    'nav.xhtml':
+      '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>n</title></head><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">Chapter one</a></li></ol></nav></body></html>',
+    'c1.xhtml': page(chapterBody)
+  })
+
+const EPUB = epub('<p>Some text to read.</p><p><input type="text" value="answer"/></p><p><a href="#x">A link</a></p>')
 
 const SEARCH = 'input[type="search"]'
 const DRAWER = 'aside'
@@ -117,15 +120,7 @@ function Harness({ onClose }: { onClose: () => void }) {
         <button type="button">A modal button</button>
       </Modal>
       <div className="h-[400px]">
-        <FoliateView
-          libraryItemId="item"
-          title="Test"
-          ebookFormat="epub"
-          epubsAllowScriptedContent={false}
-          keepProgress={false}
-          settings={settings}
-          onClose={handleEscape}
-        />
+        <FoliateView libraryItemId="item" title="Test" ebookFormat="epub" keepProgress={false} settings={settings} onClose={handleEscape} />
       </div>
       <EreaderTocDrawer
         isOpen={showToc}
@@ -170,10 +165,10 @@ function send(target: Element, key: string) {
   return event.defaultPrevented
 }
 
-function mountReader() {
+function mountReader(book = EPUB) {
   // Raised by the foliate paginator while it lays out a page, and harmless
   cy.on('uncaught:exception', (error) => !error.message.includes('ResizeObserver loop'))
-  cy.intercept('GET', '**/internal-api/items/item/ebook', (req) => req.reply({ body: EPUB, headers: { 'content-type': 'application/epub+zip' } }))
+  cy.intercept('GET', '**/internal-api/items/item/ebook', (req) => req.reply({ body: book, headers: { 'content-type': 'application/epub+zip' } }))
   cy.mount(<Harness onClose={cy.stub().as('close')} />)
   cy.document().should((doc) => {
     expect(bookDocument(doc)?.body.textContent).to.contain('Some text')
@@ -204,6 +199,18 @@ function expectPageTurns(getTarget: () => Cypress.Chainable, turns: boolean) {
 }
 
 const inBook = (selector: string) => () => cy.document().then((doc) => cy.wrap(Cypress.$(bookDocument(doc)!.querySelector(selector) as HTMLElement)))
+
+describe('<FoliateView /> scripts in a book', () => {
+  it('shows the chapter without running its scripts', () => {
+    const run = (name: string) => `(window.parent.__bookScripts ??= []).push('${name}')`
+    mountReader(epub(`<p>Some text to read.</p><script>${run('script')}</script><img src="missing.png" alt="" onerror="${run('onerror')}"/>`))
+    cy.document().should((doc) => {
+      // The image has failed to load by now, so its handler would have run
+      expect(bookDocument(doc)?.querySelector('img')?.complete).to.equal(true)
+    })
+    cy.window().should('not.have.property', '__bookScripts')
+  })
+})
 
 describe('<FoliateView /> arrow keys in the reader', () => {
   it('turns pages from the page, the book content and buttons', () => {
