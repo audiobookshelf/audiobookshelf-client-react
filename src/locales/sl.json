@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "Podpora za Chromecast",
   "LabelSettingsDateFormat": "Oblika datuma",
   "LabelSettingsEnableWatcherHelp": "Omogoča samodejno dodajanje/posodabljanje elementov, ko so zaznane spremembe datoteke. *Potreben je ponovni zagon strežnika",
-  "LabelSettingsEpubsAllowScriptedContent": "Dovoli skriptirano vsebino v epubih",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Dovoli datotekam epub izvajanje skript. Priporočljivo je, da to nastavitev pustite onemogočeno, razen če zaupate viru datotek epub.",
   "LabelSettingsFindCovers": "Poišči naslovnice",
   "LabelSettingsFindCoversHelp": "Če vaša zvočna knjiga nima vdelane naslovnice ali slike naslovnice v mapi, bo pregledovalnik poskušal najti naslovnico.<br></br>Opomba: To bo podaljšalo čas pregledovanja",
   "LabelSettingsHideSingleBookSeries": "Skrij serije s samo eno knjigo",

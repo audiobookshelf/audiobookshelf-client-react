@@ -711,8 +711,6 @@
   "LabelSettingsEnableWatcher": "Sök automatiskt efter ändringar i biblioteken",
   "LabelSettingsEnableWatcherForLibrary": "Sök automatiskt efter ändringar i biblioteket",
   "LabelSettingsEnableWatcherHelp": "Objekt läggs till eller uppdateras automatiskt när filändringar upptäcks. Servern måste startas om.",
-  "LabelSettingsEpubsAllowScriptedContent": "Tillåt skriptat innehåll i EPUB-filer",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Tillåt skript i EPUB-filer. Alternativet bör vara inaktiverat om du inte litar på filernas källa.",
   "LabelSettingsFindCovers": "Hitta ett omslag",
   "LabelSettingsFindCoversHelp": "Om boken saknar ett inbäddat omslag och det inte finns någon omslagsfil i mappen försöker skannern hitta ett omslag.<br></br>OBS: Det förlänger skanningstiden.",
   "LabelSettingsHideSingleBookSeries": "Dölj serier som endast innehåller en bok",

@@ -711,8 +711,6 @@
   "LabelSettingsEnableWatcher": "自动扫描媒体库中的更改",
   "LabelSettingsEnableWatcherForLibrary": "自动扫描媒体库中的更改",
   "LabelSettingsEnableWatcherHelp": "当检测到文件更改时，启用项目的自动添加/更新。*需要重新启动服务器",
-  "LabelSettingsEpubsAllowScriptedContent": "允许 epub 中包含脚本内容",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "允许 epub 文件执行脚本。建议将此设置保持禁用，除非你信任 epub 文件的来源。",
   "LabelSettingsFindCovers": "查找封面",
   "LabelSettingsFindCoversHelp": "如果你的有声读物没有内嵌封面，且文件夹中也没有封面图像，扫描器将尝试查找封面。<br></br>注意：这将延长扫描时间",
   "LabelSettingsHideSingleBookSeries": "隐藏单书系列",

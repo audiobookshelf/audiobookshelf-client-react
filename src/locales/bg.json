@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "Chromecast поддръжка",
   "LabelSettingsDateFormat": "Формат на Дата",
   "LabelSettingsEnableWatcherHelp": "Включва автоматичното добавяне/обновяване на елементи, когато се открият промени във файловете. *Изисква рестарт на сървъра",
-  "LabelSettingsEpubsAllowScriptedContent": "Позволи скриптово съдържание в epub-и",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Позволи epub файловете да изпълняват скриптове. Препоръчително е да бъде изключено освен ако не се доверявате на източника на epub файловете.",
   "LabelSettingsFindCovers": "Намери Корици",
   "LabelSettingsFindCoversHelp": "Ако аудиокнигата ви няма вградена корица или изображение на корицата в папката, скенерът ще опита да намери корица.<br></br>Забележка: Това ще удължи времето за сканиране",
   "LabelSettingsHideSingleBookSeries": "Скрий серии с една книга",

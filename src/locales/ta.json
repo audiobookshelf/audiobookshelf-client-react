@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "Chromecast உதவி",
   "LabelSettingsDateFormat": "தேதி வடிவம்",
   "LabelSettingsEnableWatcherHelp": "கோப்பு மாற்றங்கள் கண்டறியப்படும்போது உருப்படிகளை தானாகச் சேர்த்தல்/புதுப்பித்தல் ஆகியவற்றை இயக்குகிறது. *சர்வர் மறுதொடக்கம் தேவை",
-  "LabelSettingsEpubsAllowScriptedContent": "epub இல் ச்கிரிப்ட் செய்யப்பட்ட உள்ளடக்கத்தை அனுமதிக்கவும்",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "ச்கிரிப்ட்களை இயக்க எபப் கோப்புகளை அனுமதிக்கவும். எபப் கோப்புகளின் மூலத்தை நீங்கள் நம்பும் வரை இந்த அமைப்பை முடக்கி வைக்க பரிந்துரைக்கப்படுகிறது.",
   "LabelSettingsFindCovers": "கவர்களைக் கண்டறியவும்",
   "LabelSettingsFindCoversHelp": "உங்கள் ஆடியோபுக்கில் உட்பொதிக்கப்பட்ட அட்டை அல்லது கோப்புறைக்குள் அட்டைப் படம் இல்லையென்றால், ச்கேனர் ஒரு அட்டையைக் கண்டறிய முயற்சிக்கும்.<br></br>குறிப்பு: இது வருடு நேரத்தை நீட்டிக்கும்",
   "LabelSettingsHideSingleBookSeries": "ஒற்றை புத்தகத் தொடரை மறை",

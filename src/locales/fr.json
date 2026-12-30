@@ -711,8 +711,6 @@
   "LabelSettingsEnableWatcher": "Détecter automatiquement les modifications dans les bibliothèques",
   "LabelSettingsEnableWatcherForLibrary": "Détecter automatiquement les modifications dans la bibliothèque",
   "LabelSettingsEnableWatcherHelp": "Ajoute ou met à jour automatiquement les éléments lorsqu’une modification des fichiers est détectée. * Nécessite un redémarrage du serveur",
-  "LabelSettingsEpubsAllowScriptedContent": "Autoriser l’exécution de scripts dans les fichiers epub",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Autoriser les fichiers epub à exécuter des scripts. Il est recommandé de laisser ce paramètre désactivé, sauf si vous faites confiance à la source des fichiers epub.",
   "LabelSettingsFindCovers": "Chercher des couvertures de livre",
   "LabelSettingsFindCoversHelp": "Si le livre audio ne contient pas de couverture intégrée et si son dossier ne contient pas d’image de couverture, l’analyseur essaiera d’en trouver une.<br></br>Cette recherche prolongera l’analyse",
   "LabelSettingsHideSingleBookSeries": "Masquer les séries composées d’un seul livre",

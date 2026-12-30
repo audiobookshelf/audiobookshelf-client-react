@@ -711,8 +711,6 @@
   "LabelSettingsEnableWatcher": "Автоматично сканувати бібліотеки на наявність змін",
   "LabelSettingsEnableWatcherForLibrary": "Автоматично сканувати бібліотеку на наявність змін",
   "LabelSettingsEnableWatcherHelp": "Вмикає автоматичне додавання/оновлення елементів, коли спостерігаються зміни файлів. *Потребує перезавантаження сервера",
-  "LabelSettingsEpubsAllowScriptedContent": "Дозволити JavaScript-вміст у epub",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Дозволяти epub-файлам виконувати код. Вмикайте цей параметр лише якщо ви довіряєте джерелу epub-файлів.",
   "LabelSettingsFindCovers": "Пошук обкладинок",
   "LabelSettingsFindCoversHelp": "Якщо ваша аудіокнига не містить вбудованої обкладинки або зображення у теці, сканувальник спробує знайти обкладинку.<br></br>Примітка: Це збільшить час сканування",
   "LabelSettingsHideSingleBookSeries": "Сховати серії з однією книгою",

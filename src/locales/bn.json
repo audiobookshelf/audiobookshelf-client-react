@@ -509,8 +509,6 @@
   "LabelSettingsChromecastSupport": "ক্রোমকাস্ট সমর্থন",
   "LabelSettingsDateFormat": "তারিখ বিন্যাস",
   "LabelSettingsEnableWatcherHelp": "ফাইলের পরিবর্তন শনাক্ত হলে আইটেমগুলির স্বয়ংক্রিয় যোগ/আপডেট সক্ষম করবে। *সার্ভার পুনরায় চালু করতে হবে",
-  "LabelSettingsEpubsAllowScriptedContent": "ইপাবে স্ক্রিপ্ট করা বিষয়বস্তুর অনুমতি দিন",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "ইপাব ফাইলগুলিকে স্ক্রিপ্ট চালানোর অনুমতি দিন। আপনি ইপাব ফাইলগুলির উৎসকে বিশ্বাস না করলে এই সেটিংটি নিষ্ক্রিয় রাখার সুপারিশ করা হলো।",
   "LabelSettingsFindCovers": "কভার খুঁজুন",
   "LabelSettingsFindCoversHelp": "যদি আপনার অডিওবইয়ের ফোল্ডারের ভিতরে একটি এমবেডেড কভার বা কভার ইমেজ না থাকে, তাহলে স্ক্যানার একটি কভার খোঁজার চেষ্টা করবে৷<br></br>দ্রষ্টব্য: এটি স্ক্যানের সময় বাড়িয়ে দেবে",
   "LabelSettingsHideSingleBookSeries": "একক বই সিরিজ লুকান",

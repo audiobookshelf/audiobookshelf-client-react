@@ -711,8 +711,6 @@
   "LabelSettingsEnableWatcher": "Scanează automat bibliotecile pentru a detecta modificările",
   "LabelSettingsEnableWatcherForLibrary": "Scanează automat biblioteca pentru a detecta modificările",
   "LabelSettingsEnableWatcherHelp": "Adaugă sau actualizează automat elementele când se detectează modificări ale fișierelor. *Este necesară repornirea serverului",
-  "LabelSettingsEpubsAllowScriptedContent": "Permite executarea scripturilor din fișierele epub",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Permite fișierelor EPUB să execute scripturi. Este recomandat să lași această opțiune dezactivată, cu excepția cazului în care ai încredere în sursa fișierelor EPUB.",
   "LabelSettingsFindCovers": "Caută coperte",
   "LabelSettingsFindCoversHelp": "Dacă o carte audio nu are o copertă încorporată sau o imagine de copertă în dosarul ei, scanerul va încerca să găsească o copertă.<br></br>Notă: Scanarea va dura mai mult",
   "LabelSettingsHideSingleBookSeries": "Ascunde seriile cu o singură carte",

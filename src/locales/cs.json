@@ -539,8 +539,6 @@
   "LabelSettingsChromecastSupport": "Podpora Chromecastu",
   "LabelSettingsDateFormat": "Formát data",
   "LabelSettingsEnableWatcherHelp": "Povoluje automatické přidávání/aktualizaci položek, když jsou zjištěny změny souborů. *Vyžaduje restart serveru",
-  "LabelSettingsEpubsAllowScriptedContent": "Povolení skriptovaného obsahu v epubu",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Povolení spouštění skriptů v souborech epub. Doporučujeme toto nastavení vypnout, pokud nedůvěřujete zdroji souborů epub.",
   "LabelSettingsFindCovers": "Najít obálky",
   "LabelSettingsFindCoversHelp": "Pokud vaše audiokniha nemá vloženou obálku nebo obrázek obálky uvnitř složky, skener se pokusí obálku najít.<br></br>Poznámka: Tím se prodlouží doba prohledávání",
   "LabelSettingsHideSingleBookSeries": "Skrýt sérii s jedinou knihou",

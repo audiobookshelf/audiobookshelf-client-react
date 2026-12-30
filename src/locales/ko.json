@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "Chromecast 지원",
   "LabelSettingsDateFormat": "날짜 형식",
   "LabelSettingsEnableWatcherHelp": "파일 변경 사항이 감지되면 항목을 자동으로 추가/업데이트합니다. *서버 재시작이 필요합니다.",
-  "LabelSettingsEpubsAllowScriptedContent": "epub에서 스크립트 콘텐츠 허용",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "epub 파일에서 스크립트를 실행하도록 허용합니다. epub 파일 출처를 신뢰하지 않는 한 이 설정을 비활성화하는 것이 좋습니다.",
   "LabelSettingsFindCovers": "커버 찾기",
   "LabelSettingsFindCoversHelp": "오디오북에 내장된 표지나 폴더 내에 표지 이미지가 없는 경우 스캐너는 표지를 찾으려고 시도합니다.<br></br>참고: 이렇게 하면 스캔 시간이 길어집니다.",
   "LabelSettingsHideSingleBookSeries": "단일 책 시리즈 숨기기",
