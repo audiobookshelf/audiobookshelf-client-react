@@ -502,7 +502,7 @@
   "LabelInvert": "Umkehren",
   "LabelIpAddress": "IP-Adresse",
   "LabelIssuerURL": "Issuer URL",
-  "LabelItem": "Medium",
+  "LabelItem": "Element",
   "LabelItemsPlural": "{count, plural, one {# Element} other {# Elemente}}",
   "LabelItunesID": "iTunes ID",
   "LabelItunesPageURL": "iTunes Seiten URL",
