@@ -50,7 +50,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * Progress does not say which device saved it. It was another one if this client neither sent the
  * position nor heard of it.
  */
-export function useSavedProgressCheck(onNewerProgress: (time: number) => void): SavedProgressCheck {
+export function useSavedProgressCheck(onNewerProgress: (time: number, isFinished: boolean) => void): SavedProgressCheck {
   const { socket } = useSocket()
 
   const onNewerProgressRef = useRef(onNewerProgress)
@@ -116,7 +116,7 @@ export function useSavedProgressCheck(onNewerProgress: (time: number) => void): 
     if (progress.isFinished && progress.lastUpdate <= item.startedAt) return 'unchanged'
 
     newerCountRef.current++
-    onNewerProgressRef.current(progress.currentTime)
+    onNewerProgressRef.current(progress.currentTime, progress.isFinished)
     return 'newer'
   }, [])
 
@@ -142,12 +142,16 @@ export function useSavedProgressCheck(onNewerProgress: (time: number) => void): 
     if (hasMissedEventsRef.current) void check()
   }, [check])
 
-  const noteProgress = useCallback((progress: MediaProgress | null | undefined) => {
-    const item = itemRef.current
-    if (!item || !progress) return
-    if (progress.libraryItemId !== item.libraryItemId || (progress.episodeId ?? null) !== item.episodeId) return
-    item.knownPositions.add(progress.currentTime)
-  }, [])
+  const noteProgress = useCallback(
+    (progress: MediaProgress | null | undefined) => {
+      const item = itemRef.current
+      // The position can be from a missed event, which the check still has to find
+      if (!item || !progress || isNeeded()) return
+      if (progress.libraryItemId !== item.libraryItemId || (progress.episodeId ?? null) !== item.episodeId) return
+      item.knownPositions.add(progress.currentTime)
+    },
+    [isNeeded]
+  )
 
   const handleProgressUpdated = useCallback((payload: { data?: MediaProgress | null }) => noteProgress(payload.data), [noteProgress])
 

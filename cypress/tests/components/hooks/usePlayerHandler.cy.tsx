@@ -957,6 +957,37 @@ describe('usePlayerHandler', () => {
       cy.then(() => expect(onFinished).not.to.have.been.called)
     })
 
+    it('stays at the end when play finds the item finished elsewhere, and starts it over on the next press', () => {
+      cy.then(() => (server.trackDurations = [1800, 1800]))
+      loadPaused()
+      disconnect()
+      savedElsewhere(3600)
+      cy.then(() => (server.isFinished = true))
+      playPause()
+      shouldBePausedAt(3600)
+      reconnect()
+      shouldBeBuffering(false)
+      playPause()
+      shouldPlay()
+      shouldBeAt(0)
+    })
+
+    it('finds a missed move also when an event mentions it before the check succeeds', () => {
+      loadPaused()
+      disconnect()
+      savedElsewhere(3000)
+      cy.then(() => (server.failProgressRequests = true))
+      reconnect()
+      cy.wrap(server).should((current) => expect(current.progressRequests).to.equal(1))
+      cy.then(() => {
+        socket.receive('user_updated', { id: 'user', mediaProgress: [{ libraryItemId: 'book', episodeId: null, currentTime: 3000 }] })
+        server.failProgressRequests = false
+      })
+      playPause()
+      shouldPlay()
+      shouldBeAt(3000)
+    })
+
     it('waits for the check when play is pressed first', () => {
       loadPaused()
       disconnect()

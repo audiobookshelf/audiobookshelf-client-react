@@ -529,6 +529,8 @@ export class LocalAudioPlayer {
 
   play(): void {
     this.playWhenReady = true
+    // The browser would only start the last file over, not the whole item
+    if (this.player?.ended && !this.isBetweenTracks) this.seek(0, true)
     if (this.isTrackLoading) {
       // finishTrackLoad resumes once the load's own seek lands.
       this.startWaiting()

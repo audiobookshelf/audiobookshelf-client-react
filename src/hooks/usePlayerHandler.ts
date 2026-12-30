@@ -237,7 +237,7 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const playRequestRef = useRef(0)
   // Whether the user wants audio to play. A session re-created by a transcode retry starts only if so.
   const playIntentRef = useRef(false)
-  // Latest seek during a transcode retry. It is newer than the time in the session being started.
+  // Latest seek while a session is being re-created. It is newer than the time in that session.
   const seekDuringRetryRef = useRef<number | null>(null)
   // Set while the current transcoded stream replaces a failed one: the segment that one failed on
   const rebuiltAfterRef = useRef<{ failedSegment: number | null } | null>(null)
@@ -314,8 +314,8 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
     [stopInErrorState]
   )
 
-  const moveToNewerProgressRef = useRef<(time: number) => void>(() => {})
-  const progressCheck = useSavedProgressCheck((time) => moveToNewerProgressRef.current(time))
+  const moveToNewerProgressRef = useRef<(time: number, isFinished: boolean) => void>(() => {})
+  const progressCheck = useSavedProgressCheck((time, isFinished) => moveToNewerProgressRef.current(time, isFinished))
 
   const { startSession, closeSession, syncProgress, startSyncInterval, stopSyncInterval, getSessionId, wasClosedLocally } = usePlaybackSession({
     actions: playbackActions,
@@ -380,18 +380,21 @@ export function usePlayerHandler(options: UsePlayerHandlerOptions = {}): UsePlay
   const retryWithForceTranscodeRef = useRef<() => Promise<void>>(async () => {})
 
   /** Another device has listened further while this client was disconnected. Go on from there, once the user presses play. */
-  moveToNewerProgressRef.current = (time) => {
+  moveToNewerProgressRef.current = (time, isFinished) => {
     const player = playerRef.current
     // The item is being replaced
     if (!player || isPreviousItemAudioRef.current) return
 
     playIntentRef.current = false
+    // Playing would start the item over and mark it as not finished. That takes another press.
+    if (isFinished) cancelPendingPlay()
     stopSyncInterval()
     // Pausing a cast player that is paused already would start it
     if (player instanceof LocalAudioPlayer || playerStateRef.current === PlayerState.PLAYING) player.pause()
 
     movedToRef.current = time
-    if (isRetryingTranscodeRef.current) seekDuringRetryRef.current = time
+    // Without a session, a new one is about to load its audio
+    if (isRetryingTranscodeRef.current || !getSessionId()) seekDuringRetryRef.current = time
     void Promise.resolve(player.seek(time, false))
     setPlaybackTime(player.getCurrentTime())
   }
