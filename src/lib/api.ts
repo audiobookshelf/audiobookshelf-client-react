@@ -64,6 +64,7 @@ import {
   ListeningStats,
   M4bEncodeOptions,
   MediaItemShare,
+  MediaProgress,
   MetadataObject,
   MetadataProvidersResponse,
   MutateBackupsResponse,
@@ -992,6 +993,13 @@ export async function batchUpdateLibraryItems(payload: BatchUpdateLibraryItemPay
     method: 'POST',
     body: JSON.stringify(payload)
   })
+}
+
+/**
+ * Get the current user's saved progress of a library item (or podcast episode). Fails with 404 if there is none.
+ */
+export async function getMediaProgress(libraryItemId: string, episodeId?: string | null): Promise<MediaProgress> {
+  return apiRequest<MediaProgress>(episodeId ? apiPath`/api/me/progress/${libraryItemId}/${episodeId}` : apiPath`/api/me/progress/${libraryItemId}`)
 }
 
 /**

@@ -1,9 +1,10 @@
 'use server'
 
 import * as api from '@/lib/api'
+import { ApiError } from '@/lib/apiErrors'
 import { apiPath } from '@/lib/backendPath'
 import { getClientHeaders } from '@/lib/clientHeaders'
-import type { PlaybackSession, StartSessionPayload } from '@/types/api'
+import type { MediaProgress, PlaybackSession, StartSessionPayload } from '@/types/api'
 import { headers } from 'next/headers'
 
 interface SessionSyncData {
@@ -56,6 +57,19 @@ export async function closePlaybackSession(sessionId: string, syncData: SessionS
     body: syncData ? JSON.stringify(syncData) : undefined,
     headers: getClientHeaders(await headers())
   })
+}
+
+/**
+ * Get the saved progress of a library item or episode, or null if there is none
+ */
+export async function getMediaProgressAction(libraryItemId: string, episodeId?: string | null): Promise<MediaProgress | null> {
+  try {
+    return await api.getMediaProgress(libraryItemId, episodeId)
+  } catch (error) {
+    // Checked here because the client doesn't get the status of a failed action
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
 }
 
 export async function createBookmarkAction(libraryItemId: string, payload: { time: number; title: string }) {

@@ -1,12 +1,13 @@
-import { closePlaybackSession, startPlaybackSession, syncPlaybackSession } from '@/app/actions/playbackActions'
+import { closePlaybackSession, getMediaProgressAction, startPlaybackSession, syncPlaybackSession } from '@/app/actions/playbackActions'
 import { SocketContext, type SocketContextType } from '@/contexts/SocketContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { usePlayerHandler, type UsePlayerHandlerReturn } from '@/hooks/usePlayerHandler'
 import { getPlayerProgress } from '@/lib/player/playerProgressStore'
-import type { LibraryItem, PlaybackSession, StartSessionPayload } from '@/types/api'
+import type { LibraryItem, MediaProgress, PlaybackSession, StartSessionPayload } from '@/types/api'
 import { PlayerState, PlayMethod } from '@/types/api'
 import type { CyHttpMessages } from 'cypress/types/net-stubbing'
 import { useEffect } from 'react'
+import type { Socket } from 'socket.io-client'
 import { stubServerAction } from '../../../support/stubServerAction'
 
 /*
@@ -19,17 +20,36 @@ const WAV_HEADER_BYTES = 44
 const RESPONSE_BYTES = 1024 * 1024
 const HLS_SEGMENT_SECONDS = 10
 const CLOSE_SESSION_MS = 100
+const SESSION_STARTED_AT = 1000
 /** Outlasts the first few delays with which hls.js retries a segment (1, 2 and 4 seconds) */
 const RETRY_TIMEOUT = { timeout: 20000 }
 
-const noSocket: SocketContextType = {
-  socket: null,
+class FakeEmitter {
+  private listeners = new Map<string, Set<(data?: unknown) => void>>()
+  on(event: string, listener: (data?: unknown) => void) {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set())
+    this.listeners.get(event)!.add(listener)
+  }
+  off(event: string, listener: (data?: unknown) => void) {
+    this.listeners.get(event)?.delete(listener)
+  }
+  receive(event: string, data?: unknown) {
+    this.listeners.get(event)?.forEach((listener) => listener(data))
+  }
+}
+
+class FakeSocket extends FakeEmitter {
+  io = new FakeEmitter()
+}
+
+const makeSocketContext = (socket: FakeSocket): SocketContextType => ({
+  socket: socket as unknown as Socket,
   isConnected: false,
   connectionError: null,
   usersOnline: [],
   getOnlineUser: () => undefined,
   getIsUserOnline: () => false
-}
+})
 
 interface StartCall {
   itemId: string
@@ -42,6 +62,13 @@ const server = {
   trackDurations: [3600],
   starts: [] as StartCall[],
   syncs: [] as number[],
+  listeningTimes: [] as number[],
+  isFinished: false,
+  progressUpdatedAt: 0,
+  progressRequests: 0,
+  failProgressRequests: false,
+  holdProgressRequests: false,
+  releaseProgress: null as (() => void) | null,
   validSessions: new Set<string>(),
   holdStarts: false,
   releaseStart: null as (() => void) | null,
@@ -64,6 +91,13 @@ const server = {
     this.trackDurations = [3600]
     this.starts = []
     this.syncs = []
+    this.listeningTimes = []
+    this.isFinished = false
+    this.progressUpdatedAt = 0
+    this.progressRequests = 0
+    this.failProgressRequests = false
+    this.holdProgressRequests = false
+    this.releaseProgress = null
     this.validSessions.clear()
     this.holdStarts = false
     this.releaseStart = null
@@ -99,7 +133,10 @@ function makeSession(itemId: string, payload: StartSessionPayload): PlaybackSess
     displayAuthor: '',
     chapters: [],
     playMethod: isTranscode ? PlayMethod.TRANSCODE : PlayMethod.DIRECT_PLAY,
-    currentTime: server.progress,
+    // The real server starts finished items over
+    currentTime: server.isFinished ? 0 : server.progress,
+    startedAt: SESSION_STARTED_AT,
+    userId: 'user',
     duration,
     audioTracks: isTranscode ? hlsTracks : directTracks
   } as unknown as PlaybackSession
@@ -115,6 +152,13 @@ function stubPlaybackActions() {
   })
   stubServerAction(syncPlaybackSession, async (_sessionId, data) => {
     server.syncs.push(data.currentTime)
+    server.listeningTimes.push(data.timeListened)
+  })
+  stubServerAction(getMediaProgressAction, async (libraryItemId) => {
+    server.progressRequests++
+    if (server.holdProgressRequests) await new Promise<void>((resolve) => (server.releaseProgress = resolve))
+    if (server.failProgressRequests) throw new Error('Failed to get progress')
+    return { libraryItemId, currentTime: server.progress, isFinished: server.isFinished, lastUpdate: server.progressUpdatedAt } as MediaProgress
   })
   // Takes a moment, like the real one. When playing audio fails, the browser's own pause arrives in the meantime.
   stubServerAction(closePlaybackSession, () => new Promise<void>((resolve) => setTimeout(resolve, CLOSE_SESSION_MS)))
@@ -209,12 +253,14 @@ function interceptAudio() {
 
 describe('usePlayerHandler', () => {
   let handler: UsePlayerHandlerReturn
+  let socket: FakeSocket
   /** Every state shown so far */
   let shownStates: PlayerState[]
 
   beforeEach(() => {
     server.reset()
     shownStates = []
+    socket = new FakeSocket()
     stubPlaybackActions()
     interceptAudio()
 
@@ -230,7 +276,7 @@ describe('usePlayerHandler', () => {
       )
     }
     cy.mount(
-      <SocketContext.Provider value={noSocket}>
+      <SocketContext.Provider value={makeSocketContext(socket)}>
         <ToastProvider>
           <Probe />
         </ToastProvider>
@@ -755,6 +801,268 @@ describe('usePlayerHandler', () => {
         expect(handler.controls.getCurrentTime(), 'position').to.equal(0)
         expect(getPlayerProgress().currentTime, 'time shown in the player').to.equal(0)
       })
+    })
+  })
+
+  describe('reconnecting after another device moved the progress', () => {
+    const disconnect = () => cy.then(() => socket.receive('disconnect'))
+    const reconnect = () => cy.then(() => socket.receive('init'))
+    const savedElsewhere = (time: number) =>
+      cy.then(() => {
+        server.progress = time
+        server.progressUpdatedAt = SESSION_STARTED_AT + 1
+      })
+    const playPause = () => cy.then(() => handler.controls.playPause())
+    const shouldBePausedAt = (time: number) => {
+      shouldBeAt(time)
+      cy.wait(500)
+      audio().should(($audio) => expect($audio[0].paused, 'audio paused').to.equal(true))
+      shouldBeAt(time)
+    }
+    const shouldHaveSyncs = (syncs: number[]) => cy.wrap(server).should((current) => expect(current.syncs, 'saved positions').to.deep.equal(syncs))
+    const loadPaused = (time = 100) => {
+      cy.then(() => (server.progress = time))
+      load()
+      shouldPlay()
+      pauseByUser()
+    }
+
+    it('moves a paused player without playing or saving', () => {
+      loadPaused()
+      disconnect()
+      savedElsewhere(3000)
+      reconnect()
+      shouldBePausedAt(3000)
+      shouldHaveSyncs([])
+      playPause()
+      shouldPlay()
+      shouldBeAt(3000)
+      cy.then(() => expect(server.progressRequests, 'progress requests').to.equal(1))
+    })
+
+    it('pauses a playing player and moves it, also into another file', () => {
+      cy.then(() => (server.trackDurations = [1800, 1800]))
+      load('book', 100)
+      shouldPlay()
+      disconnect()
+      savedElsewhere(3000)
+      reconnect()
+      shouldBePausedAt(3000)
+      shouldHaveSyncs([])
+      playPause()
+      shouldPlay()
+      shouldBeAt(3000)
+    })
+
+    it('checks before saving while the socket is still disconnected, and saves the listening time later', () => {
+      load('book', 100)
+      shouldPlay()
+      disconnect()
+      savedElsewhere(3000)
+      // The first sync comes after 20 seconds
+      cy.wrap(server, { timeout: 25000 }).should((current) => expect(current.progressRequests).to.equal(1))
+      shouldBePausedAt(3000)
+      shouldHaveSyncs([])
+      reconnect()
+      cy.then(() => handler.controls.seek(3010))
+      shouldHaveSyncs([3010])
+      cy.then(() => expect(server.listeningTimes[0], 'listening time').to.be.at.least(20))
+    })
+
+    it('does not advance the queue when the item ends here but goes on elsewhere', () => {
+      const onFinished = cy.stub()
+      cy.then(() => {
+        server.trackDurations = [3]
+        handler.setOnPlaybackFinished(onFinished)
+      })
+      load()
+      shouldPlay()
+      disconnect()
+      savedElsewhere(1)
+      shouldBeState(PlayerState.FINISHED)
+      cy.wrap(null).should(() => expect(handler.controls.getCurrentTime(), 'position').to.equal(1))
+      shouldHaveSyncs([])
+      cy.then(() => expect(onFinished).not.to.have.been.called)
+      playPause()
+      shouldPlay()
+      cy.then(() => expect(handler.controls.getCurrentTime(), 'position').to.be.at.least(1))
+    })
+
+    it('saves nothing when the player is closed before the check', () => {
+      load('book', 100)
+      shouldPlay()
+      disconnect()
+      savedElsewhere(3000)
+      cy.then(() => handler.controls.closePlayer())
+      shouldBeState(PlayerState.IDLE)
+      shouldHaveSyncs([])
+    })
+
+    it('keeps a jump made while disconnected when nothing newer was saved', () => {
+      loadPaused()
+      disconnect()
+      cy.then(() => (server.failProgressRequests = true))
+      cy.then(() => handler.controls.seek(500))
+      cy.then(() => (server.failProgressRequests = false))
+      reconnect()
+      shouldBePausedAt(500)
+    })
+
+    it('knows its own position when only the answer to the sync was lost', () => {
+      loadPaused()
+      cy.then(() => handler.controls.seek(500))
+      shouldHaveSyncs([500])
+      disconnect()
+      savedElsewhere(500)
+      cy.then(() => handler.controls.seek(800, false))
+      reconnect()
+      cy.wrap(server).should((current) => expect(current.progressRequests).to.equal(1))
+      shouldBePausedAt(800)
+    })
+
+    it('does not follow what it heard about while connected', () => {
+      loadPaused()
+      savedElsewhere(0)
+      cy.then(() => socket.receive('user_updated', { id: 'user', mediaProgress: [{ libraryItemId: 'book', episodeId: null, currentTime: 0 }] }))
+      disconnect()
+      reconnect()
+      cy.wrap(server).should((current) => expect(current.progressRequests).to.equal(1))
+      shouldBePausedAt(100)
+    })
+
+    it('starts a finished item over without jumping to its end', () => {
+      cy.then(() => {
+        server.isFinished = true
+        server.progress = 3590
+        server.progressUpdatedAt = SESSION_STARTED_AT - 1
+      })
+      load()
+      shouldPlay()
+      pauseByUser()
+      disconnect()
+      reconnect()
+      cy.wrap(server).should((current) => expect(current.progressRequests).to.equal(1))
+      shouldBePausedAt(0)
+    })
+
+    it('moves to the end when the item was finished elsewhere, without advancing the queue', () => {
+      const onFinished = cy.stub()
+      cy.then(() => handler.setOnPlaybackFinished(onFinished))
+      loadPaused()
+      disconnect()
+      savedElsewhere(3600)
+      cy.then(() => (server.isFinished = true))
+      reconnect()
+      shouldBePausedAt(3600)
+      cy.then(() => expect(onFinished).not.to.have.been.called)
+    })
+
+    it('stays at the end when play finds the item finished elsewhere, and starts it over on the next press', () => {
+      cy.then(() => (server.trackDurations = [1800, 1800]))
+      loadPaused()
+      disconnect()
+      savedElsewhere(3600)
+      cy.then(() => (server.isFinished = true))
+      playPause()
+      shouldBePausedAt(3600)
+      reconnect()
+      shouldBeBuffering(false)
+      playPause()
+      shouldPlay()
+      shouldBeAt(0)
+    })
+
+    it('finds a missed move also when an event mentions it before the check succeeds', () => {
+      loadPaused()
+      disconnect()
+      savedElsewhere(3000)
+      cy.then(() => (server.failProgressRequests = true))
+      reconnect()
+      cy.wrap(server).should((current) => expect(current.progressRequests).to.equal(1))
+      cy.then(() => {
+        socket.receive('user_updated', { id: 'user', mediaProgress: [{ libraryItemId: 'book', episodeId: null, currentTime: 3000 }] })
+        server.failProgressRequests = false
+      })
+      playPause()
+      shouldPlay()
+      shouldBeAt(3000)
+    })
+
+    it('waits for the check when play is pressed first', () => {
+      loadPaused()
+      disconnect()
+      savedElsewhere(3000)
+      cy.then(() => (server.holdProgressRequests = true))
+      playPause()
+      shouldBeBuffering(true)
+      audio().should(($audio) => expect($audio[0].paused, 'audio paused').to.equal(true))
+      cy.then(() => server.releaseProgress!())
+      shouldPlay()
+      shouldBeAt(3000)
+      shouldBeBuffering(false)
+    })
+
+    it('cancels a waiting play when play/pause is pressed again', () => {
+      loadPaused()
+      disconnect()
+      savedElsewhere(3000)
+      cy.then(() => (server.holdProgressRequests = true))
+      playPause()
+      shouldBeBuffering(true)
+      playPause()
+      shouldBeBuffering(false)
+      cy.then(() => server.releaseProgress!())
+      shouldBePausedAt(3000)
+    })
+
+    it('plays anyway when the server does not answer', () => {
+      loadPaused()
+      disconnect()
+      cy.then(() => (server.failProgressRequests = true))
+      playPause()
+      shouldBeBuffering(true)
+      shouldPlay()
+      shouldBeAt(100)
+      // It is made up for later
+      savedElsewhere(3000)
+      cy.then(() => (server.failProgressRequests = false))
+      reconnect()
+      shouldBePausedAt(3000)
+    })
+
+    it('checks first when the computer has just woken up and the socket seems connected', () => {
+      loadPaused()
+      reconnect()
+      savedElsewhere(3000)
+      cy.then(() => {
+        const now = Date.now()
+        cy.stub(Date, 'now').callsFake(() => now + 60000 + performance.now())
+      })
+      playPause()
+      shouldPlay()
+      shouldBeAt(3000)
+    })
+
+    it('plays right away while the connection is alive', () => {
+      loadPaused()
+      reconnect()
+      cy.then(() => socket.io.receive('ping'))
+      playPause()
+      shouldPlay()
+      cy.then(() => expect(server.progressRequests, 'progress requests').to.equal(0))
+    })
+
+    it('stays paused at the newer position when the server restarted too', () => {
+      cy.then(() => (server.transcodeOnly = true))
+      loadPaused()
+      disconnect()
+      cy.then(() => server.restart())
+      savedElsewhere(3000)
+      reconnect()
+      shouldHaveStarts(2)
+      shouldStayPaused()
+      shouldBeAt(3000)
+      shouldHaveSyncs([])
     })
   })
 
