@@ -711,8 +711,6 @@
   "LabelSettingsEnableWatcher": "Automatically scan libraries for changes",
   "LabelSettingsEnableWatcherForLibrary": "Automatically scan library for changes",
   "LabelSettingsEnableWatcherHelp": "Enables the automatic adding/updating of items when file changes are detected. *Requires server restart",
-  "LabelSettingsEpubsAllowScriptedContent": "Allow scripted content in epubs",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Allow epub files to execute scripts. It is recommended to keep this setting disabled unless you trust the source of the epub files.",
   "LabelSettingsFindCovers": "Find covers",
   "LabelSettingsFindCoversHelp": "If your audiobook does not have an embedded cover or a cover image inside the folder, the scanner will attempt to find a cover.<br></br>Note: This will extend scan time",
   "LabelSettingsHideSingleBookSeries": "Hide single book series",

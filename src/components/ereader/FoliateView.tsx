@@ -55,7 +55,6 @@ export interface FoliateViewHandle {
 interface FoliateViewProps {
   libraryItemId: string
   ebookFormat: string
-  epubsAllowScriptedContent: boolean
   fileId?: string
   keepProgress?: boolean
   title: string
@@ -74,7 +73,6 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
   {
     libraryItemId,
     ebookFormat,
-    epubsAllowScriptedContent,
     fileId,
     keepProgress = true,
     title,
@@ -398,8 +396,6 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
         const blob = await response.blob()
         if (cancelled) return
 
-        const allowScriptedContent = ebookFormat.toLowerCase() === 'epub' && epubsAllowScriptedContent
-
         if (isCbr) {
           const { createCbrComicBook } = await import('@/lib/ereader/ereaderCbrBook')
           const book = await createCbrComicBook(blob, title)
@@ -414,9 +410,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
         removeRelocateListener = () => view.removeEventListener('relocate', onRelocate)
 
         // Attach after open() (transformTarget exists) and before init()/goTo() so the first chapter hits the data hook
-        if (!allowScriptedContent) {
-          removeEpubSecurity = attachEpubSecurity(view)
-        }
+        removeEpubSecurity = attachEpubSecurity(view)
 
         // Foliate keeps the styles and applies them to each chapter it loads, so the first one is laid out at the right size
         applyEreaderSettingsToView(view, settings, ebookFormat)
@@ -482,18 +476,7 @@ const FoliateView = forwardRef<FoliateViewHandle, FoliateViewProps>(function Fol
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    ebookFormat,
-    epubsAllowScriptedContent,
-    fileId,
-    flushProgress,
-    keepProgress,
-    libraryItemId,
-    savedEbookLocation,
-    savedEbookProgress,
-    scheduleProgressSave,
-    title
-  ])
+  }, [ebookFormat, fileId, flushProgress, keepProgress, libraryItemId, savedEbookLocation, savedEbookProgress, scheduleProgressSave, title])
 
   return <div ref={containerRef} className="h-full w-full" />
 })

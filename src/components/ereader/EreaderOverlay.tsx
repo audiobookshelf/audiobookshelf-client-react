@@ -24,7 +24,6 @@ interface EreaderOverlayProps {
   libraryItemId: string
   title: string
   ebookFormat: string
-  epubsAllowScriptedContent: boolean
   fileId?: string
   keepProgress?: boolean
   savedEbookLocation?: string | number
@@ -37,7 +36,6 @@ export default function EreaderOverlay({
   libraryItemId,
   title,
   ebookFormat,
-  epubsAllowScriptedContent,
   fileId,
   keepProgress = true,
   savedEbookLocation,
@@ -254,7 +252,6 @@ export default function EreaderOverlay({
             ref={foliateRef}
             libraryItemId={libraryItemId}
             ebookFormat={ebookFormat}
-            epubsAllowScriptedContent={epubsAllowScriptedContent}
             fileId={fileId}
             keepProgress={keepProgress}
             title={title}

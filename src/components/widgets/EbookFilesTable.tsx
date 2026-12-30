@@ -71,12 +71,11 @@ export default function EbookFilesTable({ libraryItem, keepOpen = false, expande
         libraryItemId: libraryItem.id,
         title: libraryItem.media.metadata.title ?? file.metadata.filename,
         ebookFormat,
-        epubsAllowScriptedContent: !!library.settings?.epubsAllowScriptedContent,
         fileId: file.ino,
         keepProgress: false
       })
     },
-    [library.settings?.epubsAllowScriptedContent, libraryItem.id, libraryItem.media.metadata.title, openEreader]
+    [libraryItem.id, libraryItem.media.metadata.title, openEreader]
   )
 
   const handleDeleteFile = useCallback((file: LibraryFile) => {
