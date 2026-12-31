@@ -40,6 +40,11 @@ function ensureClientKeys(chapters: EditableChapter[]): EditableChapter[] {
   return chapters.map((chapter) => (chapter.clientKey ? chapter : { ...chapter, clientKey: createChapterClientKey() }))
 }
 
+/** Leading whitespace is kept, since it can indent a title. Whitespace-only titles become empty. */
+export function normalizeChapterTitle(title: string | null | undefined): string {
+  return (title || '').trimEnd()
+}
+
 export function computeHasChanges(chapters: EditableChapter[], existingChapters: Chapter[], mediaDuration: number): boolean {
   if (isEmptyListPlaceholderState(chapters, existingChapters)) {
     return false
@@ -58,7 +63,7 @@ export function computeHasChanges(chapters: EditableChapter[], existingChapters:
     if (
       !normalizedChapterTimesEqual(chapter.start, existingChapter.start) ||
       !normalizedChapterTimesEqual(chapterEnd, existingEnd) ||
-      (chapter.title || '').trim() !== (existingChapter.title || '').trim()
+      normalizeChapterTitle(chapter.title) !== normalizeChapterTitle(existingChapter.title)
     ) {
       return true
     }
@@ -71,7 +76,7 @@ export function savedChapterListsMatch(a: Chapter[], b: Chapter[]): boolean {
   if (a.length !== b.length) return false
   for (let i = 0; i < a.length; i++) {
     if (!normalizedChapterTimesEqual(a[i].start, b[i].start)) return false
-    if ((a[i].title || '').trim() !== (b[i].title || '').trim()) return false
+    if (normalizeChapterTitle(a[i].title) !== normalizeChapterTitle(b[i].title)) return false
   }
   return true
 }
@@ -141,7 +146,7 @@ export function buildChapterDirtyBaseline(
     const nextSaved = savedChapters[savedIndex + 1]
     baseline.set(chapter.clientKey, {
       start: saved.start,
-      title: (saved.title || '').trim(),
+      title: normalizeChapterTitle(saved.title),
       end: nextSaved ? nextSaved.start : mediaDuration
     })
   }
@@ -154,7 +159,7 @@ export function getChapterDirtyFields(chapter: EditableChapter, baseline: Map<st
     return { start: true, title: true, duration: true }
   }
   const startDirty = !normalizedChapterTimesEqual(chapter.start, snapshot.start)
-  const titleDirty = (chapter.title || '').trim() !== snapshot.title
+  const titleDirty = normalizeChapterTitle(chapter.title) !== snapshot.title
   return {
     start: startDirty,
     title: titleDirty,
@@ -259,7 +264,7 @@ export function computeChapterEnds(chapters: EditableChapter[], mediaDuration: n
       id: chapter.id,
       start: chapter.start,
       end: nextChapter ? nextChapter.start : mediaDuration,
-      title: (chapter.title || '').trim()
+      title: normalizeChapterTitle(chapter.title)
     }
   })
 }
@@ -545,12 +550,12 @@ export function applyChapterTitleDrafts(chapters: EditableChapter[], drafts: Rea
     if (draft === undefined) {
       return chapter
     }
-    const trimmedTitle = draft.trim()
-    if (trimmedTitle === chapter.title) {
+    const title = normalizeChapterTitle(draft)
+    if (title === chapter.title) {
       return chapter
     }
     changed = true
-    return { ...chapter, title: trimmedTitle }
+    return { ...chapter, title }
   })
 
   return changed ? updated : chapters

@@ -7,7 +7,7 @@ import TextInput from '@/components/ui/TextInput'
 import Tooltip from '@/components/ui/Tooltip'
 import Indicator from '@/components/widgets/Indicator'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import type { ChapterMatchDebug, EditableChapter } from '@/lib/chapters/chapterEditorUtils'
+import { normalizeChapterTitle, type ChapterMatchDebug, type EditableChapter } from '@/lib/chapters/chapterEditorUtils'
 import { secondsToHmsTimestamp } from '@/lib/datefns'
 import { mergeClasses } from '@/lib/merge-classes'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
@@ -25,7 +25,7 @@ const ChapterTitleInput = memo(function ChapterTitleInput({ title, baselineTitle
   const [localTitle, setLocalTitle] = useState(title)
   const localTitleRef = useRef(title)
   const isEditingRef = useRef(false)
-  const isDirty = baselineTitle === undefined || localTitle.trim() !== baselineTitle
+  const isDirty = baselineTitle === undefined || normalizeChapterTitle(localTitle) !== baselineTitle
 
   useEffect(() => {
     if (!isEditingRef.current) {
@@ -49,10 +49,10 @@ const ChapterTitleInput = memo(function ChapterTitleInput({ title, baselineTitle
 
   const handleBlur = useCallback(() => {
     isEditingRef.current = false
-    const trimmedTitle = localTitleRef.current.trim()
-    localTitleRef.current = trimmedTitle
-    setLocalTitle(trimmedTitle)
-    onCommit(trimmedTitle)
+    const committedTitle = normalizeChapterTitle(localTitleRef.current)
+    localTitleRef.current = committedTitle
+    setLocalTitle(committedTitle)
+    onCommit(committedTitle)
   }, [onCommit])
 
   return (

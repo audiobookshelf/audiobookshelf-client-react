@@ -23,6 +23,7 @@ import {
   isClearAllChaptersState,
   mergeAudibleChapterData,
   mergeAudibleChapterTitles,
+  normalizeChapterTitle,
   removeBrandingFromAudibleData,
   removeChapterAt,
   savedChapterListsMatch,
@@ -391,7 +392,7 @@ export function useChapterEditor({ initialLibraryItem, onItemUpdated }: UseChapt
   }, [])
 
   const handleAddChapterFromInput = useCallback(() => {
-    const input = addChapterInput.trim()
+    const input = normalizeChapterTitle(addChapterInput)
     if (!input) return
 
     const count = clampBulkChapterCount(bulkChapterCount)
@@ -423,10 +424,10 @@ export function useChapterEditor({ initialLibraryItem, onItemUpdated }: UseChapt
   const handleChapterTitleCommit = useCallback(
     (chapterId: number, chapterTitle: string) => {
       titleDraftsRef.current.delete(chapterId)
-      const trimmedTitle = chapterTitle.trim()
+      const title = normalizeChapterTitle(chapterTitle)
       const prev = newChaptersRef.current
       const existing = prev[chapterId]
-      const nextChapters = !existing || existing.title === trimmedTitle ? prev : updateChapterTitle(prev, chapterId, trimmedTitle)
+      const nextChapters = !existing || existing.title === title ? prev : updateChapterTitle(prev, chapterId, title)
       if (nextChapters !== prev) {
         setNewChapters(nextChapters)
         newChaptersRef.current = nextChapters

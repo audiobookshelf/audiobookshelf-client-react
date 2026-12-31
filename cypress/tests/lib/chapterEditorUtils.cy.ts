@@ -1,4 +1,5 @@
 import {
+  applyChapterTitleDrafts,
   applyMatchedClientKeys,
   buildBulkChapters,
   buildChapterDirtyBaseline,
@@ -466,5 +467,31 @@ describe('first chapter start invariant', () => {
       { id: 0, start: 0, end: 200, title: 'Chapter 2' },
       { id: 1, start: 200, end: mediaDuration, title: 'Chapter 3' }
     ])
+  })
+})
+
+describe('leading whitespace in titles', () => {
+  const saved: Chapter[] = [{ id: 0, start: 0, end: 500, title: 'Section' }]
+  const indented: Chapter[] = [{ id: 0, start: 0, end: 500, title: '\u2003\u2003Section' }]
+
+  it('computeChapterEnds keeps it and drops trailing whitespace', () => {
+    const payload = computeChapterEnds([{ id: 0, start: 0, end: 500, title: '\u2003\u2003Section \u2003' }], 500)
+
+    expect(payload[0].title).to.equal('\u2003\u2003Section')
+  })
+
+  it('is a difference for dirty state and saved lists', () => {
+    const chapters = initChapters(indented, 500)
+
+    expect(computeHasChanges(chapters, saved, 500)).to.equal(true)
+    expect(getChapterDirtyFields(chapters[0], buildChapterDirtyBaseline(chapters, saved, 500)).title).to.equal(true)
+    expect(getChapterDirtyFields(chapters[0], buildChapterDirtyBaseline(chapters, indented, 500)).title).to.equal(false)
+    expect(savedChapterListsMatch(saved, indented)).to.equal(false)
+  })
+
+  it('applyChapterTitleDrafts keeps it', () => {
+    const result = applyChapterTitleDrafts(initChapters(saved, 500), new Map([[0, '\u2003Section ']]))
+
+    expect(result[0].title).to.equal('\u2003Section')
   })
 })
