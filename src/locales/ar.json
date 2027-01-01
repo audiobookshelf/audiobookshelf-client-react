@@ -498,8 +498,6 @@
   "LabelSettingsChromecastSupport": "دعم Chromecast",
   "LabelSettingsDateFormat": "تنسيق التاريخ",
   "LabelSettingsEnableWatcherHelp": "يمكّن الإضافة/التحديث التلقائي للعناصر عند اكتشاف تغييرات في الملفات. *يتطلب إعادة تشغيل الخادم",
-  "LabelSettingsEpubsAllowScriptedContent": "السماح بالمحتوى النصي في ملفات epub",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "السماح لملفات epub بتنفيذ النصوص البرمجية. يوصى بإبقاء هذا الإعداد معطلاً ما لم تثق في مصدر ملفات epub.",
   "LabelSettingsFindCovers": "البحث عن الأغلفة",
   "LabelSettingsFindCoversHelp": "إذا لم يكن لدى كتابك الصوتي غلاف مضمن أو صورة غلاف داخل المجلد، فسيحاول الماسح الضوئي العثور على غلاف.<br></br>ملاحظة: سيؤدي هذا إلى إطالة وقت الفحص",
   "LabelSettingsHideSingleBookSeries": "إخفاء السلاسل ذات الكتاب الواحد",

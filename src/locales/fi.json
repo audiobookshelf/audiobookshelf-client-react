@@ -509,8 +509,6 @@
   "LabelSettingsChromecastSupport": "Chromecast-tuki",
   "LabelSettingsDateFormat": "Päivämäärän muoto",
   "LabelSettingsEnableWatcherHelp": "Ottaa käyttöön kohteiden automaattisen lisäämisen ja päivityksen kun tiedostomuutoksia havaitaan. *Tarvitsee palvelimen uudelleenkäynnistyksen",
-  "LabelSettingsEpubsAllowScriptedContent": "Salli komentosarjamuotoinen sisältö epubissa",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Salli epub-tiedostojen suorittaa komentosarjoja. On suositeltavaa pitää tämä asetus pois käytöstä, ellet luota epub-tiedostojen lähteeseen.",
   "LabelSettingsFindCovers": "Etsi kansikuvia",
   "LabelSettingsFindCoversHelp": "Jos äänikirjassasi ei ole kansion sisällä upotettua kantta tai kansikuvaa, skanneri yrittää löytää kannen.<br></br>Huomaa: Tämä pidentää skannausaikaa",
   "LabelSettingsHideSingleBookSeries": "Piilota yksittäinen kirjasarja",

@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "תמיכה ב-Chromecast",
   "LabelSettingsDateFormat": "פורמט תאריך",
   "LabelSettingsEnableWatcherHelp": "מאפשר הוספת/עדכון אוטומטי של פריטים כאשר שינויי קבצים זוהים. *דורש איתחול שרת",
-  "LabelSettingsEpubsAllowScriptedContent": "אפשור תוכן הכולל סקריפטים ב־ePubs",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "אפשר לקובצי EPUB להריץ סקריפטים. מומלץ להשאיר את ההגדרה כבויה, אלא אם כן מקור קובצי ה־ePub מהימן.",
   "LabelSettingsFindCovers": "מצא כריכות",
   "LabelSettingsFindCoversHelp": "אם לספר הקולי שלך אין כריכה מוטמעת או תמונת כריכה בתיקייה, הסורק ינסה למצוא תמונת כריכה.<br></br>שים לב: זה יאריך את זמן הסריקה",
   "LabelSettingsHideSingleBookSeries": "הסתר סדרות עם ספר אחד",

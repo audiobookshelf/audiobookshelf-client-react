@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "Chromecastサポート",
   "LabelSettingsDateFormat": "日付フォーマット",
   "LabelSettingsEnableWatcherHelp": "ファイルの変更が検出されたときにアイテムの自動追加/更新を有効にします。*サーバーの再起動が必要です",
-  "LabelSettingsEpubsAllowScriptedContent": "epubのスクリプトコンテンツを許可",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "epubファイルがスクリプトを実行することを許可します。epubファイルのソースを信頼しない限り、この設定を無効のままにすることをお勧めします。",
   "LabelSettingsFindCovers": "表紙を探す",
   "LabelSettingsFindCoversHelp": "もしオーディオブックに表紙が埋め込まれていない、もしくは表紙画像がフォルダー内に見つからなければ、スキャナーは表紙を探そうとします。<br></br>注: これによってスキャン時間が長くなります",
   "LabelSettingsHideSingleBookSeries": "単一の本のシリーズを非表示",

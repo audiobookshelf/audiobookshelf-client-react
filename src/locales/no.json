@@ -509,8 +509,6 @@
   "LabelSettingsChromecastSupport": "Chromecast støtte",
   "LabelSettingsDateFormat": "Dato Format",
   "LabelSettingsEnableWatcherHelp": "Aktiverer automatisk opprettelse/oppdatering av enheter når filendringer er oppdaget. *Krever restart av server*",
-  "LabelSettingsEpubsAllowScriptedContent": "Tillat scripting i innholdet i ebub-bøker",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Tillat epub-filer å kjøre script. Det er anbefalt å slå av denne innstillingen med mindre du stoler på kilden til epub-filene.",
   "LabelSettingsFindCovers": "Finn omslag",
   "LabelSettingsFindCoversHelp": "Hvis lydboken ikke har innbakt omslag eller ett omslagsbilde i mappen, vil skanneren prøve å finne ett.<br></br>Notis: Dette vil øke søketiden",
   "LabelSettingsHideSingleBookSeries": "Gjem bokserie med en bok",

@@ -509,8 +509,6 @@
   "LabelSettingsChromecastSupport": "Падтрымка Chromecast",
   "LabelSettingsDateFormat": "Фарматы даты",
   "LabelSettingsEnableWatcherHelp": "Адключае аўтаматычнае дадаванне/абнаўленне элементаў пры выяўленні змен у файлах. *Патрабуецца перазапуск сервера",
-  "LabelSettingsEpubsAllowScriptedContent": "Дазваляць скрыпты ў файлах EPUB",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Дазволіць файлам EPUB выконваць скрыпты. Рэкамендуецца пакінуць гэтую наладу выключанай, калі вы не давяраеце крыніцы файлаў EPUB.",
   "LabelSettingsFindCovers": "Шукаць вокладкі",
   "LabelSettingsFindCoversHelp": "Калі ў вашай аўдыякнізе няма ўбудаванай вокладкі або відарыса вокладкі ў папцы, сканер паспрабуе знайсці вокладку.<br></br>Заўвага: гэта павялічыць час сканіравання",
   "LabelSettingsHideSingleBookSeries": "Схаваць серыі з адной кнігай",

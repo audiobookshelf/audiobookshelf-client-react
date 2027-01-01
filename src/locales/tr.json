@@ -506,8 +506,6 @@
   "LabelSettingsChromecastSupport": "Chromecast desteği",
   "LabelSettingsDateFormat": "Tarih Formatı",
   "LabelSettingsEnableWatcherHelp": "Dosya değişiklikleri algılandığında öğelerin otomatik olarak eklenmesini/güncellenmesini sağlar. *Sunucunun yeniden başlatılmasını gerektirir",
-  "LabelSettingsEpubsAllowScriptedContent": "Epub'larda betiklenmiş içeriğe izin ver",
-  "LabelSettingsEpubsAllowScriptedContentHelp": "Epub dosyalarının betik çalıştırmasına izin verin. Epub dosyalarının kaynağına güvenmiyorsanız bu ayarı devre dışı bırakmanız önerilir.",
   "LabelSettingsFindCovers": "Kapak bul",
   "LabelSettingsFindCoversHelp": "Sesli kitabınızın gömülü bir kapağı veya klasör içinde bir kapak resmi yoksa, tarayıcı bir kapak bulmaya çalışır.<br></br>Not: Bu, tarama süresini uzatacaktır",
   "LabelSettingsHideSingleBookSeries": "Tek kitaplık serileri gizle",
