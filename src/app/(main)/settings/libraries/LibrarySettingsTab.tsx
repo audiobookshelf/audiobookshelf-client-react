@@ -80,8 +80,16 @@ export default function LibrarySettingsTab({ settings, mediaType, onSettingsChan
             <SettingsToggleSwitch
               label={t('LabelSettingsAudiobooksOnly')}
               value={!!settings.audiobooksOnly}
-              onChange={(value) => handleSettingChanged('audiobooksOnly', value)}
+              onChange={(value) => onSettingsChange((prev) => ({ ...prev, audiobooksOnly: value, ebooksOnly: value ? false : prev.ebooksOnly }))}
               tooltip={t('LabelSettingsAudiobooksOnlyHelp')}
+            />
+          )}
+          {isBookLibrary && (
+            <SettingsToggleSwitch
+              label={t('LabelSettingsEbooksOnly')}
+              value={!!settings.ebooksOnly}
+              onChange={(value) => onSettingsChange((prev) => ({ ...prev, ebooksOnly: value, audiobooksOnly: value ? false : prev.audiobooksOnly }))}
+              tooltip={t('LabelSettingsEbooksOnlyHelp')}
             />
           )}
           {isBookLibrary && (
