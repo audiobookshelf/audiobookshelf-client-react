@@ -25,7 +25,7 @@ const ChapterTitleInput = memo(function ChapterTitleInput({ title, baselineTitle
   const [localTitle, setLocalTitle] = useState(title)
   const localTitleRef = useRef(title)
   const isEditingRef = useRef(false)
-  const isDirty = baselineTitle === undefined || localTitle.trim() !== baselineTitle
+  const isDirty = baselineTitle === undefined || localTitle !== baselineTitle
 
   useEffect(() => {
     if (!isEditingRef.current) {
@@ -49,10 +49,8 @@ const ChapterTitleInput = memo(function ChapterTitleInput({ title, baselineTitle
 
   const handleBlur = useCallback(() => {
     isEditingRef.current = false
-    const trimmedTitle = localTitleRef.current.trim()
-    localTitleRef.current = trimmedTitle
-    setLocalTitle(trimmedTitle)
-    onCommit(trimmedTitle)
+    const committedTitle = localTitleRef.current
+    onCommit(committedTitle)
   }, [onCommit])
 
   return (
