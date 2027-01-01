@@ -1,5 +1,5 @@
 import { withBasePath } from '@/lib/basePath'
-import { parseUploadErrorMessage } from '@/lib/uploadErrors'
+import { uploadResponseError } from '@/lib/uploadErrors'
 import { UploadCoverResponse } from '@/types/api'
 
 /**
@@ -17,7 +17,7 @@ export async function uploadCoverFile(libraryItemId: string, file: File): Promis
 
   if (!response.ok) {
     const text = await response.text()
-    throw new Error(parseUploadErrorMessage(response.status, text))
+    throw uploadResponseError(response.status, text)
   }
 
   return response.json() as Promise<UploadCoverResponse>

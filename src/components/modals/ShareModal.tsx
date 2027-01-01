@@ -112,7 +112,7 @@ export default function ShareModal({ isOpen, onClose, mediaItemId, mediaItemShar
     const expiresAtMs = toUnixMs(currentShare.expiresAt)
     if (!expiresAtMs) return t('LabelPermanent')
     const remainingMs = expiresAtMs - Date.now()
-    if (remainingMs <= 0) return 'Expired'
+    if (remainingMs <= 0) return t('LabelExpired')
     return formatDuration(remainingMs / 1000, t, { showDays: true })
   }, [currentShare, t])
 
@@ -161,7 +161,7 @@ export default function ShareModal({ isOpen, onClose, mediaItemId, mediaItemShar
       onShareChange?.(share)
     } catch (error) {
       console.error('openShare', error)
-      showToast((error as ApiError).message || 'Failed to share item', { type: 'error' })
+      showToast((error as ApiError).message || t('ErrorShareItem'), { type: 'error' })
     } finally {
       setProcessing(false)
     }

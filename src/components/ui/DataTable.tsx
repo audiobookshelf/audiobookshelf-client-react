@@ -323,7 +323,9 @@ export default function DataTable<T>({
   )
 
   const bulkSelectedLabel =
-    typeof bulkActions?.selectedLabel === 'function' ? bulkActions.selectedLabel(numSelectedRows) : bulkActions?.selectedLabel || `${numSelectedRows} selected`
+    typeof bulkActions?.selectedLabel === 'function'
+      ? bulkActions.selectedLabel(numSelectedRows)
+      : bulkActions?.selectedLabel || t('MessageSelected', { 0: numSelectedRows })
 
   const renderHeaderCell = (column: DataTableColumn<T>, index: number) => {
     const sortKey = column.sortKey || (typeof column.accessor === 'string' ? String(column.accessor) : undefined)

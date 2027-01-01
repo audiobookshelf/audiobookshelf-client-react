@@ -171,7 +171,7 @@ export function useTrackEditor({ initialLibraryItem }: UseTrackEditorOptions) {
 
   useSocketEvent<BookLibraryItem | PodcastLibraryItem>('item_updated', handleItemUpdated, [handleItemUpdated])
 
-  const title = libraryItem.media.metadata.title || 'No Title'
+  const title = libraryItem.media.metadata.title || t('LabelNoTitle')
   const hasChanges = useMemo(() => serializeTrackState(files) !== serializeTrackState(savedFiles), [files, savedFiles])
   const newTrackIndices = useMemo(() => buildNewTrackIndices(files), [files])
 

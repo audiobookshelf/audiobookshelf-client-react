@@ -14,6 +14,7 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useCoverSearch } from '@/hooks/useCoverSearch'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
+import { UploadError } from '@/lib/uploadErrors'
 import { uploadCoverFile } from '@/lib/coverUpload'
 import { getLibraryFileUrl, getLibraryItemCoverUrl, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { mergeClasses } from '@/lib/merge-classes'
@@ -134,7 +135,7 @@ export default function CoverEdit({ libraryItem }: CoverEditProps) {
         showToast(t('ToastItemCoverUpdateSuccess'), { type: 'success' })
       } catch (error) {
         console.error('Upload error:', error)
-        showToast(error instanceof Error ? error.message : t('ToastUnknownError'), { type: 'error' })
+        showToast(error instanceof UploadError ? error.displayMessage(t) : error instanceof Error ? error.message : t('ToastUnknownError'), { type: 'error' })
       }
     })
 
@@ -156,7 +157,7 @@ export default function CoverEdit({ libraryItem }: CoverEditProps) {
         showToast(t('ToastItemCoverUpdateSuccess'), { type: 'success' })
       } catch (error) {
         console.error('Error removing cover:', error)
-        showToast(error instanceof Error ? error.message : 'Failed to remove cover', { type: 'error' })
+        showToast(error instanceof Error ? error.message : t('ErrorRemoveCover'), { type: 'error' })
       }
     })
   }
@@ -214,7 +215,7 @@ export default function CoverEdit({ libraryItem }: CoverEditProps) {
     })
   }
 
-  const localCoverImageCount = `${localCovers.length} local ${localCovers.length === 1 ? 'image' : 'images'}`
+  const localCoverImageCount = t('LabelLocalImages', { count: localCovers.length })
 
   const handleCoverClick = (cover: string) => {
     setSelectedCoverForPreview(cover)

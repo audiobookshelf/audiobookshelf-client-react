@@ -92,7 +92,7 @@ export default function NotificationsClient({ initialSettings, notificationData 
       try {
         new URL(trimmedUrl)
       } catch (error) {
-        showToast(error instanceof Error ? error.message : 'Invalid URL', { type: 'error' })
+        showToast(error instanceof Error ? error.message : t('ErrorInvalidUrl'), { type: 'error' })
         return
       }
     }

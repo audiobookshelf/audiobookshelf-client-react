@@ -29,7 +29,7 @@ export default function LoginForm({ authMethods, authFormData, serverUrl }: Logi
   const showLocalLogin = authMethods.includes('local') || authMethods.length === 0
   const showOpenIdLogin = authMethods.includes('openid')
 
-  const openIdButtonText = authFormData.authOpenIDButtonText || 'Login with OpenId'
+  const openIdButtonText = authFormData.authOpenIDButtonText || t('ButtonLoginWithOpenId')
   const loginCustomMessage = useMemo(() => {
     return authFormData.authLoginCustomMessage ? sanitizeHtml(authFormData.authLoginCustomMessage) : null
   }, [authFormData.authLoginCustomMessage])

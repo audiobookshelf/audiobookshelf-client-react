@@ -646,10 +646,10 @@ function SessionListTable({
 }
 
 function getPlayMethodName(playMethod: PlayMethod, t: ReturnType<typeof useTypeSafeTranslations>) {
-  if (playMethod === PlayMethod.DIRECT_PLAY) return 'Direct Play'
-  if (playMethod === PlayMethod.TRANSCODE) return 'Transcode'
-  if (playMethod === PlayMethod.DIRECT_STREAM) return 'Direct Stream'
-  if (playMethod === PlayMethod.LOCAL) return 'Local'
+  if (playMethod === PlayMethod.DIRECT_PLAY) return t('LabelDirectPlay')
+  if (playMethod === PlayMethod.TRANSCODE) return t('LabelTranscode')
+  if (playMethod === PlayMethod.DIRECT_STREAM) return t('LabelDirectStream')
+  if (playMethod === PlayMethod.LOCAL) return t('LabelLocal')
   return t('LabelUnknown')
 }
 

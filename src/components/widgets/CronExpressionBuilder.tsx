@@ -50,8 +50,8 @@ export default function CronExpressionBuilder({ value, onChange, options }: Cron
   }, [language])
 
   const validation = useMemo<ValidationResult>(() => {
-    return validateCron(value)
-  }, [value])
+    return validateCron(value, t)
+  }, [value, t])
 
   const parsedValues = useMemo<{ hour: number; minute: number; selectedWeekdays: MultiSelectItem<string>[] }>(() => {
     if (!validation.isValid) {
@@ -143,10 +143,10 @@ export default function CronExpressionBuilder({ value, onChange, options }: Cron
 
   const handleCustomCronChange = useCallback(
     (newCronExpression: string) => {
-      const validationResult = validateCron(newCronExpression)
+      const validationResult = validateCron(newCronExpression, t)
       onChange?.(newCronExpression, validationResult.isValid)
     },
-    [onChange]
+    [onChange, t]
   )
 
   const formatTimeValue = useMemo(() => {

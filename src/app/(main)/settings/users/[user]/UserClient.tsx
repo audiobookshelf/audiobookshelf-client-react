@@ -126,7 +126,7 @@ export default function UserClient({ user }: { user: User }) {
       accessor: (mediaProgress) => (
         <div className="min-w-0">
           <p className="line-clamp-2 wrap-break-word" title={mediaProgress.displayTitle || undefined}>
-            {mediaProgress.displayTitle || 'Unknown'}
+            {mediaProgress.displayTitle || t('LabelUnknown')}
           </p>
           {mediaProgress.displaySubtitle ? <p className="text-foreground-muted truncate font-sans text-xs">{mediaProgress.displaySubtitle}</p> : null}
         </div>

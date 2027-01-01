@@ -117,7 +117,7 @@ export default function OpenIdAuthSettings({ settings, onChange, disabled = fals
       applyIssuerConfig(data)
     } catch (error) {
       console.error('Failed to receive openid configuration', error)
-      const message = error instanceof Error ? error.message : 'Unknown error'
+      const message = error instanceof Error ? error.message : t('ToastUnknownError')
       showToast(message, { type: 'error' })
     } finally {
       setIsAutoPopulating(false)

@@ -17,6 +17,8 @@ export default function VersionFooter({ serverVersion, installSource, variant = 
   const [showChangelogModal, setShowChangelogModal] = useState(false)
   const versionData = useVersionData(serverVersion)
 
+  const displayVersion = serverVersion || t('LabelError')
+  const displaySource = installSource || t('LabelUnknown')
   const hasUpdate = !!versionData?.hasUpdate
   const githubTagUrl = versionData?.githubTagUrl
 
@@ -30,9 +32,9 @@ export default function VersionFooter({ serverVersion, installSource, variant = 
               className="text-foreground-muted hover:text-foreground font-mono text-xs underline"
               onClick={() => setShowChangelogModal(true)}
             >
-              v{serverVersion}
+              v{displayVersion}
             </button>
-            <p className="text-xxs text-foreground-subdued text-center italic">{installSource} react</p> {/* i18n-ignore */}
+            <p className="text-xxs text-foreground-subdued text-center italic">{displaySource} react</p> {/* i18n-ignore */}
           </div>
           {hasUpdate && githubTagUrl ? (
             <a href={githubTagUrl} target="_blank" rel="noopener noreferrer" className="text-warning link-underline text-xs">
@@ -53,14 +55,14 @@ export default function VersionFooter({ serverVersion, installSource, variant = 
         className={mergeClasses('text-foreground-muted hover:text-foreground mb-1 w-full text-center font-mono text-xs leading-3 underline')}
         onClick={() => setShowChangelogModal(true)}
       >
-        v{serverVersion}
+        v{displayVersion}
       </button>
       {hasUpdate && githubTagUrl ? (
         <a href={githubTagUrl} target="_blank" rel="noopener noreferrer" className="text-warning link-underline text-xxs block text-center leading-3">
           {t('ButtonUpdate')}
         </a>
       ) : (
-        <p className="text-xxs text-foreground-subdued text-center leading-3 italic">{installSource} react</p> /* i18n-ignore */
+        <p className="text-xxs text-foreground-subdued text-center leading-3 italic">{displaySource} react</p> /* i18n-ignore */
       )}
 
       <ChangelogModal isOpen={showChangelogModal} versionData={versionData} onClose={() => setShowChangelogModal(false)} />

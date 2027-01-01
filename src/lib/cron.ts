@@ -1,3 +1,4 @@
+import type { TypeSafeTranslations } from '@/types/translations'
 import type { ServerSettings } from '@/types/api'
 import cronstrue from 'cronstrue/i18n'
 
@@ -70,44 +71,44 @@ const isValidCronField = (field: string, min: number, max: number): boolean => {
 }
 
 // Client-side cron validation
-export const validateCron = (expression: string): ValidationResult => {
+export const validateCron = (expression: string, t: TypeSafeTranslations): ValidationResult => {
   try {
     const parts = expression.trim().split(/\s+/)
 
     if (parts.length !== 5) {
-      return { isValid: false, error: 'Cron expression must have exactly 5 parts (minute hour day month weekday)' }
+      return { isValid: false, error: t('MessageCronParts') }
     }
 
     const [minute, hour, day, month, weekday] = parts
 
     // Validate minute (0-59)
     if (!isValidCronField(minute, 0, 59)) {
-      return { isValid: false, error: 'Invalid minute field. Must be 0-59, *, */n, or comma-separated values' }
+      return { isValid: false, error: t('MessageCronMinute') }
     }
 
     // Validate hour (0-23)
     if (!isValidCronField(hour, 0, 23)) {
-      return { isValid: false, error: 'Invalid hour field. Must be 0-23, *, */n, or comma-separated values' }
+      return { isValid: false, error: t('MessageCronHour') }
     }
 
     // Validate day (1-31)
     if (!isValidCronField(day, 1, 31)) {
-      return { isValid: false, error: 'Invalid day field. Must be 1-31, *, */n, or comma-separated values' }
+      return { isValid: false, error: t('MessageCronDay') }
     }
 
     // Validate month (1-12)
     if (!isValidCronField(month, 1, 12)) {
-      return { isValid: false, error: 'Invalid month field. Must be 1-12, *, */n, or comma-separated values' }
+      return { isValid: false, error: t('MessageCronMonth') }
     }
 
     // Validate weekday (0-7, where 0 and 7 are Sunday)
     if (!isValidCronField(weekday, 0, 7)) {
-      return { isValid: false, error: 'Invalid weekday field. Must be 0-7 (0=Sunday), *, */n, or comma-separated values' }
+      return { isValid: false, error: t('MessageCronWeekday') }
     }
 
     return { isValid: true }
   } catch {
-    return { isValid: false, error: 'Invalid cron expression format' }
+    return { isValid: false, error: t('MessageCronFormat') }
   }
 }
 
@@ -129,8 +130,8 @@ function toCronstrueLocale(locale: string): string {
 }
 
 // Convert cron expression to human-readable description
-export const getHumanReadableCronExpression = (cronExpr: string, locale: string): string => {
-  if (!cronExpr) return 'No schedule set'
+export const getHumanReadableCronExpression = (cronExpr: string, locale: string, t: TypeSafeTranslations): string => {
+  if (!cronExpr) return t('MessageCronNoSchedule')
 
   try {
     return cronstrue.toString(cronExpr, {
@@ -140,7 +141,7 @@ export const getHumanReadableCronExpression = (cronExpr: string, locale: string)
       locale: toCronstrueLocale(locale)
     })
   } catch {
-    return 'Could not generate human-readable cron expression'
+    return t('MessageCronDescription')
   }
 }
 
@@ -198,7 +199,7 @@ const matchesCronExpression = (date: Date, minute: string, hour: string, day: st
 }
 
 // Calculate next run date based on cron expression
-export const calculateNextRunDate = (cronExpr: string, options: FormatDateOptions = {}, clientTimeZone?: string | null): string => {
+export const calculateNextRunDate = (cronExpr: string, t: TypeSafeTranslations, options: FormatDateOptions = {}, clientTimeZone?: string | null): string => {
   if (!cronExpr) return ''
 
   try {
@@ -220,14 +221,14 @@ export const calculateNextRunDate = (cronExpr: string, options: FormatDateOption
     for (let i = 0; i < maxIterations; i++) {
       if (matchesCronExpression(candidate, minute, hour, day, month, weekday)) {
         // Use server's explicit date/time format settings for consistent rendering
-        return formatDate(candidate, options, clientTimeZone)
+        return formatDate(candidate, t, options, clientTimeZone)
       }
       candidate.setMinutes(candidate.getMinutes() + 1)
     }
   } catch (error) {
     console.error('Error calculating next run date:', error)
   }
-  return 'Unable to calculate next run'
+  return t('MessageCronNextRun')
 }
 
 export function getLocalizedServerTimeZone(clientTimeZone: string | null | undefined, serverTimeZone: string, language: string) {
@@ -242,7 +243,7 @@ export function getLocalizedServerTimeZone(clientTimeZone: string | null | undef
   return timeZoneString
 }
 
-function formatDate(date: Date, options: FormatDateOptions = {}, clientTimeZone?: string | null): string {
+function formatDate(date: Date, t: TypeSafeTranslations, options: FormatDateOptions = {}, clientTimeZone?: string | null): string {
   const { language = 'en-US', dateFormat = 'MM/dd/yyyy', timeFormat = 'HH:mm:ss', timeZone = 'UTC' } = options
 
   // Combine format strings to parse all tokens at once
@@ -290,6 +291,6 @@ function formatDate(date: Date, options: FormatDateOptions = {}, clientTimeZone?
   try {
     return `${new Intl.DateTimeFormat(language, intlOptions).format(date)} ${timeZoneString}`.trim()
   } catch {
-    return 'Could not format date'
+    return t('MessageCronDate')
   }
 }

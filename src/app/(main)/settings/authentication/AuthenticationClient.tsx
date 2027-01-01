@@ -92,10 +92,9 @@ export default function AuthenticationClient({ initialSettings, routerBasePath =
     }
 
     if (enableOpenIDAuth) {
-      const validationErrors = validateOpenIdSettings(draftPayload)
-      for (const error of validationErrors) {
-        showToast(error, { type: 'error' })
-      }
+      const validationErrors = validateOpenIdSettings(draftPayload, (key, values) => {
+        showToast(t(key, values ?? {}), { type: 'error' })
+      })
       if (validationErrors.length > 0) {
         console.error('OIDC Validation errors', validationErrors)
         return

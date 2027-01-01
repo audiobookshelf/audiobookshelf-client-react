@@ -19,6 +19,7 @@ interface MatchCardProps {
 
 export default function MatchCard({ book, isPodcast = false, currentBookDuration = 0, onSelect, isFocused = false, cardIndex, onArrowKey }: MatchCardProps) {
   const t = useTypeSafeTranslations()
+  const accessibleTitle = book.title || t('LabelUnknownTitle')
   const [selectedCover, setSelectedCover] = useState<string | null>(null)
   const cardRef = React.useRef<HTMLDivElement>(null)
 
@@ -123,7 +124,7 @@ export default function MatchCard({ book, isPodcast = false, currentBookDuration
       tabIndex={0}
       role="option"
       aria-selected={isFocused}
-      aria-label={`Select ${book.title}`}
+      aria-label={t('AriaSelect', { name: accessibleTitle })}
       className={mergeClasses('hover:bg-bg-hover/50 w-full cursor-pointer rounded border p-3', 'border-border', 'focus:border-foreground', 'outline-none')}
       onClick={handleSelect}
       onKeyDown={handleKeyDown}

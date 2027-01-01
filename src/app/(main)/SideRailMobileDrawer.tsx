@@ -26,8 +26,8 @@ export default function SideRailMobileDrawer({ isOpen, onClose, libraries, curre
   const { lastCurrentLibraryId } = useAppNavigation()
   const { userDefaultLibraryId, serverSettings, Source } = useUser()
 
-  const serverVersion = serverSettings?.version || 'Error'
-  const installSource = Source || 'Unknown'
+  const serverVersion = serverSettings?.version || ''
+  const installSource = Source || ''
 
   const preferredLibraryId = currentLibraryId || lastCurrentLibraryId || userDefaultLibraryId
   const library = resolveEffectiveLibrary(libraries, preferredLibraryId)

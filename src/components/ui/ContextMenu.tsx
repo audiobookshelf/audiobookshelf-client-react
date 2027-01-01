@@ -215,7 +215,7 @@ export default function ContextMenu<T = string>({
           role="menuitem"
           aria-haspopup="true"
           aria-expanded={openSubmenuIndex === index}
-          aria-label={`${item.text}, submenu`}
+          aria-label={t('AriaSubmenu', { name: item.text })}
           id={`${menuId}-item-${index}`}
           className={mergeClasses(
             'hover:bg-foreground/5 text-foreground flex w-full cursor-default items-center justify-between gap-2 px-2 py-1.5 text-xs',
@@ -237,7 +237,7 @@ export default function ContextMenu<T = string>({
           <div
             cy-id={`submenu-${index}`}
             role="menu"
-            aria-label={`${item.text} submenu`}
+            aria-label={t('AriaSubmenu', { name: item.text })}
             onMouseOver={handleMouseoverSubmenu}
             onMouseLeave={handleMouseleaveSubmenu}
             className={mergeClasses(

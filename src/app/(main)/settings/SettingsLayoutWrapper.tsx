@@ -9,8 +9,8 @@ interface SettingsLayoutWrapperProps {
 
 export default function SettingsLayoutWrapper({ children }: SettingsLayoutWrapperProps) {
   const { Source, serverSettings } = useUser()
-  const installSource = Source || 'Unknown'
-  const serverVersion = serverSettings?.version || 'Error'
+  const installSource = Source || ''
+  const serverVersion = serverSettings?.version || ''
 
   return (
     <div className="page-wrapper bleed-mx flex overflow-hidden">

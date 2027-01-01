@@ -23,12 +23,12 @@ export default function CronExpressionPreview({ cronExpression, isValid: isValid
   }, [])
 
   const { isValid, verbalDescription, nextRunDate } = useMemo(() => {
-    const isValid = isValidProp !== undefined ? isValidProp : validateCron(cronExpression).isValid
-    const verbalDescription = isValid ? getHumanReadableCronExpression(cronExpression, resolvedOptions.language || 'en') : ''
-    const nextRunDate = isValid ? capitalizeFirstLetter(calculateNextRunDate(cronExpression, resolvedOptions, clientTimeZone)) : ''
+    const isValid = isValidProp !== undefined ? isValidProp : validateCron(cronExpression, t).isValid
+    const verbalDescription = isValid ? getHumanReadableCronExpression(cronExpression, resolvedOptions.language || 'en', t) : ''
+    const nextRunDate = isValid ? capitalizeFirstLetter(calculateNextRunDate(cronExpression, t, resolvedOptions, clientTimeZone)) : ''
 
     return { isValid, verbalDescription, nextRunDate }
-  }, [cronExpression, isValidProp, resolvedOptions, clientTimeZone])
+  }, [cronExpression, isValidProp, resolvedOptions, clientTimeZone, t])
 
   if (!isValid || !cronExpression) {
     return null

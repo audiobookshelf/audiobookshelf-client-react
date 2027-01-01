@@ -22,8 +22,8 @@ export default function LibraryLayoutWrapper({ children }: LibraryLayoutWrapperP
   const { library, boundModal, setBoundModal } = useLibrary()
   const { clearSelection, isSelectionMode } = useBookshelfSelection()
   const pathname = usePathname()
-  const serverVersion = serverSettings?.version || 'Error'
-  const installSource = Source || 'Unknown'
+  const serverVersion = serverSettings?.version || ''
+  const installSource = Source || ''
   const isLibraryItemPage = pathname.includes('/item/')
   const isBatchEditPage = pathname.endsWith('/batch')
   const isStatsPage = pathname.endsWith('/stats')

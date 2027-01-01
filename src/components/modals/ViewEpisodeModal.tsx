@@ -142,7 +142,7 @@ function ViewEpisodeModalBody({ onClose }: ViewEpisodeModalBodyProps) {
       </div>
 
       <p dir="auto" className="mb-6 text-lg font-semibold">
-        {episode.title || 'No Episode Title'}
+        {episode.title || t('LabelNoEpisodeTitle')}
       </p>
 
       {parsedDescription ? (

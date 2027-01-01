@@ -14,6 +14,7 @@ import { useGlobalToast } from '@/contexts/ToastContext'
 import { useUser } from '@/contexts/UserContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { ApiError } from '@/lib/apiErrors'
+import { UploadError } from '@/lib/uploadErrors'
 import { uploadBackupArchive } from '@/lib/backupUpload'
 import { withBasePath } from '@/lib/basePath'
 import { formatJsDatetime } from '@/lib/datefns'
@@ -31,7 +32,6 @@ import BackupScheduleModal from './BackupScheduleModal'
 import RestoreBackupModal from './RestoreBackupModal'
 
 /** Rare legacy backups message pre version 2 */
-const LEGACY_BACKUP_UNSUPPORTED_HINT = 'This backup was created with an old version of Audiobookshelf that is no longer supported'
 
 interface BackupsClientProps {
   backupResponse: GetBackupsResponse
@@ -139,7 +139,8 @@ export default function BackupsClient({ backupResponse, appliedBackupToast = fal
         router.refresh()
       } catch (error) {
         console.error('Failed to upload backup', error)
-        const message = error instanceof Error && error.message.trim() ? error.message : t('ToastBackupUploadFailed')
+        const message =
+          error instanceof UploadError ? error.displayMessage(t) : error instanceof Error && error.message.trim() ? error.message : t('ToastBackupUploadFailed')
         showToast(message, { type: 'error' })
       } finally {
         setIsUploadingBackup(false)
@@ -423,8 +424,8 @@ function BackupsTable({ backups, dateFormat, timeFormat, onRestore, onDownload, 
                 </IconBtn>
               </>
             ) : (
-              <Tooltip text={LEGACY_BACKUP_UNSUPPORTED_HINT} position="bottom" maxWidth={320}>
-                <span className="material-symbols text-error text-2xl" role="img" aria-label={LEGACY_BACKUP_UNSUPPORTED_HINT}>
+              <Tooltip text={t('MessageLegacyBackupUnsupported')} position="bottom" maxWidth={320}>
+                <span className="material-symbols text-error text-2xl" role="img" aria-label={t('MessageLegacyBackupUnsupported')}>
                   error_outline
                 </span>
               </Tooltip>
