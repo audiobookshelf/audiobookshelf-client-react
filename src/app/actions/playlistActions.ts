@@ -28,8 +28,8 @@ export async function createPlaylistAction(payload: {
   return created
 }
 
-export async function batchAddToPlaylistAction(playlistId: string, items: PlaylistItemPayload[]): Promise<Playlist> {
-  const updated = await api.batchAddToPlaylist(playlistId, items)
+export async function batchAddToPlaylistAction(playlistId: string, items: PlaylistItemPayload[], addToTop: boolean = false): Promise<Playlist> {
+  const updated = await api.batchAddToPlaylist(playlistId, items, addToTop)
   revalidatePlaylistDetailPage(updated)
   return updated
 }

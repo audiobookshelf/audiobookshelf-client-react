@@ -8,6 +8,7 @@ import Btn from '@/components/ui/Btn'
 import IconBtn from '@/components/ui/IconBtn'
 import MoreInfoIcon from '@/components/ui/MoreInfoIcon'
 import TextInput from '@/components/ui/TextInput'
+import Tooltip from '@/components/ui/Tooltip'
 import PlaylistGroupCover from '@/components/widgets/media-card/PlaylistGroupCover'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
@@ -110,10 +111,10 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
   }, [])
 
   const handleAdd = useCallback(
-    (playlist: Playlist) => {
+    (playlist: Playlist, addToTop: boolean) => {
       startMutation(async () => {
         try {
-          const updated = await batchAddToPlaylistAction(playlist.id, [...items])
+          const updated = await batchAddToPlaylistAction(playlist.id, [...items], addToTop)
           mergeUpdatedPlaylist(updated)
           if (isBatch) showToast(t('ToastPlaylistUpdateSuccess'), { type: 'success' })
         } catch (error) {
@@ -207,7 +208,7 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                       <div className="min-w-0 flex-1 overflow-hidden px-2">
                         <Link
                           href={`/library/${libraryId}/playlist/${playlist.id}`}
-                          className="link-underline cursor-pointer truncate ps-2 pe-2"
+                          className="link-underline line-clamp-2 cursor-pointer ps-2 pe-2"
                           onClick={() => {
                             skipNextReleasePop()
                             onClose()
@@ -218,27 +219,48 @@ export default function AddToPlaylistModal({ isOpen, onClose, libraryId, items, 
                       </div>
                       <div className="flex h-full shrink-0 items-center justify-end ps-2">
                         {included ? (
-                          <IconBtn
-                            ariaLabel={t('ButtonRemove')}
-                            size="auto"
-                            outlined={false}
-                            className="bg-error text-error-foreground h-9 min-w-10 px-3"
-                            disabled={controlsDisabled}
-                            onClick={() => handleRemove(playlist)}
-                          >
-                            remove
-                          </IconBtn>
+                          <Tooltip text={t('LabelRemoveFromPlaylist')} position="top" lazy>
+                            <IconBtn
+                              ariaLabel={t('LabelRemoveFromPlaylist')}
+                              size="auto"
+                              outlined={false}
+                              iconClass="text-xl sm:text-lg"
+                              className="hover:not-disabled:text-error h-11 min-h-0 w-11 sm:h-9 sm:w-9"
+                              disabled={controlsDisabled}
+                              onClick={() => handleRemove(playlist)}
+                            >
+                              playlist_remove
+                            </IconBtn>
+                          </Tooltip>
                         ) : (
-                          <IconBtn
-                            ariaLabel={t('ButtonAdd')}
-                            size="auto"
-                            outlined={false}
-                            className="bg-success text-success-foreground h-9 min-w-10 px-3"
-                            disabled={controlsDisabled}
-                            onClick={() => handleAdd(playlist)}
-                          >
-                            add
-                          </IconBtn>
+                          <div className="flex h-full shrink-0 items-center justify-center gap-1">
+                            <Tooltip text={t('ButtonAddToPlaylistTop')} position="top" lazy>
+                              <IconBtn
+                                ariaLabel={t('ButtonAddToPlaylistTop')}
+                                size="auto"
+                                outlined={false}
+                                iconClass="-scale-y-100 text-xl sm:text-lg"
+                                className="hover:not-disabled:text-success h-11 min-h-0 w-11 sm:h-9 sm:w-9"
+                                disabled={controlsDisabled}
+                                onClick={() => handleAdd(playlist, true)}
+                              >
+                                playlist_add
+                              </IconBtn>
+                            </Tooltip>
+                            <Tooltip text={t('ButtonAddToPlaylistBottom')} position="top" lazy>
+                              <IconBtn
+                                ariaLabel={t('ButtonAddToPlaylistBottom')}
+                                size="auto"
+                                outlined={false}
+                                iconClass="text-xl sm:text-lg"
+                                className="hover:not-disabled:text-success h-11 min-h-0 w-11 sm:h-9 sm:w-9"
+                                disabled={controlsDisabled}
+                                onClick={() => handleAdd(playlist, false)}
+                              >
+                                playlist_add
+                              </IconBtn>
+                            </Tooltip>
+                          </div>
                         )}
                       </div>
                     </div>
