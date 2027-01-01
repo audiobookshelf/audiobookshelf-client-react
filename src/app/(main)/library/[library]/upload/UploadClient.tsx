@@ -2,6 +2,7 @@
 
 import { useLibrary } from '@/contexts/LibraryContext'
 import { useBookProviders, useMetadata } from '@/contexts/MetadataContext'
+import { useSocket } from '@/contexts/SocketContext'
 import { useGlobalToast } from '@/contexts/ToastContext'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
 import { startTransition, useEffect, useMemo, useState } from 'react'
@@ -12,7 +13,6 @@ import Dropdown from '@/components/ui/Dropdown'
 import HelpTooltipIcon from '@/components/ui/HelpTooltipIcon'
 import IconBtn from '@/components/ui/IconBtn'
 import LoadingIndicator from '@/components/ui/LoadingIndicator'
-import ProgressIndicator from '@/components/ui/ProgressIndicator'
 import TableRow from '@/components/ui/TableRow'
 import TextInput from '@/components/ui/TextInput'
 import ToggleSwitch from '@/components/ui/ToggleSwitch'
@@ -21,20 +21,17 @@ import Alert from '@/components/widgets/Alert'
 import DragDrop from '@/components/widgets/DragDrop'
 import FilePicker from '@/components/widgets/FilePicker'
 import { sanitizeFileName, SupportedFileTypes } from '@/lib/fileUtils'
-import { uploadLibraryItem } from '@/lib/libraryItemUpload'
+import { type LibraryItemUploadProgress, uploadLibraryItem } from '@/lib/libraryItemUpload'
 import { bytesPretty } from '@/lib/string'
-import type { UploadProgressInfo } from '@/types/upload'
 import path from 'path'
 import { CleanedItem, FileWithMetadata, getItemsFromFilelist } from './UploadHelper'
+import UploadProgress from './UploadProgress'
 import { checkUploadPathExists, fetchBookMetadata, fetchPodcastMetadata } from './actions'
 
 export interface ItemToUpload extends CleanedItem {
   metadataError?: string
   isFetchingMetadata?: boolean
-  isUploading?: boolean
-  uploadProgress?: number
-  uploadBytesLoaded?: number
-  uploadBytesTotal?: number
+  uploadProgress?: LibraryItemUploadProgress
   uploadError?: string
   uploadComplete?: boolean
   uploadFailed?: boolean
@@ -44,6 +41,7 @@ export default function UploadClient() {
   const t = useTypeSafeTranslations()
   const { showToast } = useGlobalToast()
   const { library } = useLibrary()
+  const { socket } = useSocket()
   const { ensureProvidersLoaded } = useMetadata()
   const bookProviders = useBookProviders()
   const currentLibraryMediaType = library.mediaType
@@ -86,8 +84,9 @@ export default function UploadClient() {
     Object.values(SupportedFileTypes).forEach((types) => {
       extensions = extensions.concat(types.map((t) => `.${t}`))
     })
+    if (currentLibraryMediaType === 'book') extensions.push('.zip')
     return extensions.join(', ')
-  }, [])
+  }, [currentLibraryMediaType])
 
   const [uploadFileAccept, setUploadFileAccept] = useState(supFileTypes)
   useEffect(() => {
@@ -95,32 +94,14 @@ export default function UploadClient() {
     setUploadFileAccept(isIOS ? '' : supFileTypes)
   }, [supFileTypes])
 
-  function handleFilesDropped(files: File[]): void {
-    console.log('Files dropped:', files)
-    const itemResults = getItemsFromFilelist(files as unknown as FileList, currentLibraryMediaType || 'book')
-    console.log('Selected files:', itemResults)
+  function handleFilesSelected(files: FileList | File[]): void {
+    const itemResults = getItemsFromFilelist(files, currentLibraryMediaType)
     setUploadItems(itemResults.items)
     setIgnoredFiles(itemResults.ignoredFiles)
     if (itemResults.items.length === 0) {
       setErrors('MessageNoItemsFound')
     }
 
-    if (itemResults.items.length > 0 && autoFetch) {
-      itemResults.items.forEach((_, index) => {
-        handleFetchMetadata(index, itemResults.items)
-      })
-    }
-  }
-
-  function handleDialogFileSelected(files: FileList): void {
-    console.log('Files selected:', files)
-    const itemResults = getItemsFromFilelist(files, currentLibraryMediaType || 'book')
-    console.log('Selected files:', itemResults)
-    setUploadItems(itemResults.items)
-    setIgnoredFiles(itemResults.ignoredFiles)
-    if (itemResults.items.length === 0) {
-      setErrors('MessageNoItemsFound')
-    }
     if (itemResults.items.length > 0 && autoFetch) {
       itemResults.items.forEach((_, index) => {
         handleFetchMetadata(index, itemResults.items)
@@ -217,7 +198,7 @@ export default function UploadClient() {
   }
 
   function handleRemoveStagedItem(itemIndex: number): void {
-    if (uploadProcessing || uploadItems[itemIndex]?.isUploading) {
+    if (uploadProcessing || uploadItems[itemIndex]?.uploadProgress) {
       return
     }
 
@@ -259,24 +240,19 @@ export default function UploadClient() {
     }
 
     for (const item of itemsToUpload) {
-      item.isUploading = true
-      item.uploadProgress = 0
-      item.uploadBytesLoaded = 0
-      item.uploadBytesTotal = item.itemFiles.reduce((sum, file) => sum + file.size, 0)
+      const updateProgress = (progress: LibraryItemUploadProgress) => {
+        item.uploadProgress = progress
+        setUploadItems([...uploadItems])
+      }
+      updateProgress({ percent: 0, loaded: 0, total: item.itemFiles.reduce((sum, file) => sum + file.size, 0) })
 
       try {
-        await uploadLibraryItem(item, library.id, selectedFolder!, currentLibraryMediaType, (progress: UploadProgressInfo) => {
-          item.uploadProgress = progress.percent
-          item.uploadBytesLoaded = progress.loaded
-          item.uploadBytesTotal = progress.total
-          const updatedItemsForProgress = [...uploadItems]
-          setUploadItems(updatedItemsForProgress)
-        })
+        await uploadLibraryItem(item, library.id, selectedFolder!, currentLibraryMediaType, updateProgress, socket)
       } catch (error) {
         console.error('Upload failed:', error)
         item.uploadFailed = true
       } finally {
-        item.isUploading = false
+        item.uploadProgress = undefined
         item.uploadComplete = !item.uploadFailed
       }
     }
@@ -329,14 +305,14 @@ export default function UploadClient() {
       {/* Add Files / drag and drop */}
       {uploadItems.length === 0 && errors === '' && (
         <div className="text-center">
-          <DragDrop onFilesDropped={handleFilesDropped}>
+          <DragDrop onFilesDropped={handleFilesSelected}>
             <p className="px-6 pt-6 text-2xl">{t('LabelUploaderDragAndDrop')}</p>
             <p className="p-6">{t('MessageOr')}</p>
             <div className="flex justify-center gap-4">
-              <FilePicker accept={uploadFileAccept} multiple={true} onFilesSelected={handleDialogFileSelected}>
+              <FilePicker accept={uploadFileAccept} multiple={true} onFilesSelected={handleFilesSelected}>
                 {t('ButtonChooseFiles')}
               </FilePicker>
-              <FilePicker multiple={true} directory={true} onFilesSelected={handleDialogFileSelected}>
+              <FilePicker multiple={true} directory={true} onFilesSelected={handleFilesSelected}>
                 {t('ButtonChooseAFolder')}
               </FilePicker>
             </div>
@@ -347,7 +323,13 @@ export default function UploadClient() {
               })}
             </p>
             <p className="text-foreground-subdued px-6 pb-6 text-sm">
-              {currentLibraryMediaType === 'book' ? t('NoteUploaderFoldersWithMediaFilesAndAudio') : t('NoteUploaderFoldersWithMediaFiles')}
+              {currentLibraryMediaType === 'book' ? (
+                <>
+                  {t('NoteUploaderFoldersWithMediaFilesAndAudio')} {t('NoteUploaderZip')}
+                </>
+              ) : (
+                t('NoteUploaderFoldersWithMediaFiles')
+              )}
             </p>
           </DragDrop>
         </div>
@@ -412,21 +394,14 @@ export default function UploadClient() {
               <>
                 {!item.uploadComplete && !item.uploadFailed && (
                   <>
-                    {item.isUploading && (
-                      <LoadingIndicator label={t('MessageUploading')}>
-                        <ProgressIndicator progress={item.uploadProgress || 0} />
-                        <p className="text-foreground-muted mt-2 text-center text-xs">
-                          ({bytesPretty(item.uploadBytesLoaded || 0)}/{bytesPretty(item.uploadBytesTotal || 0)})
-                        </p>
-                      </LoadingIndicator>
-                    )}
+                    {item.uploadProgress && <UploadProgress progress={item.uploadProgress} />}
                     {item.isFetchingMetadata && <LoadingIndicator label={t('LabelFetchingMetadata')} />}
                     {/* floating # on left */}
                     <div className="bg-bg border-border absolute -top-3 -left-3 flex h-8 w-8 items-center justify-center rounded-full border">
                       <p className="text-base">{'#' + (index + 1)}</p>
                     </div>
                     {/* floating x on right */}
-                    {!uploadProcessing && !item.isUploading && (
+                    {!uploadProcessing && !item.uploadProgress && (
                       <IconBtn
                         className="bg-bg border-border absolute -top-3 -right-3 h-8 w-8 rounded-full border"
                         ariaLabel={t('ButtonRemove')}

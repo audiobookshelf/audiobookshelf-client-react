@@ -1,4 +1,5 @@
 import { SupportedFileTypes } from '@/lib/fileUtils'
+import { isBookZip } from '@/lib/libraryItemUpload'
 import type { Library } from '@/types/api'
 import path from 'path'
 
@@ -112,11 +113,12 @@ function cleanItem(item: UploadItemData, mediaType: string, index: number): Clea
 }
 
 /**
- * Process items from FileList (file picker)
+ * Process files from the picker or drop zone
  */
-export function getItemsFromFilelist(filelist: FileList, mediaType: Library['mediaType']): ProcessedItems {
+export function getItemsFromFilelist(filelist: FileList | File[], mediaType: Library['mediaType']): ProcessedItems {
   const ignoredFiles: FileWithMetadata[] = []
   const otherFiles: FileWithMetadata[] = []
+  const zipBooks: FileWithMetadata[] = []
   interface ItemMapEntry extends UploadItemData {
     path: string
   }
@@ -124,6 +126,13 @@ export function getItemsFromFilelist(filelist: FileList, mediaType: Library['med
 
   Array.from(filelist).forEach((file) => {
     const fileWithMeta = file as FileWithMetadata
+    // Each ZIP is a complete book, even alongside loose tracks in the same folder.
+    if (isBookZip(file, mediaType)) {
+      fileWithMeta.filetype = 'zip'
+      fileWithMeta.filepath = file.name
+      zipBooks.push(fileWithMeta)
+      return
+    }
     const filetype = checkFileType(file.name)
 
     if (!filetype) {
@@ -165,6 +174,10 @@ export function getItemsFromFilelist(filelist: FileList, mediaType: Library['med
     })
   } else {
     items = Object.values(itemMap).map((i) => cleanItem(i, mediaType, index++))
+  }
+
+  for (const file of zipBooks) {
+    items.push(cleanBook({ itemFiles: [file], otherFiles: [], ignoredFiles: [] }, index++))
   }
 
   return { items, ignoredFiles }
