@@ -1,0 +1,82 @@
+name: Update labels when an issue is closed
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  update-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update issue labels
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const issue_number = context.payload.issue.number
+
+            // Closed issues no longer qualify for PR approval, regardless of how they were closed.
+            try {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: 'approved-for-pr' })
+            } catch (error) {
+              if (error.status !== 404) throw error
+            }
+
+            // The latest close event identifies the PR that actually closed the issue.
+            const { repository } = await github.graphql(`
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  issue(number: $number) {
+                    timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) {
+                      nodes {
+                        ... on ClosedEvent {
+                          actor { login }
+                          closer {
+                            __typename
+                            ... on PullRequest {
+                              number
+                              mergedAt
+                              repository { nameWithOwner }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `, { owner, repo, number: issue_number })
+            const closeEvent = repository.issue.timelineItems.nodes[0]
+            const pull = closeEvent?.closer
+
+            if (pull?.__typename === 'PullRequest' && pull.mergedAt &&
+                pull.repository.nameWithOwner.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['awaiting release'] })
+              core.info(`Added awaiting release because PR #${pull.number} closed this issue`)
+            } else {
+              // Trusted manual closures complete triage without marking the issue for release.
+              const username = closeEvent?.actor?.login
+              if (!username) {
+                core.info('Keeping needs-triage because the closer could not be identified')
+                return
+              }
+              if (username !== 'github-actions[bot]') {
+                const { data: access } = await github.rest.repos.getCollaboratorPermissionLevel({ owner, repo, username })
+                if (!['triage', 'write', 'maintain', 'admin'].includes(access.permission) &&
+                    !['triage', 'write', 'maintain', 'admin'].includes(access.role_name)) {
+                  core.info(`Keeping needs-triage because ${username} does not have triage access or higher`)
+                  return
+                }
+              }
+            }
+
+            try {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number, name: 'needs-triage' })
+            } catch (error) {
+              if (error.status !== 404) throw error
+            }
+            core.info('Removed needs-triage')
