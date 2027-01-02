@@ -2,7 +2,7 @@
 
 import { usePlayerShellLayout } from '@/hooks/usePlayerShellLayout'
 import { useTypeSafeTranslations } from '@/hooks/useTypeSafeTranslations'
-import { getPlaceholderCoverUrl } from '@/lib/coverUtils'
+import { getLibraryItemCoverUrl, getPlaceholderCoverUrl } from '@/lib/coverUtils'
 import { mergeClasses } from '@/lib/merge-classes'
 import type { BookMetadata, LibraryItem } from '@/types/api'
 import { isPodcastLibraryItem } from '@/types/api'
@@ -35,14 +35,18 @@ export default function PlayerCover({ streamLibraryItem, coverAspectRatio, onAct
   const isExpandable = !isPlayerFullscreen
 
   const hasCover = !!streamLibraryItem.media?.coverPath
+  const coverSrc = isPlayerFullscreen && hasCover ? getLibraryItemCoverUrl(streamLibraryItem.id, streamLibraryItem.updatedAt, true) : undefined
   const mediaMetadata = streamLibraryItem.media.metadata
   const title = mediaMetadata.title || ''
   const author = isPodcastLibraryItem(streamLibraryItem) ? mediaMetadata.author || '' : (mediaMetadata as BookMetadata).authorName || ''
   const handleNaturalSize = useCallback((width: number, height: number) => {
     setNaturalSize((prev) => {
       if (width <= 0 || height <= 0) return null
-      if (prev?.width === width && prev?.height === height) return prev
-      return { width, height }
+      // Show small covers at least 400px wide, like the resized cover
+      const scale = Math.max(1, 400 / width)
+      const size = { width: width * scale, height: height * scale }
+      if (prev?.width === size.width && prev?.height === size.height) return prev
+      return size
     })
   }, [])
 
@@ -78,6 +82,7 @@ export default function PlayerCover({ streamLibraryItem, coverAspectRatio, onAct
         <div className="player-cover-inner relative h-full w-full">
           <MediaCardCover
             libraryItem={streamLibraryItem}
+            coverSrc={coverSrc}
             coverAspect={coverAspectRatio}
             placeholderUrl={placeholderUrl}
             hasCover={hasCover}
